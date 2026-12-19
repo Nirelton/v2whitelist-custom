@@ -155,6 +155,8 @@ object AppConfig {
     const val PREF_IS_PAUSED = "pref_is_paused"
     /** Флаг: ядро V2Ray активно и запущено в процессе демона (межпроцессный статус) */
     const val PREF_IS_SERVICE_RUNNING = "pref_is_service_running"
+    /** Результат проверки запуска AWG-туннеля между процессами приложения и VPN-сервиса. */
+    const val PREF_AWG_PROBE_RESULT = "pref_awg_probe_result"
     /** Флаг: идёт поиск/сканирование/переключение сервера (межпроцессный статус) */
     const val PREF_IS_SCANNING = "pref_is_scanning"
 
