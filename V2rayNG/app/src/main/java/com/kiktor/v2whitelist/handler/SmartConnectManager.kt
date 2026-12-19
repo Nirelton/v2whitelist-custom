@@ -654,6 +654,70 @@ object SmartConnectManager {
     }
 
     /**
+     * Scan one AWG profile through the real native tunnel for Full Scan.
+     * This is deliberately allowed only when no VPN is currently active, because
+     * Android exposes one active VpnService/TUN route at a time.
+     */
+    suspend fun scanAwgProfileForFullScan(context: Context, guid: String): com.kiktor.v2whitelist.core.model.inspection.ServerInspectionInfo? =
+        withContext(Dispatchers.IO) {
+            val profile = ServerListStore.getCachedProfile(guid) ?: MmkvManager.decodeServerConfig(guid)
+                ?: return@withContext null
+            if (!profile.isAmneziaWg ||
+                !MmkvManager.decodeSettingsBool(AppConfig.PREF_AWG_FALLBACK_ENABLED, true) ||
+                VpnService.prepare(context) != null ||
+                V2RayServiceManager.isRunning() ||
+                NetworkManager.isSystemVpnTransport(context)
+            ) {
+                return@withContext null
+            }
+            if (!isScanning.compareAndSet(false, true)) return@withContext null
+
+            val probeStartedAt = System.currentTimeMillis()
+            try {
+                MmkvManager.encodeSettings(AppConfig.PREF_AWG_PROBE_RESULT, "pending:$guid")
+                V2RayServiceManager.startVService(context.applicationContext, guid)
+
+                val passed = withTimeoutOrNull(25_000L) {
+                    while (true) {
+                        val state = MmkvManager.decodeSettingsString(AppConfig.PREF_AWG_PROBE_RESULT).orEmpty()
+                        if (state == "failed:$guid") return@withTimeoutOrNull false
+                        if (state == "success:$guid" && V2RayServiceManager.isRunning()) {
+                            return@withTimeoutOrNull true
+                        }
+                        delay(200L)
+                    }
+                    false
+                } ?: false
+
+                val freshInspection = ServerListStore.getCachedInspection(guid)
+                    ?.takeIf { it.testedAtMs >= probeStartedAt }
+                if (freshInspection != null) {
+                    freshInspection
+                } else {
+                    com.kiktor.v2whitelist.core.model.inspection.ServerInspectionInfo(
+                        alive = false,
+                        error = if (passed) {
+                            "AWG service check completed without a persisted result"
+                        } else {
+                            "AWG tunnel startup or target-service check timed out"
+                        },
+                        testedAtMs = System.currentTimeMillis()
+                    )
+                }
+            } finally {
+                if (V2RayServiceManager.isRunning() || NetworkManager.isSystemVpnTransport(context)) {
+                    V2RayServiceManager.stopVService(context.applicationContext)
+                }
+                withTimeoutOrNull(5_000L) {
+                    while (V2RayServiceManager.isRunning() || NetworkManager.isSystemVpnTransport(context)) {
+                        delay(100L)
+                    }
+                }
+                isScanning.set(false)
+            }
+        }
+
+    /**
      * Logic for "Smart Connect" - filter, sort by RealPing, and connect to best.
      */
     suspend fun smartConnect(context: Context): Boolean = withContext(Dispatchers.IO) {
