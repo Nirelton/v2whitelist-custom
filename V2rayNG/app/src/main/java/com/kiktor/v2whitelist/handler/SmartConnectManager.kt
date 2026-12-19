@@ -309,14 +309,26 @@ object SmartConnectManager {
         val (awgVipCandidates, proxyVipCandidates) = filteredVipCandidates.partition { it.second.isAmneziaWg }
         val awgFirst = shouldTryAwgBeforeProxy(filteredVipCandidates)
         if (awgFirst && awgVipCandidates.isNotEmpty() &&
-            tryConnectAwgCandidates(context, awgVipCandidates, isStartup, resolvedCtx)
+            tryConnectAwgCandidates(
+                context,
+                awgVipCandidates,
+                isStartup,
+                resolvedCtx,
+                comparisonCandidates = filteredVipCandidates
+            )
         ) {
             GeekModeLogger.log("SmartConnect", "Top Cache: native AWG candidate passed service checks")
             return true
         }
         if (proxyVipCandidates.isEmpty()) {
             if (!awgFirst && awgVipCandidates.isNotEmpty() &&
-                tryConnectAwgCandidates(context, awgVipCandidates, isStartup, resolvedCtx)
+                tryConnectAwgCandidates(
+                context,
+                awgVipCandidates,
+                isStartup,
+                resolvedCtx,
+                comparisonCandidates = filteredVipCandidates
+            )
             ) return true
             GeekModeLogger.log("SmartConnect", "Top Cache: no usable candidates after native AWG checks")
             return false
@@ -358,7 +370,13 @@ object SmartConnectManager {
                 }
             }
             if (!awgFirst && awgVipCandidates.isNotEmpty() &&
-                tryConnectAwgCandidates(context, awgVipCandidates, isStartup, resolvedCtx)
+                tryConnectAwgCandidates(
+                context,
+                awgVipCandidates,
+                isStartup,
+                resolvedCtx,
+                comparisonCandidates = filteredVipCandidates
+            )
             ) return true
             GeekModeLogger.log("SmartConnect", "Top Cache: v2w-core found no working servers in Top cache")
             return false
@@ -397,7 +415,13 @@ object SmartConnectManager {
         }
         
         if (!awgFirst && awgVipCandidates.isNotEmpty() &&
-            tryConnectAwgCandidates(context, awgVipCandidates, isStartup, resolvedCtx)
+            tryConnectAwgCandidates(
+                context,
+                awgVipCandidates,
+                isStartup,
+                resolvedCtx,
+                comparisonCandidates = filteredVipCandidates
+            )
         ) return true
 
         GeekModeLogger.log("SmartConnect", "Top Cache: all valid servers failed")
@@ -540,7 +564,8 @@ object SmartConnectManager {
         context: Context,
         candidates: List<Pair<String, ProfileItem>>,
         isStartup: Boolean,
-        networkContext: com.kiktor.v2whitelist.core.domain.esap.EsapNetworkContext
+        networkContext: com.kiktor.v2whitelist.core.domain.esap.EsapNetworkContext,
+        comparisonCandidates: List<Pair<String, ProfileItem>> = candidates
     ): Boolean {
         if (!MmkvManager.decodeSettingsBool(AppConfig.PREF_AWG_FALLBACK_ENABLED, true)) {
             GeekModeLogger.log("SmartConnect", "Native AmneziaWG candidate is disabled in settings")
@@ -584,7 +609,28 @@ object SmartConnectManager {
             } ?: false
 
             if (connected) {
-                GeekModeLogger.log("SmartConnect", "Native AmneziaWG candidate succeeded: ${profile.remarks}")
+                val awgLatency = cachedTargetServiceLatency(guid)
+                val bestProxyLatency = comparisonCandidates
+                    .asSequence()
+                    .filterNot { it.second.isAmneziaWg }
+                    .mapNotNull { cachedTargetServiceLatency(it.first) }
+                    .minOrNull()
+
+                if (awgLatency != null && bestProxyLatency != null && awgLatency > bestProxyLatency) {
+                    GeekModeLogger.log(
+                        "SmartConnect",
+                        "AWG candidate ${profile.remarks} passed services but is slower " +
+                            "(${awgLatency}ms vs proxy ${bestProxyLatency}ms); keeping proxy pool eligible"
+                    )
+                    V2RayServiceManager.stopVService(context.applicationContext)
+                    delay(500L)
+                    continue
+                }
+
+                GeekModeLogger.log(
+                    "SmartConnect",
+                    "Native AmneziaWG candidate passed service checks: ${profile.remarks} (${awgLatency ?: -1}ms)"
+                )
                 return true
             }
 
