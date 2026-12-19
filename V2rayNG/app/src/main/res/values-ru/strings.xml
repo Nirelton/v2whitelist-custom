@@ -1162,6 +1162,11 @@
     <string name="mode_direct_disconnect_desc">В режиме «Авто» отключать VPN, только если YouTube и Telegram доступны напрямую.</string>
     <string name="status_direct_access_available">YouTube и Telegram доступны напрямую. VPN отключён.</string>
     <string name="btn_import_awg">Импорт AWG / WARP</string>
+    <string name="menu_import_awg_config">Импорт WARP / WireGuard</string>
+    <string name="local_awg_profile_label">Локальный конфиг · WireGuard / WARP</string>
+    <string name="local_awg_profile_manage_hint">Этот конфиг хранится локально. Переключатель включает или исключает его из подбора серверов. Удаление выполняется кнопкой удаления.</string>
+    <string name="local_awg_import_success">Импортировано конфигураций: %1$d</string>
+    <string name="local_awg_import_rejected">Не удалось импортировать файлов: %1$d</string>
     <string name="btn_ping_quick">Пинг / серверы</string>
     <string name="live_stats_session">Время</string>
     <string name="live_stats_ping">Пинг</string>

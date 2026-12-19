@@ -1169,6 +1169,11 @@
     <string name="mode_direct_disconnect_desc">In Auto mode, stop the VPN only after both YouTube and Telegram pass direct-network checks.</string>
     <string name="status_direct_access_available">YouTube and Telegram are available directly. VPN disconnected.</string>
     <string name="btn_import_awg">AWG / WARP</string>
+    <string name="menu_import_awg_config">Import WARP / WireGuard</string>
+    <string name="local_awg_profile_label">Local config · WireGuard / WARP</string>
+    <string name="local_awg_profile_manage_hint">This config is stored locally. The switch includes or excludes it from server selection. Use the delete action to remove it.</string>
+    <string name="local_awg_import_success">Imported configurations: %1$d</string>
+    <string name="local_awg_import_rejected">Files not imported: %1$d</string>
     <string name="btn_ping_quick">Ping / servers</string>
     <string name="live_stats_session">Session</string>
     <string name="live_stats_ping">Ping</string>

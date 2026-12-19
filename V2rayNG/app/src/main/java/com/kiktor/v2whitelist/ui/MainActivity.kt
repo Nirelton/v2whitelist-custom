@@ -354,9 +354,6 @@ class MainActivity : HelperBaseActivity() {
         binding.btnPingQuick.setOnClickListener {
             startActivity(Intent(this, ServerListActivity::class.java))
         }
-        binding.btnImportAwgQuick.setOnClickListener {
-            configFileLauncher.launch(arrayOf("*/*"))
-        }
 
         binding.btnScanAdd.setOnClickListener {
             scannerLauncher.launch(Intent(this, ScannerActivity::class.java))

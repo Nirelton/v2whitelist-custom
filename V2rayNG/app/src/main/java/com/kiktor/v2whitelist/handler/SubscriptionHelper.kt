@@ -748,6 +748,8 @@ object SubscriptionHelper {
                 val subscriptionsByGuid = allSubscriptions.associateBy { it.guid }
                 val regularSubs = allSubscriptions.filter {
                     !it.guid.startsWith("custom_sub_") &&
+                        !it.guid.startsWith("local_awg_") &&
+                        it.subscription.url.isNotBlank() &&
                         !com.kiktor.v2whitelist.core.model.PersonalServersConfig.isPersonalServer(it.guid) &&
                         it.subscription.enabled
                 }
