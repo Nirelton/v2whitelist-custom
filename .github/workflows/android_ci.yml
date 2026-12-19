@@ -5,6 +5,7 @@ on:
     branches:
       - master
       - feature/amneziawg
+      - feature/amneziawg
     paths-ignore:
       - '**.md'
   pull_request:
