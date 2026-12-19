@@ -51,7 +51,7 @@ object V2RayServiceManager {
             // WireGuard handshake are ready. A single immediate HTTP probe caused
             // false negatives and tore down otherwise valid WARP/AWG sessions.
             var probe: AmneziaWgRuntime.ConnectivityProbeResult? = null
-            repeat(3) { attempt ->
+            for (attempt in 0 until 3) {
                 delay(if (attempt == 0) 1_800L else 2_500L)
 
                 // A disconnect or server switch may have happened while waiting.
@@ -70,7 +70,7 @@ object V2RayServiceManager {
                     "AWG service probe attempt ${attempt + 1}/3 for $guid: " +
                         "YouTube=${probe?.youtubeReachable}, Telegram=${probe?.telegramReachable}"
                 )
-                if (probe?.internetReachable == true) return@repeat
+                if (probe?.internetReachable == true) break
             }
 
             // Do not publish a result for a tunnel that was stopped or replaced.
