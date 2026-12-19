@@ -157,6 +157,8 @@ object AppConfig {
     const val PREF_IS_SERVICE_RUNNING = "pref_is_service_running"
     /** Результат проверки запуска AWG-туннеля между процессами приложения и VPN-сервиса. */
     const val PREF_AWG_PROBE_RESULT = "pref_awg_probe_result"
+    /** Enable native AmneziaWG as the last-resort Smart Connect/failover transport. */
+    const val PREF_AWG_FALLBACK_ENABLED = "pref_awg_fallback_enabled"
     /** Флаг: идёт поиск/сканирование/переключение сервера (межпроцессный статус) */
     const val PREF_IS_SCANNING = "pref_is_scanning"
 
