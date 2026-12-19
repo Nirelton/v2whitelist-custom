@@ -1169,4 +1169,5 @@
     <string name="mode_direct_disconnect_desc">In Auto mode, stop the VPN only after both YouTube and Telegram pass direct-network checks.</string>
     <string name="status_direct_access_available">YouTube and Telegram are available directly. VPN disconnected.</string>
     <string name="btn_import_awg">AWG / WARP</string>
+    <string name="btn_ping_quick">Ping / servers</string>
 </resources>

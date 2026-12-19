@@ -228,6 +228,9 @@ class MainActivity : HelperBaseActivity() {
         binding.btnShowQr.setOnClickListener { showCurrentServerQr() }
 
         // Сканирование QR для добавления сервера (когда отключён)
+        binding.btnPingQuick.setOnClickListener {
+            startActivity(Intent(this, ServerListActivity::class.java))
+        }
         binding.btnImportAwgQuick.setOnClickListener {
             configFileLauncher.launch(arrayOf("*/*"))
         }

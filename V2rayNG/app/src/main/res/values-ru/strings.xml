@@ -1162,4 +1162,5 @@
     <string name="mode_direct_disconnect_desc">В режиме «Авто» отключать VPN, только если YouTube и Telegram доступны напрямую.</string>
     <string name="status_direct_access_available">YouTube и Telegram доступны напрямую. VPN отключён.</string>
     <string name="btn_import_awg">Импорт AWG / WARP</string>
+    <string name="btn_ping_quick">Пинг / серверы</string>
 </resources>
