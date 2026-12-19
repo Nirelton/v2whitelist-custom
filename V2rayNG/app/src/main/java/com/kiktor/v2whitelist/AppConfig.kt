@@ -344,10 +344,10 @@ object AppConfig {
 
     /** Notification channel IDs and names. */
     const val RAY_NG_CHANNEL_ID = "RAY_NG_M_CH_ID"
-    const val RAY_NG_CHANNEL_NAME = "v2rayNG Background Service"
+    const val RAY_NG_CHANNEL_NAME = "V2Whitelist VPN"
     const val SUBSCRIPTION_UPDATE_CHANNEL = "subscription_update_channel"
     const val SUBSCRIPTION_UPDATE_CHANNEL_NAME = "Subscription Update Service"
-    const val SCANNING_CHANNEL_ID = "probel_scanning_channel"
+    const val SCANNING_CHANNEL_ID = "v2whitelist_scanning_channel"
     const val SCANNING_CHANNEL_NAME = "Поиск лучшего сервера"
     const val NOTIFICATION_ID_SCANNING = 42
 
