@@ -609,7 +609,9 @@ class V2RayVpnService : VpnService(), ServiceControl {
 
                 val autoMode = SubscriptionHelper.getCurrentScenario() == AppScenario.AUTO
                 val enabled = MmkvManager.decodeSettingsBool(AppConfig.PREF_AUTO_DIRECT_DISCONNECT, true)
-                if (!autoMode || !enabled) {
+                if (!autoMode || !enabled || SmartConnectManager.isScanning.get()) {
+                    // Do not tear down a tunnel while Smart Connect or a native AWG
+                    // scan is deliberately switching/testing candidate routes.
                     consecutiveDirectChecks = 0
                     continue
                 }
