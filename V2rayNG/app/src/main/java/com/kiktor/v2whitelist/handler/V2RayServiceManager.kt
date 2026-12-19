@@ -43,6 +43,7 @@ object V2RayServiceManager {
 
     private fun stopCoreLoopForHotSwap() {
         AndroidMultiTunnelManager.onDisconnected()
+        AmneziaWgRuntime.stop()
         if (!coreController.isRunning) return
         isHotSwapping = true
         try {
@@ -222,6 +223,8 @@ object V2RayServiceManager {
      * Gets the name of the currently running server.
      * @return The name of the running server.
      */
+    fun isAmneziaWgActive(): Boolean = AmneziaWgRuntime.isRunning()
+
     fun getRunningServerName() = currentConfig?.remarks.orEmpty()
 
     fun getCurrentConfig(): ProfileItem? = currentConfig
@@ -337,7 +340,7 @@ object V2RayServiceManager {
                 notifyLanSharingIfEnabled(context, force = true)
             }
         }
-        val intent = if (SettingsManager.isVpnMode()) {
+        val intent = if (SettingsManager.isVpnMode() || config.isAmneziaWg) {
             Intent(context.applicationContext, V2RayVpnService::class.java)
         } else {
             Intent(context.applicationContext, V2RayProxyOnlyService::class.java)
@@ -385,8 +388,22 @@ object V2RayServiceManager {
             return false
         }
         Log.d(AppConfig.TAG, "startCoreLoop: building config for '${config.remarks}' (guid=$guid)")
-        val result = V2rayConfigManager.getV2rayConfig(service, guid)
-        if (!result.status) {
+        val isAmneziaWg = config.isAmneziaWg
+        val awgConfig = if (isAmneziaWg) {
+            try {
+                AmneziaWgRuntime.parseConfig(config.awgRawConfig.orEmpty())
+            } catch (e: Exception) {
+                Log.e(AppConfig.TAG, "startCoreLoop: invalid AmneziaWG config", e)
+                MmkvManager.encodeSettings(AppConfig.PREF_IS_SERVICE_RUNNING, false)
+                MessageUtil.sendMsg2UI(service, AppConfig.MSG_STATE_START_FAILURE, "")
+                NotificationManager.cancelNotification()
+                return false
+            }
+        } else {
+            null
+        }
+        val result = if (isAmneziaWg) null else V2rayConfigManager.getV2rayConfig(service, guid)
+        if (!isAmneziaWg && result?.status != true) {
             Log.e(AppConfig.TAG, "startCoreLoop: V2rayConfigManager returned invalid config for guid=$guid")
             MmkvManager.encodeSettings(AppConfig.PREF_IS_SERVICE_RUNNING, false)
             MessageUtil.sendMsg2UI(service, AppConfig.MSG_STATE_START_FAILURE, "")
@@ -411,25 +428,30 @@ object V2RayServiceManager {
         currentConfig = config
         MmkvManager.encodeRunningServerConfig(config)
         var tunFd = vpnInterface?.fd ?: 0
-        Log.d(AppConfig.TAG, "startCoreLoop: tunFd=$tunFd, isUsingHevTun=${SettingsManager.isUsingHevTun()}")
-        if (SettingsManager.isUsingHevTun()) {
+        Log.d(AppConfig.TAG, "startCoreLoop: tunFd=$tunFd, isUsingHevTun=${SettingsManager.isUsingHevTun()}, awg=$isAmneziaWg")
+        if (!isAmneziaWg && SettingsManager.isUsingHevTun()) {
             tunFd = 0
         }
 
         try {
-            Log.i(AppConfig.TAG, "startCoreLoop: calling coreController.startLoop()")
             NotificationManager.showNotification(currentConfig)
-            coreController.startLoop(result.content, tunFd)
+            if (isAmneziaWg) {
+                val serviceOwner = serviceControl?.get()
+                    ?: throw IllegalStateException("VPN service control is unavailable")
+                AmneziaWgRuntime.start(service, tunFd, awgConfig!!) { socket ->
+                    serviceOwner.vpnProtect(socket)
+                }
+                Log.i(AppConfig.TAG, "startCoreLoop: AmneziaWG userspace engine started")
+            } else {
+                Log.i(AppConfig.TAG, "startCoreLoop: calling coreController.startLoop()")
+                coreController.startLoop(result!!.content, tunFd)
+                if (coreController.isRunning == false) {
+                    throw IllegalStateException("V2Ray core did not start")
+                }
+            }
         } catch (e: Exception) {
-            Log.e(AppConfig.TAG, "startCoreLoop: Failed to start Core loop", e)
-            MmkvManager.encodeSettings(AppConfig.PREF_IS_SERVICE_RUNNING, false)
-            MessageUtil.sendMsg2UI(service, AppConfig.MSG_STATE_START_FAILURE, "")
-            NotificationManager.cancelNotification()
-            return false
-        }
-
-        if (coreController.isRunning == false) {
-            Log.e(AppConfig.TAG, "startCoreLoop: core did not start (isRunning=false after startLoop)")
+            Log.e(AppConfig.TAG, "startCoreLoop: Failed to start tunnel engine", e)
+            AmneziaWgRuntime.stop()
             MmkvManager.encodeSettings(AppConfig.PREF_IS_SERVICE_RUNNING, false)
             MessageUtil.sendMsg2UI(service, AppConfig.MSG_STATE_START_FAILURE, "")
             NotificationManager.cancelNotification()
@@ -442,10 +464,12 @@ object V2RayServiceManager {
         Log.i(AppConfig.TAG, "startCoreLoop: core started successfully for '${config.remarks}'")
         try {
             MessageUtil.sendMsg2UI(service, AppConfig.MSG_STATE_START_SUCCESS, "")
-            NotificationManager.startSpeedNotification(currentConfig)
-            startFailoverMonitor()
-            AndroidMultiTunnelManager.onConnected(service.applicationContext, guid, config.remarks)
-            AndroidEsapManager.onSessionStarted(service.applicationContext, guid, config)
+            if (!isAmneziaWg) {
+                NotificationManager.startSpeedNotification(currentConfig)
+                startFailoverMonitor()
+                AndroidMultiTunnelManager.onConnected(service.applicationContext, guid, config.remarks)
+                AndroidEsapManager.onSessionStarted(service.applicationContext, guid, config)
+            }
             notifyLanSharingIfEnabled(service)
         } catch (e: Exception) {
             Log.e(AppConfig.TAG, "startCoreLoop: Failed to send startup notifications", e)
@@ -480,6 +504,7 @@ object V2RayServiceManager {
         MmkvManager.encodeRunningServerConfig(null)
         MmkvManager.encodeCoreDelayResult(-1L)
         currentConfig = null
+        AmneziaWgRuntime.stop()
         NotificationManager.setKillswitchHoldState(false)
         
         SmartFailoverManager.stopFailoverMonitor()
