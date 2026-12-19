@@ -251,6 +251,15 @@ object FullScanManager {
         ServerListStore.bumpRevision()
     }
 
+    /**
+     * Persist a result produced by a protocol-native tester (for example AmneziaWG).
+     * It uses the same inspection model and cache as the Xray/v2w-core scanner.
+     */
+    fun recordNativeInspection(guid: String, info: ServerInspectionInfo) {
+        applyInspectionResultSync(guid, info)
+        _state.update { it.copy(revision = it.revision + 1) }
+    }
+
     private fun flushPendingToMmkv() {
         val inspKeys = pendingMmkvWrites.keys.toList()
         for (guid in inspKeys) {
