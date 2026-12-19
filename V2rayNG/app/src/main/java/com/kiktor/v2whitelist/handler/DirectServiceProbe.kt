@@ -71,11 +71,12 @@ object DirectServiceProbe {
             connection.instanceFollowRedirects = true
             connection.useCaches = false
             connection.setRequestProperty("User-Agent", "V2Whitelist/DirectServiceProbe")
+            val responseCode = connection.responseCode
             val finalHost = connection.url.host.lowercase()
             val hostAllowed = allowedHosts.any { host ->
                 finalHost == host || finalHost.endsWith(".$host")
             }
-            hostAllowed && connection.responseCode in 200..399
+            hostAllowed && responseCode in 200..399
         } catch (_: Exception) {
             false
         } finally {
