@@ -81,21 +81,47 @@ object WireguardFmt : FmtBase() {
         }
 
         config.secretKey = interfaceParams["privatekey"].orEmpty()
-        config.remarks = System.currentTimeMillis().toString()
+        config.remarks = interfaceParams["name"]?.nullIfBlank()
+            ?: "WireGuard " + System.currentTimeMillis().toString()
         config.localAddress = interfaceParams["address"] ?: WIREGUARD_LOCAL_ADDRESS_V4
         config.mtu = Utils.parseInt(interfaceParams["mtu"] ?: AppConfig.WIREGUARD_LOCAL_MTU)
         config.publicKey = peerParams["publickey"].orEmpty()
         config.preSharedKey = peerParams["presharedkey"]?.nullIfBlank()
-        val endpoint = peerParams["endpoint"].orEmpty()
-        val endpointParts = endpoint.split(":", limit = 2)
-        if (endpointParts.size == 2) {
-            config.server = endpointParts[0]
-            config.serverPort = endpointParts[1]
-        } else {
-            config.server = endpoint
-            config.serverPort = ""
+
+        // Parse host:port and [IPv6]:port without truncating IPv6 endpoints.
+        val endpoint = peerParams["endpoint"].orEmpty().trim()
+        val endpointParts = when {
+            endpoint.startsWith("[") -> {
+                val closingBracket = endpoint.indexOf(']')
+                if (closingBracket > 0 && endpoint.getOrNull(closingBracket + 1) == ':') {
+                    endpoint.substring(1, closingBracket) to endpoint.substring(closingBracket + 2)
+                } else null
+            }
+            else -> {
+                val separator = endpoint.lastIndexOf(':')
+                if (separator > 0 && separator < endpoint.lastIndex) {
+                    endpoint.substring(0, separator) to endpoint.substring(separator + 1)
+                } else null
+            }
         }
+        config.server = endpointParts?.first ?: endpoint
+        config.serverPort = endpointParts?.second.orEmpty()
         config.reserved = peerParams["reserved"] ?: "0,0,0"
+
+        // Keep AWG parameters separate from Xray/WireGuard fields.
+        config.awgJc = interfaceParams["jc"]?.toIntOrNull()
+        config.awgJmin = interfaceParams["jmin"]?.toIntOrNull()
+        config.awgJmax = interfaceParams["jmax"]?.toIntOrNull()
+        config.awgS1 = interfaceParams["s1"]?.toIntOrNull()
+        config.awgS2 = interfaceParams["s2"]?.toIntOrNull()
+        config.awgS3 = interfaceParams["s3"]?.toIntOrNull()
+        config.awgS4 = interfaceParams["s4"]?.toIntOrNull()
+        config.awgH1 = interfaceParams["h1"]?.toLongOrNull()
+        config.awgH2 = interfaceParams["h2"]?.toLongOrNull()
+        config.awgH3 = interfaceParams["h3"]?.toLongOrNull()
+        config.awgH4 = interfaceParams["h4"]?.toLongOrNull()
+        config.awgI1 = interfaceParams["i1"]?.nullIfBlank()
+        config.awgI2 = interfaceParams["i2"]?.nullIfBlank()
 
         return config
     }
