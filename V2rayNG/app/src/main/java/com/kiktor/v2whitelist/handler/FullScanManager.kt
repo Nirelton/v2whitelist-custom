@@ -380,6 +380,7 @@ object FullScanManager {
 
                 val allServers = MmkvManager.decodeServerList()
                 val filteredPairs = SmartConnectManager.filterServers(allServers, null)
+                    .filterNot { it.second.isAmneziaWg }
                     .filter { it.first !in currentVipSet }
 
                 if (filteredPairs.isEmpty()) {
@@ -639,7 +640,7 @@ object FullScanManager {
             pendingMmkvWrites.clear()
             pendingFragUpdates.clear()
 
-            val guids: List<String> = when (mode) {
+            val requestedGuids: List<String> = when (mode) {
                 FullScanMode.FULL -> {
                     ServerListStore.clearInspectionsAndPingsInMemory()
                     MmkvManager.clearAllServerInspections()
@@ -672,6 +673,20 @@ object FullScanManager {
                     rawGuids
                 }
                 FullScanMode.VIP_FIND -> rawGuids
+            }
+
+            // Native AmneziaWG profiles cannot be tested by the Xray/v2w-core proxy scanner.
+            // Keep them in the server list as untested instead of recording a false failure.
+            val guids = requestedGuids.filterNot { guid ->
+                val profile = ServerListStore.getCachedProfile(guid) ?: MmkvManager.decodeServerConfig(guid)
+                profile?.isAmneziaWg == true
+            }
+            val skippedAwgCount = requestedGuids.size - guids.size
+            if (skippedAwgCount > 0) {
+                GeekModeLogger.log(
+                    "FullScan",
+                    "Skipped $skippedAwgCount native AmneziaWG profiles in the Xray scanner; Smart Connect probes them through the native tunnel."
+                )
             }
 
             val tcpConcurrency = MmkvManager.getV2wTcpConcurrency()
