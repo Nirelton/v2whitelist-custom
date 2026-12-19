@@ -63,7 +63,7 @@ jobs:
       run: |
         chmod +x gradlew
         ./gradlew :core:domain:testDebugUnitTest :core:config:testDebugUnitTest :core:subscription:testDebugUnitTest :desktopApp:desktopTest --console=plain
-        ./gradlew :app:testFdroidDebugUnitTest --tests "com.kiktor.v2whitelist.util.ZipUtilSecurityTest" --tests "com.kiktor.v2whitelist.handler.DeepLinkManagerSecurityTest" --tests "com.kiktor.v2whitelist.handler.ExternalControlAuthTest" --tests "com.kiktor.v2whitelist.util.LogSanitizerTest" --tests "com.kiktor.v2whitelist.handler.MmkvKeyManagerTest" --tests "com.kiktor.v2whitelist.fmt.WireguardFmtAmneziaTest" --console=plain
+        # Android app tests run in the APK job after libv2ray.aar is available.
 
   build:
     name: Build Debug APK
@@ -157,6 +157,10 @@ jobs:
           -o ../V2rayNG/app/libs/libv2ray.aar \
           .
         popd
+
+    - name: Run Android app security and AmneziaWG unit tests
+      run: ./gradlew :app:testFdroidDebugUnitTest --tests "com.kiktor.v2whitelist.util.ZipUtilSecurityTest" --tests "com.kiktor.v2whitelist.handler.DeepLinkManagerSecurityTest" --tests "com.kiktor.v2whitelist.handler.ExternalControlAuthTest" --tests "com.kiktor.v2whitelist.util.LogSanitizerTest" --tests "com.kiktor.v2whitelist.handler.MmkvKeyManagerTest" --tests "com.kiktor.v2whitelist.fmt.WireguardFmtAmneziaTest" --console=plain
+      working-directory: V2rayNG
 
     - name: Grant execute permission for gradlew
       run: chmod +x gradlew
