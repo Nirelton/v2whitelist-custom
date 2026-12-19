@@ -324,7 +324,7 @@ object SmartConnectManager {
             val rejectedGuids = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
             val v2wSuccess = V2WScannerEngine.runV2WCoreScan(
                 context = context,
-                servers = filteredVipCandidates,
+                servers = proxyVipCandidates,
                 isStartup = isStartup,
                 internetStatus = resolvedNetStatus,
                 sendStatus = { status -> sendStatus(context, status) },
@@ -347,7 +347,7 @@ object SmartConnectManager {
             if (kotlinx.coroutines.currentCoroutineContext()[kotlinx.coroutines.Job]?.isActive != false &&
                 NetworkManager.checkInternetStatus() != 2
             ) {
-                for ((guid, profile) in filteredVipCandidates) {
+                for ((guid, profile) in proxyVipCandidates) {
                     if (rejectedGuids.add(guid)) {
                         recordVipFailure(guid, profile.remarks)
                     }
@@ -357,7 +357,7 @@ object SmartConnectManager {
             return false
         }
         
-        val results = NodeTesterManager.testServers(context, filteredVipCandidates)
+        val results = NodeTesterManager.testServers(context, proxyVipCandidates)
         val profileCheckEnabled = MmkvManager.decodeSettingsBool(AppConfig.PREF_PROFILE_CHECK_ENABLED, true)
         
         val validResults = results.filter { it.third < Long.MAX_VALUE }
