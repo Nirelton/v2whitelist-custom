@@ -389,11 +389,16 @@ object V2RayServiceManager {
         }
         Log.d(AppConfig.TAG, "startCoreLoop: building config for '${config.remarks}' (guid=$guid)")
         val isAmneziaWg = config.isAmneziaWg
+        MmkvManager.encodeSettings(
+            AppConfig.PREF_AWG_PROBE_RESULT,
+            if (isAmneziaWg) "pending:$guid" else ""
+        )
         val awgConfig = if (isAmneziaWg) {
             try {
                 AmneziaWgRuntime.parseConfig(config.awgRawConfig.orEmpty())
             } catch (e: Exception) {
                 Log.e(AppConfig.TAG, "startCoreLoop: invalid AmneziaWG config", e)
+                MmkvManager.encodeSettings(AppConfig.PREF_AWG_PROBE_RESULT, "failed:$guid")
                 MmkvManager.encodeSettings(AppConfig.PREF_IS_SERVICE_RUNNING, false)
                 MessageUtil.sendMsg2UI(service, AppConfig.MSG_STATE_START_FAILURE, "")
                 NotificationManager.cancelNotification()
@@ -452,6 +457,7 @@ object V2RayServiceManager {
                 check(probe.internetReachable) {
                     "AmneziaWG tunnel started but no internet response was received"
                 }
+                MmkvManager.encodeSettings(AppConfig.PREF_AWG_PROBE_RESULT, "success:$guid")
                 Log.i(AppConfig.TAG, "startCoreLoop: AmneziaWG userspace engine and connectivity probe succeeded")
             } else {
                 Log.i(AppConfig.TAG, "startCoreLoop: calling coreController.startLoop()")
@@ -462,6 +468,9 @@ object V2RayServiceManager {
             }
         } catch (e: Exception) {
             Log.e(AppConfig.TAG, "startCoreLoop: Failed to start tunnel engine", e)
+            if (isAmneziaWg) {
+                MmkvManager.encodeSettings(AppConfig.PREF_AWG_PROBE_RESULT, "failed:$guid")
+            }
             AmneziaWgRuntime.stop()
             MmkvManager.encodeSettings(AppConfig.PREF_IS_SERVICE_RUNNING, false)
             MessageUtil.sendMsg2UI(service, AppConfig.MSG_STATE_START_FAILURE, "")
