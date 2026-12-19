@@ -308,7 +308,7 @@ object SmartConnectManager {
         }
         val (awgVipCandidates, proxyVipCandidates) = filteredVipCandidates.partition { it.second.isAmneziaWg }
         if (awgVipCandidates.isNotEmpty() &&
-            tryConnectAwgFallback(context, awgVipCandidates, isStartup, resolvedCtx)
+            tryConnectAwgCandidates(context, awgVipCandidates, isStartup, resolvedCtx)
         ) {
             GeekModeLogger.log("SmartConnect", "Top Cache: native AWG candidate passed service checks")
             return true
@@ -488,25 +488,25 @@ object SmartConnectManager {
         }
     }
 
-    private suspend fun tryConnectAwgFallback(
+    private suspend fun tryConnectAwgCandidates(
         context: Context,
         candidates: List<Pair<String, ProfileItem>>,
         isStartup: Boolean,
         networkContext: com.kiktor.v2whitelist.core.domain.esap.EsapNetworkContext
     ): Boolean {
         if (!MmkvManager.decodeSettingsBool(AppConfig.PREF_AWG_FALLBACK_ENABLED, true)) {
-            GeekModeLogger.log("SmartConnect", "Native AmneziaWG fallback is disabled in settings")
+            GeekModeLogger.log("SmartConnect", "Native AmneziaWG candidate is disabled in settings")
             return false
         }
         val awgCandidates = candidates.filter { it.second.isAmneziaWg }
         if (awgCandidates.isEmpty()) return false
         if (VpnService.prepare(context) != null) {
-            GeekModeLogger.log("SmartConnect", "AWG fallback skipped: VPN permission has not been granted")
+            GeekModeLogger.log("SmartConnect", "AWG candidate check skipped: VPN permission has not been granted")
             return false
         }
 
         for ((guid, profile) in awgCandidates) {
-            GeekModeLogger.log("SmartConnect", "Trying native AmneziaWG fallback: ${profile.remarks}")
+            GeekModeLogger.log("SmartConnect", "Testing native AmneziaWG candidate: ${profile.remarks}")
             sendStatus(context, context.getString(R.string.status_connecting_to, profile.remarks))
             MmkvManager.encodeSettings(AppConfig.PREF_AWG_PROBE_RESULT, "pending:$guid")
             connectToBest(
@@ -532,11 +532,11 @@ object SmartConnectManager {
             } ?: false
 
             if (connected) {
-                GeekModeLogger.log("SmartConnect", "Native AmneziaWG fallback succeeded: ${profile.remarks}")
+                GeekModeLogger.log("SmartConnect", "Native AmneziaWG candidate succeeded: ${profile.remarks}")
                 return true
             }
 
-            GeekModeLogger.log("SmartConnect", "Native AmneziaWG fallback failed: ${profile.remarks}")
+            GeekModeLogger.log("SmartConnect", "Native AmneziaWG candidate failed: ${profile.remarks}")
             markServerFailed(guid)
             V2RayServiceManager.stopVService(context.applicationContext)
             delay(500L)
@@ -683,7 +683,7 @@ object SmartConnectManager {
             }
             // Native AWG is a first-class candidate class: test it before the Xray pool.
             // It is accepted only after the native tunnel's real service-reachability probe.
-            if (tryConnectAwgFallback(context, filteredServers, true, esapCtx)) {
+            if (tryConnectAwgCandidates(context, filteredServers, true, esapCtx)) {
                 NotificationManager.cancelFailoverNotification()
                 return@withContext true
             }
@@ -974,7 +974,7 @@ object SmartConnectManager {
             }
             // Keep the same candidate order for failover: native AWG is checked first,
             // then the Xray-compatible subscription pool if no AWG profile passes.
-            if (tryConnectAwgFallback(context, filteredServers, false, esapCtx)) {
+            if (tryConnectAwgCandidates(context, filteredServers, false, esapCtx)) {
                 NotificationManager.cancelFailoverNotification()
                 return@withContext true
             }
@@ -1162,25 +1162,25 @@ object SmartConnectManager {
     }
 
 
-}    private suspend fun tryConnectAwgFallback(
+}    private suspend fun tryConnectAwgCandidates(
         context: Context,
         candidates: List<Pair<String, ProfileItem>>,
         isStartup: Boolean,
         networkContext: com.kiktor.v2whitelist.core.domain.esap.EsapNetworkContext
     ): Boolean {
         if (!MmkvManager.decodeSettingsBool(AppConfig.PREF_AWG_FALLBACK_ENABLED, true)) {
-            GeekModeLogger.log("SmartConnect", "Native AmneziaWG fallback is disabled in settings")
+            GeekModeLogger.log("SmartConnect", "Native AmneziaWG candidate is disabled in settings")
             return false
         }
         val awgCandidates = candidates.filter { it.second.isAmneziaWg }
         if (awgCandidates.isEmpty()) return false
         if (VpnService.prepare(context) != null) {
-            GeekModeLogger.log("SmartConnect", "AWG fallback skipped: VPN permission has not been granted")
+            GeekModeLogger.log("SmartConnect", "AWG candidate check skipped: VPN permission has not been granted")
             return false
         }
 
         for ((guid, profile) in awgCandidates) {
-            GeekModeLogger.log("SmartConnect", "Trying native AmneziaWG fallback: ${profile.remarks}")
+            GeekModeLogger.log("SmartConnect", "Testing native AmneziaWG candidate: ${profile.remarks}")
             sendStatus(context, context.getString(R.string.status_connecting_to, profile.remarks))
             MmkvManager.encodeSettings(AppConfig.PREF_AWG_PROBE_RESULT, "pending:$guid")
             connectToBest(
@@ -1206,11 +1206,11 @@ object SmartConnectManager {
             } ?: false
 
             if (connected) {
-                GeekModeLogger.log("SmartConnect", "Native AmneziaWG fallback succeeded: ${profile.remarks}")
+                GeekModeLogger.log("SmartConnect", "Native AmneziaWG candidate succeeded: ${profile.remarks}")
                 return true
             }
 
-            GeekModeLogger.log("SmartConnect", "Native AmneziaWG fallback failed: ${profile.remarks}")
+            GeekModeLogger.log("SmartConnect", "Native AmneziaWG candidate failed: ${profile.remarks}")
             markServerFailed(guid)
             V2RayServiceManager.stopVService(context.applicationContext)
             delay(500L)
@@ -1357,7 +1357,7 @@ object SmartConnectManager {
             }
             // Native AWG is a first-class candidate class: test it before the Xray pool.
             // It is accepted only after the native tunnel's real service-reachability probe.
-            if (tryConnectAwgFallback(context, filteredServers, true, esapCtx)) {
+            if (tryConnectAwgCandidates(context, filteredServers, true, esapCtx)) {
                 NotificationManager.cancelFailoverNotification()
                 return@withContext true
             }
@@ -1381,7 +1381,7 @@ object SmartConnectManager {
                     return@withContext true
                 }
                 if (!MmkvManager.isV2wFallbackEnabled()) {
-                    val awgConnected = tryConnectAwgFallback(context, filteredServers, true, esapCtx)
+                    val awgConnected = tryConnectAwgCandidates(context, filteredServers, true, esapCtx)
                     return@withContext awgConnected
                 }
                 GeekModeLogger.log("SmartConnect", "v2w-core found no working servers, falling back to classic scanner")
@@ -1458,7 +1458,7 @@ object SmartConnectManager {
             }
 
             GeekModeLogger.log("SmartConnect", "No working proxy found after checking all chunks; trying native AWG profiles")
-            if (tryConnectAwgFallback(context, filteredServers, true, esapCtx)) {
+            if (tryConnectAwgCandidates(context, filteredServers, true, esapCtx)) {
                 NotificationManager.cancelFailoverNotification()
                 return@withContext true
             }
@@ -1653,7 +1653,7 @@ object SmartConnectManager {
             }
             // Keep the same candidate order for failover: native AWG is checked first,
             // then the Xray-compatible subscription pool if no AWG profile passes.
-            if (tryConnectAwgFallback(context, filteredServers, false, esapCtx)) {
+            if (tryConnectAwgCandidates(context, filteredServers, false, esapCtx)) {
                 NotificationManager.cancelFailoverNotification()
                 return@withContext true
             }
@@ -1781,7 +1781,7 @@ object SmartConnectManager {
             }
 
             GeekModeLogger.log("SmartConnect", "switchServer: no working proxy found; trying native AmneziaWG profiles")
-            if (tryConnectAwgFallback(context, filteredServers, false, esapCtx)) {
+            if (tryConnectAwgCandidates(context, filteredServers, false, esapCtx)) {
                 NotificationManager.cancelFailoverNotification()
                 return@withContext true
             }
@@ -1845,25 +1845,25 @@ object SmartConnectManager {
     }
 
 
-}    private suspend fun tryConnectAwgFallback(
+}    private suspend fun tryConnectAwgCandidates(
         context: Context,
         candidates: List<Pair<String, ProfileItem>>,
         isStartup: Boolean,
         networkContext: com.kiktor.v2whitelist.core.domain.esap.EsapNetworkContext
     ): Boolean {
         if (!MmkvManager.decodeSettingsBool(AppConfig.PREF_AWG_FALLBACK_ENABLED, true)) {
-            GeekModeLogger.log("SmartConnect", "Native AmneziaWG fallback is disabled in settings")
+            GeekModeLogger.log("SmartConnect", "Native AmneziaWG candidate is disabled in settings")
             return false
         }
         val awgCandidates = candidates.filter { it.second.isAmneziaWg }
         if (awgCandidates.isEmpty()) return false
         if (VpnService.prepare(context) != null) {
-            GeekModeLogger.log("SmartConnect", "AWG fallback skipped: VPN permission has not been granted")
+            GeekModeLogger.log("SmartConnect", "AWG candidate check skipped: VPN permission has not been granted")
             return false
         }
 
         for ((guid, profile) in awgCandidates) {
-            GeekModeLogger.log("SmartConnect", "Trying native AmneziaWG fallback: ${profile.remarks}")
+            GeekModeLogger.log("SmartConnect", "Testing native AmneziaWG candidate: ${profile.remarks}")
             sendStatus(context, context.getString(R.string.status_connecting_to, profile.remarks))
             MmkvManager.encodeSettings(AppConfig.PREF_AWG_PROBE_RESULT, "pending:$guid")
             connectToBest(
@@ -1889,11 +1889,11 @@ object SmartConnectManager {
             } ?: false
 
             if (connected) {
-                GeekModeLogger.log("SmartConnect", "Native AmneziaWG fallback succeeded: ${profile.remarks}")
+                GeekModeLogger.log("SmartConnect", "Native AmneziaWG candidate succeeded: ${profile.remarks}")
                 return true
             }
 
-            GeekModeLogger.log("SmartConnect", "Native AmneziaWG fallback failed: ${profile.remarks}")
+            GeekModeLogger.log("SmartConnect", "Native AmneziaWG candidate failed: ${profile.remarks}")
             markServerFailed(guid)
             V2RayServiceManager.stopVService(context.applicationContext)
             delay(500L)
@@ -2040,7 +2040,7 @@ object SmartConnectManager {
             }
             // Native AWG is a first-class candidate class: test it before the Xray pool.
             // It is accepted only after the native tunnel's real service-reachability probe.
-            if (tryConnectAwgFallback(context, filteredServers, true, esapCtx)) {
+            if (tryConnectAwgCandidates(context, filteredServers, true, esapCtx)) {
                 NotificationManager.cancelFailoverNotification()
                 return@withContext true
             }
@@ -2331,7 +2331,7 @@ object SmartConnectManager {
             }
             // Keep the same candidate order for failover: native AWG is checked first,
             // then the Xray-compatible subscription pool if no AWG profile passes.
-            if (tryConnectAwgFallback(context, filteredServers, false, esapCtx)) {
+            if (tryConnectAwgCandidates(context, filteredServers, false, esapCtx)) {
                 NotificationManager.cancelFailoverNotification()
                 return@withContext true
             }
@@ -2519,25 +2519,25 @@ object SmartConnectManager {
     }
 
 
-}    private suspend fun tryConnectAwgFallback(
+}    private suspend fun tryConnectAwgCandidates(
         context: Context,
         candidates: List<Pair<String, ProfileItem>>,
         isStartup: Boolean,
         networkContext: com.kiktor.v2whitelist.core.domain.esap.EsapNetworkContext
     ): Boolean {
         if (!MmkvManager.decodeSettingsBool(AppConfig.PREF_AWG_FALLBACK_ENABLED, true)) {
-            GeekModeLogger.log("SmartConnect", "Native AmneziaWG fallback is disabled in settings")
+            GeekModeLogger.log("SmartConnect", "Native AmneziaWG candidate is disabled in settings")
             return false
         }
         val awgCandidates = candidates.filter { it.second.isAmneziaWg }
         if (awgCandidates.isEmpty()) return false
         if (VpnService.prepare(context) != null) {
-            GeekModeLogger.log("SmartConnect", "AWG fallback skipped: VPN permission has not been granted")
+            GeekModeLogger.log("SmartConnect", "AWG candidate check skipped: VPN permission has not been granted")
             return false
         }
 
         for ((guid, profile) in awgCandidates) {
-            GeekModeLogger.log("SmartConnect", "Trying native AmneziaWG fallback: ${profile.remarks}")
+            GeekModeLogger.log("SmartConnect", "Testing native AmneziaWG candidate: ${profile.remarks}")
             sendStatus(context, context.getString(R.string.status_connecting_to, profile.remarks))
             MmkvManager.encodeSettings(AppConfig.PREF_AWG_PROBE_RESULT, "pending:$guid")
             connectToBest(
@@ -2563,11 +2563,11 @@ object SmartConnectManager {
             } ?: false
 
             if (connected) {
-                GeekModeLogger.log("SmartConnect", "Native AmneziaWG fallback succeeded: ${profile.remarks}")
+                GeekModeLogger.log("SmartConnect", "Native AmneziaWG candidate succeeded: ${profile.remarks}")
                 return true
             }
 
-            GeekModeLogger.log("SmartConnect", "Native AmneziaWG fallback failed: ${profile.remarks}")
+            GeekModeLogger.log("SmartConnect", "Native AmneziaWG candidate failed: ${profile.remarks}")
             markServerFailed(guid)
             V2RayServiceManager.stopVService(context.applicationContext)
             delay(500L)
@@ -2714,7 +2714,7 @@ object SmartConnectManager {
             }
             // Native AWG is a first-class candidate class: test it before the Xray pool.
             // It is accepted only after the native tunnel's real service-reachability probe.
-            if (tryConnectAwgFallback(context, filteredServers, true, esapCtx)) {
+            if (tryConnectAwgCandidates(context, filteredServers, true, esapCtx)) {
                 NotificationManager.cancelFailoverNotification()
                 return@withContext true
             }
@@ -2738,7 +2738,7 @@ object SmartConnectManager {
                     return@withContext true
                 }
                 if (!MmkvManager.isV2wFallbackEnabled()) {
-                    val awgConnected = tryConnectAwgFallback(context, filteredServers, true, esapCtx)
+                    val awgConnected = tryConnectAwgCandidates(context, filteredServers, true, esapCtx)
                     return@withContext awgConnected
                 }
                 GeekModeLogger.log("SmartConnect", "v2w-core found no working servers, falling back to classic scanner")
@@ -2815,7 +2815,7 @@ object SmartConnectManager {
             }
 
             GeekModeLogger.log("SmartConnect", "No working proxy found after checking all chunks; trying native AWG profiles")
-            if (tryConnectAwgFallback(context, filteredServers, true, esapCtx)) {
+            if (tryConnectAwgCandidates(context, filteredServers, true, esapCtx)) {
                 NotificationManager.cancelFailoverNotification()
                 return@withContext true
             }
@@ -3010,7 +3010,7 @@ object SmartConnectManager {
             }
             // Keep the same candidate order for failover: native AWG is checked first,
             // then the Xray-compatible subscription pool if no AWG profile passes.
-            if (tryConnectAwgFallback(context, filteredServers, false, esapCtx)) {
+            if (tryConnectAwgCandidates(context, filteredServers, false, esapCtx)) {
                 NotificationManager.cancelFailoverNotification()
                 return@withContext true
             }
@@ -3138,7 +3138,7 @@ object SmartConnectManager {
             }
 
             GeekModeLogger.log("SmartConnect", "switchServer: no working proxy found; trying native AmneziaWG profiles")
-            if (tryConnectAwgFallback(context, filteredServers, false, esapCtx)) {
+            if (tryConnectAwgCandidates(context, filteredServers, false, esapCtx)) {
                 NotificationManager.cancelFailoverNotification()
                 return@withContext true
             }
