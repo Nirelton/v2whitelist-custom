@@ -18,6 +18,7 @@ import kotlinx.coroutines.CancellableContinuation
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
@@ -107,19 +108,21 @@ object FullScanManager {
             action()
             return true
         } finally {
-            if (appWasRunning && !previousGuid.isNullOrBlank()) {
-                val routeReleased = withTimeoutOrNull(8_000L) {
-                    while (V2RayServiceManager.isRunning() || NetworkManager.isSystemVpnTransport(context)) {
-                        delay(100L)
+            withContext(NonCancellable) {
+                if (appWasRunning && !previousGuid.isNullOrBlank()) {
+                    val routeReleased = withTimeoutOrNull(8_000L) {
+                        while (V2RayServiceManager.isRunning() || NetworkManager.isSystemVpnTransport(context)) {
+                            delay(100L)
+                        }
+                        true
+                    } ?: false
+                    if (routeReleased) {
+                        MmkvManager.setSelectServer(previousGuid)
+                        GeekModeLogger.log("FullScan", "Restoring previously active profile after native AWG scan: $previousGuid")
+                        V2RayServiceManager.startVService(context, previousGuid)
+                    } else {
+                        GeekModeLogger.log("FullScan", "Previous VPN route did not fully release; automatic restore was not started")
                     }
-                    true
-                } ?: false
-                if (routeReleased) {
-                    MmkvManager.setSelectServer(previousGuid)
-                    GeekModeLogger.log("FullScan", "Restoring previously active profile after native AWG scan: $previousGuid")
-                    V2RayServiceManager.startVService(context, previousGuid)
-                } else {
-                    GeekModeLogger.log("FullScan", "Previous VPN route did not fully release; automatic restore was not started")
                 }
             }
         }
