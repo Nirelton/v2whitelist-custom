@@ -801,16 +801,6 @@ object SmartConnectManager {
         var activeEsapMode = AndroidEsapManager.resolveCurrentMode()
         try {
             PersonalServersManager.sanitizeExitNode()
-            if (SubscriptionHelper.getCurrentScenario() == com.kiktor.v2whitelist.core.model.AppScenario.AUTO &&
-                MmkvManager.decodeSettingsBool(AppConfig.PREF_AUTO_DIRECT_DISCONNECT, true) &&
-                DirectServiceProbe.areYoutubeAndTelegramReachable(context)
-            ) {
-                GeekModeLogger.log("SmartConnect", "Direct access restored for YouTube and Telegram; stopping VPN")
-                sendStatus(context, context.getString(R.string.status_direct_access_available))
-                V2RayServiceManager.stopVService(context.applicationContext)
-                NotificationManager.cancelFailoverNotification()
-                return@withContext true
-            }
             val currentGuid = MmkvManager.getSelectServer()
             val currentProfile = currentGuid?.let { MmkvManager.decodeServerConfig(it) }
             val isCurrentPersonal = currentProfile != null && com.kiktor.v2whitelist.core.model.PersonalServersConfig.isPersonalServer(currentProfile.subscriptionId)
@@ -931,6 +921,17 @@ object SmartConnectManager {
                 }
                 sendStatus(context, context.getString(R.string.status_personal_failed_fallback))
                 // Продолжаем ниже к публичным серверам только если ВСЕ доверенные серверы реально недоступны
+            }
+
+            if (SubscriptionHelper.getCurrentScenario() == com.kiktor.v2whitelist.core.model.AppScenario.AUTO &&
+                MmkvManager.decodeSettingsBool(AppConfig.PREF_AUTO_DIRECT_DISCONNECT, true) &&
+                DirectServiceProbe.areYoutubeAndTelegramReachable(context)
+            ) {
+                GeekModeLogger.log("SmartConnect", "Direct access restored for YouTube and Telegram; stopping VPN")
+                sendStatus(context, context.getString(R.string.status_direct_access_available))
+                V2RayServiceManager.stopVService(context.applicationContext)
+                NotificationManager.cancelFailoverNotification()
+                return@withContext true
             }
 
             val allServers = MmkvManager.decodeServerList()
