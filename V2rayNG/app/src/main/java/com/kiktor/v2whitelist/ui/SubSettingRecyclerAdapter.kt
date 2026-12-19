@@ -56,7 +56,21 @@ class SubSettingRecyclerAdapter(
             viewModel.update(subId, subItem)
         }
 
-        if (TextUtils.isEmpty(subItem.url)) {
+        val isLocalAwg = subId.startsWith("local_awg_")
+        if (isLocalAwg) {
+            holder.itemSubSettingBinding.layoutUrl.visibility = View.GONE
+            holder.itemSubSettingBinding.layoutShare.visibility = View.INVISIBLE
+            holder.itemSubSettingBinding.chkEnable.visibility = View.VISIBLE
+            holder.itemSubSettingBinding.layoutLastUpdated.visibility = View.VISIBLE
+            holder.itemSubSettingBinding.tvLastUpdated.text = holder.itemView.context.getString(R.string.local_awg_profile_label)
+            holder.itemSubSettingBinding.layoutEdit.setOnClickListener {
+                androidx.appcompat.app.AlertDialog.Builder(holder.itemView.context)
+                    .setTitle(subItem.remarks)
+                    .setMessage(R.string.local_awg_profile_manage_hint)
+                    .setPositiveButton(android.R.string.ok, null)
+                    .show()
+            }
+        } else if (TextUtils.isEmpty(subItem.url)) {
             holder.itemSubSettingBinding.layoutUrl.visibility = View.GONE
             holder.itemSubSettingBinding.layoutShare.visibility = View.INVISIBLE
             holder.itemSubSettingBinding.chkEnable.visibility = View.INVISIBLE

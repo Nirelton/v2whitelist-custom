@@ -157,7 +157,11 @@ object SmartConnectManager {
         filterByScenario: Boolean = true,
         overrideInternetStatus: Int? = null
     ): List<Pair<String, ProfileItem>> {
-        val disabledSubIds = loadCustomSubs().filter { !it.enabled }.map { "custom_sub_${it.id}" }.toSet()
+        val disabledCustomSubIds = loadCustomSubs().filter { !it.enabled }.map { "custom_sub_${it.id}" }
+        val disabledRegularSubIds = MmkvManager.decodeSubscriptions()
+            .filter { !it.subscription.enabled }
+            .map { it.guid }
+        val disabledSubIds = (disabledCustomSubIds + disabledRegularSubIds).toSet()
         
         val filterModeStr = MmkvManager.decodeSettingsString(
             AppConfig.PREF_LOCATION_FILTER_MODE,
