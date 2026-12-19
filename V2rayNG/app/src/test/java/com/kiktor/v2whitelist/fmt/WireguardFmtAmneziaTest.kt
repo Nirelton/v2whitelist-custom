@@ -1,0 +1,60 @@
+package com.kiktor.v2whitelist.fmt
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Test
+
+class WireguardFmtAmneziaTest {
+
+    @Test
+    fun parsesAmneziaParametersAndIpv4Endpoint() {
+        val config = WireguardFmt.parseWireguardConfFile(
+            """
+            [Interface]
+            PrivateKey = private-key
+            Address = 10.0.0.2/32
+            Jc = 4
+            Jmin = 40
+            Jmax = 70
+            S1 =  일
+            S2 = 2
+            H1 = 1234567890
+            I1 = <escape-placeholder>
+
+            [Peer]
+            PublicKey = public-key
+            Endpoint = example.org:51820
+            AllowedIPs = 0.0.0.0/0
+            """.trimIndent().replace("S1 =  일", "S1 = 1").replace("<escape-placeholder>", "abcd")
+        )
+
+        assertNotNull(config)
+        assertEquals("example.org", config?.server)
+        assertEquals("51820", config?.serverPort)
+        assertEquals(4, config?.awgJc)
+        assertEquals(40, config?.awgJmin)
+        assertEquals(70, config?.awgJmax)
+        assertEquals(1, config?.awgS1)
+        assertEquals(2, config?.awgS2)
+        assertEquals(1234567890L, config?.awgH1)
+        assertEquals("abcd", config?.awgI1)
+    }
+
+    @Test
+    fun parsesBracketedIpv6Endpoint() {
+        val config = WireguardFmt.parseWireguardConfFile(
+            """
+            [Interface]
+            PrivateKey = private-key
+            Address = 10.0.0.2/32
+
+            [Peer]
+            PublicKey = public-key
+            Endpoint = [2001:db8::1]:51820
+            """.trimIndent()
+        )
+
+        assertEquals("2001:db8::1", config?.server)
+        assertEquals("51820", config?.serverPort)
+    }
+}
