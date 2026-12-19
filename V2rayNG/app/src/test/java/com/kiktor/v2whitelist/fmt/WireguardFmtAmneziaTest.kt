@@ -41,6 +41,7 @@ class WireguardFmtAmneziaTest {
         assertEquals("abcd", config?.awgI1)
         assertEquals(true, config?.isAmneziaWg)
         assertEquals(true, config?.awgRawConfig?.contains("AllowedIPs = 0.0.0.0/0"))
+        assertEquals(null, config?.let { WireguardFmt.toOutbound(it) })
     }
 
     @Test
