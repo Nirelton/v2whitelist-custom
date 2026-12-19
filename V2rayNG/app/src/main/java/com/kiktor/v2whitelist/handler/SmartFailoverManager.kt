@@ -374,6 +374,15 @@ object SmartFailoverManager {
     private suspend fun testTunnelDelay(context: Context, timeoutMs: Long): Long = withContext(Dispatchers.IO) {
         try {
             withTimeoutOrNull(timeoutMs) {
+                // AWG does not run the Xray core or expose its local SOCKS port.
+                // Probe real target services through the active Android VPN network instead.
+                if (V2RayServiceManager.isAmneziaWgActive()) {
+                    val result = AmneziaWgRuntime.probeConnectivity(context.applicationContext)
+                    if (!result.internetReachable) return@withTimeoutOrNull -1L
+                    val samples = listOf(result.youtubeLatencyMs, result.telegramLatencyMs).filter { it > 0L }
+                    return@withTimeoutOrNull samples.maxOrNull() ?: -1L
+                }
+
                 val socksPort = SettingsManager.getSocksPort()
                 val canUseLocalSocks = socksPort > 0 &&
                     (!SettingsManager.isHideTunnelEnabled() || SettingsManager.isUsingHevTun())

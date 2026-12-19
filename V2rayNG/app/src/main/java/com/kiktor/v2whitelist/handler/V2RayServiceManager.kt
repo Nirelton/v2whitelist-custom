@@ -599,9 +599,16 @@ object V2RayServiceManager {
             MessageUtil.sendMsg2UI(service, AppConfig.MSG_STATE_START_SUCCESS, "")
             if (!isAmneziaWg) {
                 NotificationManager.startSpeedNotification(currentConfig)
-                startFailoverMonitor()
                 AndroidMultiTunnelManager.onConnected(service.applicationContext, guid, config.remarks)
+            }
+            // AWG also needs the same automatic failover lifecycle. Its heartbeat
+            // is protocol-aware in SmartFailoverManager and checks YouTube+Telegram
+            // through the real native tunnel instead of Xray's SOCKS port.
+            startFailoverMonitor()
+            runCatching {
                 AndroidEsapManager.onSessionStarted(service.applicationContext, guid, config)
+            }.onFailure {
+                Log.w(AppConfig.TAG, "startCoreLoop: ESAP session registration failed for $guid", it)
             }
             notifyLanSharingIfEnabled(service)
         } catch (e: Exception) {
