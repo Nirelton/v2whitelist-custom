@@ -598,9 +598,9 @@ class V2RayVpnService : VpnService(), ServiceControl {
         tun2SocksService?.startTun2Socks()
     }
 
-    private fun startAwgDirectMonitor() {
-        stopAwgDirectMonitor()
-        awgDirectMonitorJob = serviceScope.launch {
+    private fun startDirectDisconnectMonitor() {
+        stopDirectDisconnectMonitor()
+        directDisconnectMonitorJob = serviceScope.launch {
             val startedAt = System.currentTimeMillis()
             var consecutiveDirectChecks = 0
             while (isRunning && V2RayServiceManager.isRunning()) {
@@ -617,7 +617,7 @@ class V2RayVpnService : VpnService(), ServiceControl {
                 val directAvailable = DirectServiceProbe.areYoutubeAndTelegramReachable(applicationContext)
                 consecutiveDirectChecks = if (directAvailable) consecutiveDirectChecks + 1 else 0
                 if (consecutiveDirectChecks >= 2 && System.currentTimeMillis() - startedAt >= 60_000L) {
-                    Log.i(AppConfig.TAG, "AWG auto mode: YouTube and Telegram are reachable directly; disconnecting VPN")
+                    Log.i(AppConfig.TAG, "Auto mode: YouTube and Telegram are reachable directly; disconnecting VPN")
                     MessageUtil.sendMsg2UI(
                         this@V2RayVpnService,
                         AppConfig.MSG_UI_STATUS_UPDATE,
@@ -631,13 +631,13 @@ class V2RayVpnService : VpnService(), ServiceControl {
         }
     }
 
-    private fun stopAwgDirectMonitor() {
-        awgDirectMonitorJob?.cancel()
-        awgDirectMonitorJob = null
+    private fun stopDirectDisconnectMonitor() {
+        directDisconnectMonitorJob?.cancel()
+        directDisconnectMonitorJob = null
     }
 
     private fun stopAllService(isForced: Boolean = true) {
-        stopAwgDirectMonitor()
+        stopDirectDisconnectMonitor()
         Log.i(AppConfig.TAG, "V2RayVpnService: stopAllService(isForced=$isForced)")
         isRunning = false
         MmkvManager.encodeSettings(AppConfig.PREF_VPN_LOCKDOWN_ACTIVE, false)
