@@ -307,8 +307,12 @@ class V2RayVpnService : VpnService(), ServiceControl {
             configureNetworkSettings(builder)
         }
 
-        // Configure app-specific settings (session name and per-app proxy)
-        configurePerAppProxy(builder)
+        // AWG sockets are explicitly protected, so the app itself can safely use the
+        // tunnel for a real post-connect connectivity probe. Keep per-app proxy rules
+        // for Xray only; AWG is a full-device tunnel.
+        if (awgConfig == null) {
+            configurePerAppProxy(builder)
+        }
 
         // Stop the previous userspace engine before replacing its TUN descriptor.
         AmneziaWgRuntime.stop()
