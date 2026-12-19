@@ -443,7 +443,16 @@ object V2RayServiceManager {
                 AmneziaWgRuntime.start(service, awgTunFd, awgConfig!!) { socket ->
                     serviceOwner.vpnProtect(socket)
                 }
-                Log.i(AppConfig.TAG, "startCoreLoop: AmneziaWG userspace engine started")
+                val probe = AmneziaWgRuntime.probeConnectivity()
+                Log.i(
+                    AppConfig.TAG,
+                    "startCoreLoop: AWG connectivity probe: YouTube=${probe.youtubeReachable}, " +
+                        "Telegram=${probe.telegramReachable}, Internet=${probe.internetReachable}"
+                )
+                check(probe.internetReachable) {
+                    "AmneziaWG tunnel started but no internet response was received"
+                }
+                Log.i(AppConfig.TAG, "startCoreLoop: AmneziaWG userspace engine and connectivity probe succeeded")
             } else {
                 Log.i(AppConfig.TAG, "startCoreLoop: calling coreController.startLoop()")
                 coreController.startLoop(result!!.content, tunFd)
