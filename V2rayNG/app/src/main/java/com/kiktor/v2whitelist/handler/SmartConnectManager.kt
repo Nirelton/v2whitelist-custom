@@ -672,7 +672,8 @@ object SmartConnectManager {
                     return@withContext true
                 }
                 if (!MmkvManager.isV2wFallbackEnabled()) {
-                    return@withContext false
+                    val awgConnected = tryConnectAwgFallback(context, filteredServers, true, esapCtx)
+                    return@withContext awgConnected
                 }
                 GeekModeLogger.log("SmartConnect", "v2w-core found no working servers, falling back to classic scanner")
                 sendStatus(context, context.getString(R.string.status_v2w_fallback_to_classic))
