@@ -49,6 +49,10 @@
 
         <!-- Other colors -->
         <item name="colorPrimaryInverse">@color/md_theme_inversePrimary</item>
+        <item name="colorAccent">@color/color_fab_active</item>
+        <item name="android:colorAccent">@color/color_fab_active</item>
+        <item name="colorControlActivated">@color/color_fab_active</item>
+        <item name="colorControlHighlight">#44FF00FF</item>
 
         <!-- Status bar and navigation bar - system bars -->
         <item name="android:statusBarColor">@color/md_theme_surface</item>
