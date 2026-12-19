@@ -33,6 +33,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import libv2ray.CoreCallbackHandler
 import libv2ray.CoreController
 import libv2ray.Libv2ray
@@ -70,6 +71,59 @@ data class FullScanUiState(
 )
 
 object FullScanManager {
+
+    /**
+     * Android allows only one active VPN TUN. Temporarily pause our own VPN while
+     * native AWG candidates are tested, then restore the previously selected profile.
+     * A VPN owned by another app is never stopped or modified.
+     */
+    private suspend fun withNativeAwgScanWindow(
+        context: Context,
+        action: suspend () -> Unit
+    ): Boolean {
+        val appWasRunning = V2RayServiceManager.isRunning()
+        if (!appWasRunning && NetworkManager.isSystemVpnTransport(context)) {
+            GeekModeLogger.log("FullScan", "Native AWG scan skipped: an external VPN owns the active route")
+            return false
+        }
+
+        val previousGuid = MmkvManager.getSelectServer()
+        if (appWasRunning) {
+            GeekModeLogger.log("FullScan", "Pausing the app VPN temporarily for native AWG scan")
+            V2RayServiceManager.stopVService(context)
+            val stopped = withTimeoutOrNull(8_000L) {
+                while (V2RayServiceManager.isRunning() || NetworkManager.isSystemVpnTransport(context)) {
+                    delay(100L)
+                }
+                true
+            } ?: false
+            if (!stopped) {
+                GeekModeLogger.log("FullScan", "Could not release the app VPN TUN; native AWG scan aborted")
+                return false
+            }
+        }
+
+        try {
+            action()
+            return true
+        } finally {
+            if (appWasRunning && !previousGuid.isNullOrBlank()) {
+                val routeReleased = withTimeoutOrNull(8_000L) {
+                    while (V2RayServiceManager.isRunning() || NetworkManager.isSystemVpnTransport(context)) {
+                        delay(100L)
+                    }
+                    true
+                } ?: false
+                if (routeReleased) {
+                    MmkvManager.setSelectServer(previousGuid)
+                    GeekModeLogger.log("FullScan", "Restoring previously active profile after native AWG scan: $previousGuid")
+                    V2RayServiceManager.startVService(context, previousGuid)
+                } else {
+                    GeekModeLogger.log("FullScan", "Previous VPN route did not fully release; automatic restore was not started")
+                }
+            }
+        }
+    }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val _state = MutableStateFlow(FullScanUiState())
