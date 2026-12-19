@@ -25,6 +25,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import libv2ray.CoreCallbackHandler
 import libv2ray.CoreController
 import java.lang.ref.SoftReference
@@ -35,6 +36,42 @@ object V2RayServiceManager {
     private val mMsgReceive = ReceiveMessageHandler()
     private var currentConfig: ProfileItem? = null
 
+    private val awgProbeScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    @Volatile
+    private var awgProbeJob: Job? = null
+
+    private fun scheduleAwgConnectivityProbe(context: Context, guid: String) {
+        awgProbeJob?.cancel()
+        MmkvManager.encodeSettings(AppConfig.PREF_AWG_PROBE_RESULT, "pending:$guid")
+        awgProbeJob = awgProbeScope.launch {
+            val probe = runCatching { AmneziaWgRuntime.probeConnectivity() }
+                .onFailure { Log.e(AppConfig.TAG, "AWG service probe failed for $guid", it) }
+                .getOrNull()
+
+            // A disconnect or server switch may have happened while HTTP checks were running.
+            if (!AmneziaWgRuntime.isRunning() || MmkvManager.getSelectServer() != guid) {
+                return@launch
+            }
+
+            if (probe?.internetReachable == true) {
+                Log.i(
+                    AppConfig.TAG,
+                    "AWG service probe passed for $guid: YouTube=${probe.youtubeLatencyMs}ms, " +
+                        "Telegram=${probe.telegramLatencyMs}ms"
+                )
+                MmkvManager.encodeSettings(AppConfig.PREF_AWG_PROBE_RESULT, "success:$guid")
+            } else {
+                Log.w(
+                    AppConfig.TAG,
+                    "AWG service probe failed for $guid: YouTube=${probe?.youtubeReachable}, " +
+                        "Telegram=${probe?.telegramReachable}; stopping unusable tunnel"
+                )
+                MmkvManager.encodeSettings(AppConfig.PREF_AWG_PROBE_RESULT, "failed:$guid")
+                stopVService(context.applicationContext)
+            }
+        }
+    }
+
     @Volatile
     private var isHotSwapping = false
 
@@ -42,6 +79,8 @@ object V2RayServiceManager {
         MmkvManager.decodeSettingsBool(AppConfig.PREF_VPN_KILLSWITCH_HOLD, false)
 
     private fun stopCoreLoopForHotSwap() {
+        awgProbeJob?.cancel()
+        awgProbeJob = null
         AndroidMultiTunnelManager.onDisconnected()
         AmneziaWgRuntime.stop()
         if (!coreController.isRunning) return
@@ -448,17 +487,7 @@ object V2RayServiceManager {
                 AmneziaWgRuntime.start(service, awgTunFd, awgConfig!!) { socket ->
                     serviceOwner.vpnProtect(socket)
                 }
-                val probe = AmneziaWgRuntime.probeConnectivity()
-                Log.i(
-                    AppConfig.TAG,
-                    "startCoreLoop: AWG connectivity probe: YouTube=${probe.youtubeReachable} " +
-                        "(${probe.youtubeLatencyMs}ms), Telegram=${probe.telegramReachable} " +
-                        "(${probe.telegramLatencyMs}ms), bothRequired=${probe.internetReachable}"
-                )
-                check(probe.internetReachable) {
-                    "AmneziaWG tunnel started but no internet response was received"
-                }
-                Log.i(AppConfig.TAG, "startCoreLoop: AmneziaWG userspace engine and connectivity probe succeeded")
+                Log.i(AppConfig.TAG, "startCoreLoop: AmneziaWG userspace engine started; service checks scheduled asynchronously")
             } else {
                 Log.i(AppConfig.TAG, "startCoreLoop: calling coreController.startLoop()")
                 coreController.startLoop(result!!.content, tunFd)
@@ -501,7 +530,7 @@ object V2RayServiceManager {
             return false
         }
         if (isAmneziaWg) {
-            MmkvManager.encodeSettings(AppConfig.PREF_AWG_PROBE_RESULT, "success:$guid")
+            scheduleAwgConnectivityProbe(service.applicationContext, guid)
         }
         return true
     }
@@ -526,6 +555,8 @@ object V2RayServiceManager {
     }
 
     fun stopCoreLoop(): Boolean {
+        awgProbeJob?.cancel()
+        awgProbeJob = null
         Log.i(AppConfig.TAG, "stopCoreLoop: called, coreController.isRunning=${coreController.isRunning}")
         MmkvManager.encodeSettings(AppConfig.PREF_IS_SERVICE_RUNNING, false)
         MmkvManager.encodeSettings(AppConfig.PREF_VPN_KILLSWITCH_HOLD, false)
