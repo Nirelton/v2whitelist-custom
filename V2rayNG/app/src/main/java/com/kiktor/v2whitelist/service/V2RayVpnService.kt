@@ -218,16 +218,19 @@ class V2RayVpnService : VpnService(), ServiceControl {
             Log.i(AppConfig.TAG, "startService: core loop started, now starting tun2socks...")
 
             // tun2socks запускается DOPO старта V2Ray core, чтобы SOCKS5 порт уже слушал
-            try {
-                runTun2socks()
-                Log.i(AppConfig.TAG, "startService: tun2socks started successfully")
-            } catch (t: Throwable) {
-                Log.e(AppConfig.TAG, "startService: runTun2socks() crashed", t)
-                // При hev-tun без tun2socks трафик не идёт: нельзя показывать «подключено»
-                if (SettingsManager.isUsingHevTun()) {
-                    MessageUtil.sendMsg2UI(this, AppConfig.MSG_STATE_START_FAILURE, "")
-                    stopAllService()
-                    return
+            if (V2RayServiceManager.isAmneziaWgActive()) {
+                Log.i(AppConfig.TAG, "startService: AmneziaWG owns the TUN descriptor; tun2socks is not started")
+            } else {
+                try {
+                    runTun2socks()
+                    Log.i(AppConfig.TAG, "startService: tun2socks started successfully")
+                } catch (t: Throwable) {
+                    Log.e(AppConfig.TAG, "startService: runTun2socks() crashed", t)
+                    if (SettingsManager.isUsingHevTun()) {
+                        MessageUtil.sendMsg2UI(this, AppConfig.MSG_STATE_START_FAILURE, "")
+                        stopAllService()
+                        return
+                    }
                 }
             }
 
@@ -284,8 +287,20 @@ class V2RayVpnService : VpnService(), ServiceControl {
     private fun configureVpnService(): Boolean {
         val builder = Builder()
 
-        // Configure network settings (addresses, routing and DNS)
-        configureNetworkSettings(builder)
+        // AWG and Xray use the same Android VPN service, but need different TUN
+        // addresses/routes and different userspace packet engines.
+        val selectedProfile = MmkvManager.getSelectServer()
+            ?.let { MmkvManager.decodeServerConfig(it) }
+        val awgConfig = if (selectedProfile?.isAmneziaWg == true) {
+            AmneziaWgRuntime.parseConfig(selectedProfile.awgRawConfig.orEmpty())
+        } else {
+            null
+        }
+        if (awgConfig != null) {
+            configureAmneziaNetworkSettings(builder, awgConfig, selectedProfile?.remarks.orEmpty())
+        } else {
+            configureNetworkSettings(builder)
+        }
 
         // Configure app-specific settings (session name and per-app proxy)
         configurePerAppProxy(builder)
@@ -298,7 +313,7 @@ class V2RayVpnService : VpnService(), ServiceControl {
         }
 
         // Configure platform-specific features
-        configurePlatformFeatures(builder)
+        configurePlatformFeatures(builder, awgConfig == null)
 
         // Create a new interface using the builder and save the parameters
         try {
@@ -318,6 +333,32 @@ class V2RayVpnService : VpnService(), ServiceControl {
             stopAllService()
         }
         return false
+    }
+
+    private fun configureAmneziaNetworkSettings(
+        builder: Builder,
+        config: org.amnezia.awg.config.Config,
+        sessionName: String
+    ) {
+        val iface = config.getInterface()
+        builder.setSession(sessionName)
+        builder.setMtu(iface.getMtu().orElse(1280))
+
+        iface.getAddresses().forEach { address ->
+            builder.addAddress(address.getAddress().hostAddress.orEmpty(), address.getMask())
+        }
+        iface.getDnsServers().forEach { dns ->
+            builder.addDnsServer(dns.hostAddress.orEmpty())
+        }
+
+        var routeCount = 0
+        config.getPeers().forEach { peer ->
+            peer.getAllowedIps().forEach { network ->
+                builder.addRoute(network.getAddress().hostAddress.orEmpty(), network.getMask())
+                routeCount++
+            }
+        }
+        check(routeCount > 0) { "AmneziaWG configuration has no AllowedIPs routes" }
     }
 
     /**
@@ -373,7 +414,7 @@ class V2RayVpnService : VpnService(), ServiceControl {
      *
      * @param builder The VPN Builder to configure
      */
-    private fun configurePlatformFeatures(builder: Builder) {
+    private fun configurePlatformFeatures(builder: Builder, enableHttpProxy: Boolean = true) {
         // Android P (API 28) and above: Configure network callbacks
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             try {
@@ -387,7 +428,7 @@ class V2RayVpnService : VpnService(), ServiceControl {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             builder.setMetered(false)
             val httpProxyHidden = SettingsManager.isVpnMode() && !SettingsManager.isUsingHevTun() && SettingsManager.isHideTunnelEnabled()
-            if (!httpProxyHidden && MmkvManager.decodeSettingsBool(AppConfig.PREF_APPEND_HTTP_PROXY)) {
+            if (enableHttpProxy && !httpProxyHidden && MmkvManager.decodeSettingsBool(AppConfig.PREF_APPEND_HTTP_PROXY)) {
                 builder.setHttpProxy(ProxyInfo.buildDirectProxy(LOOPBACK, SettingsManager.getHttpPort()))
             }
         }
