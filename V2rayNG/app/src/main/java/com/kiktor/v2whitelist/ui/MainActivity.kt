@@ -118,18 +118,28 @@ class MainActivity : HelperBaseActivity() {
                 binding.tvSessionTime.text = formatSessionTime(sessionSeconds)
 
                 if (nowElapsed - lastPingAt >= 20_000L) {
-                    val measuredPing = withContext(Dispatchers.IO) {
-                        val hideTunnel = SettingsManager.isVpnMode() &&
-                            !SettingsManager.isUsingHevTun() &&
-                            SettingsManager.isHideTunnelEnabled()
-                        if (hideTunnel) {
-                            V2RayServiceManager.measureDelayCrossProcess(this@MainActivity, 3000L)
-                        } else {
-                            SpeedtestManager.testConnection(
-                                this@MainActivity,
-                                SettingsManager.getSocksPort(),
-                                3000
-                            ).first
+                    val selectedGuid = MmkvManager.getSelectServer()
+                    val selectedProfile = selectedGuid?.let { MmkvManager.decodeServerConfig(it) }
+                    val cachedPing = selectedGuid?.let {
+                        MmkvManager.decodeServerAffiliationInfo(it)?.testDelayMillis
+                    } ?: 0L
+                    val measuredPing = if (selectedProfile?.isAmneziaWg == true) {
+                        // Native AWG has no Xray SOCKS listener; keep its native scan RTT.
+                        cachedPing
+                    } else {
+                        withContext(Dispatchers.IO) {
+                            val hideTunnel = SettingsManager.isVpnMode() &&
+                                !SettingsManager.isUsingHevTun() &&
+                                SettingsManager.isHideTunnelEnabled()
+                            if (hideTunnel) {
+                                V2RayServiceManager.measureDelayCrossProcess(this@MainActivity, 3000L)
+                            } else {
+                                SpeedtestManager.testConnection(
+                                    this@MainActivity,
+                                    SettingsManager.getSocksPort(),
+                                    3000
+                                ).first
+                            }
                         }
                     }
                     if (measuredPing > 0L) livePing = measuredPing
