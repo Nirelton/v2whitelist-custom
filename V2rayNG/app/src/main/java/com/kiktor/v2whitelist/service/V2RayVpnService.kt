@@ -23,6 +23,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.cancel
 import com.kiktor.v2whitelist.AppConfig
+import com.kiktor.v2whitelist.R
 import com.kiktor.v2whitelist.AppConfig.LOOPBACK
 import com.kiktor.v2whitelist.BuildConfig
 import com.kiktor.v2whitelist.contracts.ServiceControl

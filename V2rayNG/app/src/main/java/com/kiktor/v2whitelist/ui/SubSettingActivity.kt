@@ -29,6 +29,8 @@ import com.kiktor.v2whitelist.helper.SimpleItemTouchHelperCallback
 import com.kiktor.v2whitelist.util.QRCodeDecoder
 import com.kiktor.v2whitelist.util.Utils
 import com.kiktor.v2whitelist.viewmodel.SubscriptionsViewModel
+import com.kiktor.v2whitelist.dto.SubscriptionItem
+import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
