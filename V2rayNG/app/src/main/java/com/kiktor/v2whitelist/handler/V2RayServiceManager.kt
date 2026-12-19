@@ -138,8 +138,11 @@ object V2RayServiceManager {
                 // This avoids flashing the Android VPN icon and tearing down a
                 // working WARP tunnel solely because one target service is filtered.
                 MmkvManager.encodeSettings(AppConfig.PREF_AWG_PROBE_RESULT, "failed:$guid")
-                if (!handshakeRecent) {
-                    Log.w(AppConfig.TAG, "AWG has no recent handshake; leaving tunnel state for caller-controlled fallback")
+                if (handshakeRecent) {
+                    Log.i(AppConfig.TAG, "AWG handshake is recent; preserving the active tunnel despite target-service filtering")
+                } else {
+                    Log.w(AppConfig.TAG, "AWG has no recent handshake; stopping the non-responsive tunnel")
+                    stopVService(context.applicationContext)
                 }
             }
         }
