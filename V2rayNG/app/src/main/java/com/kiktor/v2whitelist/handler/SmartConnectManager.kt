@@ -487,6 +487,10 @@ object SmartConnectManager {
         isStartup: Boolean,
         networkContext: com.kiktor.v2whitelist.core.domain.esap.EsapNetworkContext
     ): Boolean {
+        if (!MmkvManager.decodeSettingsBool(AppConfig.PREF_AWG_FALLBACK_ENABLED, true)) {
+            GeekModeLogger.log("SmartConnect", "Native AmneziaWG fallback is disabled in settings")
+            return false
+        }
         val awgCandidates = candidates.filter { it.second.isAmneziaWg }
         if (awgCandidates.isEmpty()) return false
         if (VpnService.prepare(context) != null) {
