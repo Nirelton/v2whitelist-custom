@@ -101,12 +101,25 @@ data class ProfileItem(
     var fragmentInterval: String? = null,   // "10-20"
 ) {
     val isAmneziaWg: Boolean
-        get() = configType == EConfigType.WIREGUARD && (
-            awgJc != null || awgJmin != null || awgJmax != null ||
+        get() {
+            if (configType != EConfigType.WIREGUARD) return false
+            val parsedAwgFields = awgJc != null || awgJmin != null || awgJmax != null ||
                 awgS1 != null || awgS2 != null || awgS3 != null || awgS4 != null ||
                 awgH1 != null || awgH2 != null || awgH3 != null || awgH4 != null ||
                 awgI1 != null || awgI2 != null
+            if (parsedAwgFields) return true
+
+            // AWG 3.1 adds fields beyond the original J/S/H/I parameter set.
+            val awgOnlyKeys = setOf(
+                "headerprotectionkey", "contentpaddingaddition", "rekeyaftertime",
+                "rekeytimeout", "rejectaftertime", "keepalivetimeout",
+                "maxhandshakeattempts", "randomtrailers", "disablecookies"
             )
+            return awgRawConfig?.lineSequence()?.any { line ->
+                val key = line.substringBefore('=').trim().lowercase()
+                key in awgOnlyKeys
+            } == true
+        }
 
     companion object {
         private val extraJson = Json { ignoreUnknownKeys = true; isLenient = true }
