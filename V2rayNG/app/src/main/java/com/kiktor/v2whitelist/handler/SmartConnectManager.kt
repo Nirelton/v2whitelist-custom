@@ -307,13 +307,17 @@ object SmartConnectManager {
             rawFilteredVip
         }
         val (awgVipCandidates, proxyVipCandidates) = filteredVipCandidates.partition { it.second.isAmneziaWg }
-        if (awgVipCandidates.isNotEmpty() &&
+        val awgFirst = shouldTryAwgBeforeProxy(filteredVipCandidates)
+        if (awgFirst && awgVipCandidates.isNotEmpty() &&
             tryConnectAwgCandidates(context, awgVipCandidates, isStartup, resolvedCtx)
         ) {
             GeekModeLogger.log("SmartConnect", "Top Cache: native AWG candidate passed service checks")
             return true
         }
         if (proxyVipCandidates.isEmpty()) {
+            if (!awgFirst && awgVipCandidates.isNotEmpty() &&
+                tryConnectAwgCandidates(context, awgVipCandidates, isStartup, resolvedCtx)
+            ) return true
             GeekModeLogger.log("SmartConnect", "Top Cache: no usable candidates after native AWG checks")
             return false
         }
@@ -353,6 +357,9 @@ object SmartConnectManager {
                     }
                 }
             }
+            if (!awgFirst && awgVipCandidates.isNotEmpty() &&
+                tryConnectAwgCandidates(context, awgVipCandidates, isStartup, resolvedCtx)
+            ) return true
             GeekModeLogger.log("SmartConnect", "Top Cache: v2w-core found no working servers in Top cache")
             return false
         }
@@ -389,6 +396,10 @@ object SmartConnectManager {
             }
         }
         
+        if (!awgFirst && awgVipCandidates.isNotEmpty() &&
+            tryConnectAwgCandidates(context, awgVipCandidates, isStartup, resolvedCtx)
+        ) return true
+
         GeekModeLogger.log("SmartConnect", "Top Cache: all valid servers failed")
         return false
     }
