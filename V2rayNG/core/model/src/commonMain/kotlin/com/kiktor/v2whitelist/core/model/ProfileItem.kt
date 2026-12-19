@@ -81,6 +81,7 @@ data class ProfileItem(
     var awgH4: Long? = null,
     var awgI1: String? = null,
     var awgI2: String? = null,
+    var awgRawConfig: String? = null,
 
     var obfsPassword: String? = null,
     var portHopping: String? = null,
@@ -267,6 +268,7 @@ data class ProfileItem(
                 && this.awgH4 == obj.awgH4
                 && this.awgI1 == obj.awgI1
                 && this.awgI2 == obj.awgI2
+                && this.awgRawConfig == obj.awgRawConfig
 
                 && this.obfsPassword == obj.obfsPassword
                 && this.portHopping == obj.portHopping
