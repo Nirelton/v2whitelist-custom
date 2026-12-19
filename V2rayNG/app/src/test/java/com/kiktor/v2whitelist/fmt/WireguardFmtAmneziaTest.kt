@@ -45,10 +45,10 @@ class WireguardFmtAmneziaTest {
 
     @Test
     fun officialRuntimeParserAcceptsAmneziaConfig() {
-        val key = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+        val privateKey = "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE="\n        val publicKey = "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI="
         val raw = """
             [Interface]
-            PrivateKey = $key
+            PrivateKey = $privateKey
             Address = 10.0.0.2/32
             DNS = 1.1.1.1
             Jc = 4
@@ -58,7 +58,7 @@ class WireguardFmtAmneziaTest {
             H1 = 1234567890
 
             [Peer]
-            PublicKey = $key
+            PublicKey = $publicKey
             Endpoint = 192.0.2.1:51820
             AllowedIPs = 0.0.0.0/0, ::/0
             PersistentKeepalive = 25
