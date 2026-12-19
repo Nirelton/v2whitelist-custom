@@ -451,8 +451,9 @@ object V2RayServiceManager {
                 val probe = AmneziaWgRuntime.probeConnectivity()
                 Log.i(
                     AppConfig.TAG,
-                    "startCoreLoop: AWG connectivity probe: YouTube=${probe.youtubeReachable}, " +
-                        "Telegram=${probe.telegramReachable}, Internet=${probe.internetReachable}"
+                    "startCoreLoop: AWG connectivity probe: YouTube=${probe.youtubeReachable} " +
+                        "(${probe.youtubeLatencyMs}ms), Telegram=${probe.telegramReachable} " +
+                        "(${probe.telegramLatencyMs}ms), bothRequired=${probe.internetReachable}"
                 )
                 check(probe.internetReachable) {
                     "AmneziaWG tunnel started but no internet response was received"
