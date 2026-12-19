@@ -1,6 +1,9 @@
 package com.kiktor.v2whitelist.handler
 
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
 import android.util.Log
 import android.os.SystemClock
 import org.amnezia.awg.GoBackend
@@ -78,18 +81,39 @@ object AmneziaWgRuntime {
             get() = youtubeReachable && telegramReachable
     }
 
-    fun probeConnectivity(): ConnectivityProbeResult {
+    fun probeConnectivity(context: Context): ConnectivityProbeResult {
+        // The VPN-owning app's ordinary sockets may bypass its own VpnService.
+        // Select the actual VPN Network explicitly so these checks measure the AWG
+        // tunnel rather than accidentally measuring the carrier's direct route.
+        val manager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+            ?: return ConnectivityProbeResult(false, false)
+        val active = manager.activeNetwork
+        val vpnNetwork = (listOfNotNull(active) + manager.allNetworks.toList())
+            .distinct()
+            .firstOrNull { network ->
+                manager.getNetworkCapabilities(network)
+                    ?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true
+            }
+            ?: run {
+                Log.w(TAG, "AWG probe skipped: Android does not expose an active VPN network")
+                return ConnectivityProbeResult(false, false)
+            }
+
         val youtubeLatency = probeUrl(
+            vpnNetwork,
             "https://www.youtube.com/generate_204",
             setOf("youtube.com")
         )
         val telegramLatency = probeUrl(
+            vpnNetwork,
             "https://web.telegram.org/",
             setOf("web.telegram.org", "telegram.org", "t.me")
         ).takeIf { it >= 0L } ?: probeUrl(
+            vpnNetwork,
             "https://telegram.org/",
             setOf("telegram.org", "t.me")
         ).takeIf { it >= 0L } ?: probeUrl(
+            vpnNetwork,
             "https://t.me/",
             setOf("t.me", "telegram.org")
         )
@@ -101,9 +125,10 @@ object AmneziaWgRuntime {
         )
     }
 
-    private fun probeUrl(address: String, allowedHosts: Set<String>): Long {
-        val connection = runCatching { URL(address).openConnection() as HttpURLConnection }.getOrNull()
-            ?: return -1L
+    private fun probeUrl(network: Network, address: String, allowedHosts: Set<String>): Long {
+        val connection = runCatching {
+            network.openConnection(URL(address)) as HttpURLConnection
+        }.getOrNull() ?: return -1L
         val startedAt = SystemClock.elapsedRealtime()
         return try {
             connection.requestMethod = "GET"

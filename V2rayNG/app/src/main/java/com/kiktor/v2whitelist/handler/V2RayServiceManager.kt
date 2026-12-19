@@ -46,7 +46,7 @@ object V2RayServiceManager {
         awgProbeJob?.cancel()
         MmkvManager.encodeSettings(AppConfig.PREF_AWG_PROBE_RESULT, "pending:$guid")
         awgProbeJob = awgProbeScope.launch {
-            val probe = runCatching { AmneziaWgRuntime.probeConnectivity() }
+            val probe = runCatching { AmneziaWgRuntime.probeConnectivity(context.applicationContext) }
                 .onFailure { Log.e(AppConfig.TAG, "AWG service probe failed for $guid", it) }
                 .getOrNull()
 
