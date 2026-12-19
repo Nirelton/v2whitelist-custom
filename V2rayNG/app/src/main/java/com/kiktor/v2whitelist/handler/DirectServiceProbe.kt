@@ -19,17 +19,9 @@ object DirectServiceProbe {
     private const val TIMEOUT_MS = 3_500
 
     fun areYoutubeAndTelegramReachable(context: Context): Boolean {
-        val network = findPhysicalInternetNetwork(context) ?: return false
-        val youtube = probe(network, "https://www.youtube.com/generate_204")
-        val telegram = probe(network, "https://telegram.org/")
-        Log.d(TAG, "Direct probe: YouTube=$youtube Telegram=$telegram")
-        return youtube && telegram
-    }
-
-    private fun findPhysicalInternetNetwork(context: Context): Network? {
         val manager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
-            ?: return null
-        return manager.allNetworks.mapNotNull { network ->
+            ?: return false
+        val networks = manager.allNetworks.mapNotNull { network ->
             val capabilities = manager.getNetworkCapabilities(network) ?: return@mapNotNull null
             if (!capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) ||
                 capabilities.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
@@ -40,11 +32,20 @@ object DirectServiceProbe {
         }.sortedBy { network ->
             val capabilities = manager.getNetworkCapabilities(network)
             when {
-                capabilities?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true -> 0
-                capabilities?.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) == true -> 1
-                else -> 2
+                capabilities?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true -> 0
+                capabilities?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true -> 1
+                capabilities?.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) == true -> 2
+                else -> 3
             }
-        }.firstOrNull()
+        }
+
+        for (network in networks) {
+            val youtube = probe(network, "https://www.youtube.com/generate_204")
+            val telegram = probe(network, "https://telegram.org/")
+            Log.d(TAG, "Direct probe on $network: YouTube=$youtube Telegram=$telegram")
+            if (youtube && telegram) return true
+        }
+        return false
     }
 
     private fun probe(network: Network, address: String): Boolean {
