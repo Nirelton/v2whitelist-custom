@@ -89,6 +89,10 @@ object FullScanManager {
         }
 
         val previousGuid = MmkvManager.getSelectServer()
+        if (appWasRunning && previousGuid.isNullOrBlank()) {
+            GeekModeLogger.log("FullScan", "Native AWG scan skipped: active app VPN has no selected profile to restore")
+            return false
+        }
         if (appWasRunning) {
             GeekModeLogger.log("FullScan", "Pausing the app VPN temporarily for native AWG scan")
             V2RayServiceManager.stopVService(context)
@@ -120,6 +124,15 @@ object FullScanManager {
                         MmkvManager.setSelectServer(previousGuid)
                         GeekModeLogger.log("FullScan", "Restoring previously active profile after native AWG scan: $previousGuid")
                         V2RayServiceManager.startVService(context, previousGuid)
+                        val restored = withTimeoutOrNull(12_000L) {
+                            while (!V2RayServiceManager.isRunning()) {
+                                delay(100L)
+                            }
+                            true
+                        } ?: false
+                        if (!restored) {
+                            GeekModeLogger.log("FullScan", "Previous VPN profile did not report running after restore: $previousGuid")
+                        }
                     } else {
                         GeekModeLogger.log("FullScan", "Previous VPN route did not fully release; automatic restore was not started")
                     }
