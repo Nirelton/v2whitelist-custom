@@ -87,33 +87,38 @@ object AmneziaWgRuntime {
         // tunnel rather than accidentally measuring the carrier's direct route.
         val manager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
             ?: return ConnectivityProbeResult(false, false)
-        val active = manager.activeNetwork
-        val vpnNetwork = (listOfNotNull(active) + manager.allNetworks.toList())
-            .distinct()
-            .firstOrNull { network ->
-                manager.getNetworkCapabilities(network)
-                    ?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true
-            }
-            ?: run {
-                Log.w(TAG, "AWG probe skipped: Android does not expose an active VPN network")
-                return ConnectivityProbeResult(false, false)
-            }
+        var vpnNetwork: Network? = null
+        val networkWaitDeadline = SystemClock.elapsedRealtime() + 3_000L
+        while (vpnNetwork == null && SystemClock.elapsedRealtime() < networkWaitDeadline) {
+            val active = manager.activeNetwork
+            vpnNetwork = (listOfNotNull(active) + manager.allNetworks.toList())
+                .distinct()
+                .firstOrNull { network ->
+                    manager.getNetworkCapabilities(network)
+                        ?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true
+                }
+            if (vpnNetwork == null) SystemClock.sleep(100L)
+        }
+        val selectedVpnNetwork = vpnNetwork ?: run {
+            Log.w(TAG, "AWG probe skipped: Android did not expose the VPN network within 3 seconds")
+            return ConnectivityProbeResult(false, false)
+        }
 
         val youtubeLatency = probeUrl(
-            vpnNetwork,
+            selectedVpnNetwork,
             "https://www.youtube.com/generate_204",
             setOf("youtube.com")
         )
         val telegramLatency = probeUrl(
-            vpnNetwork,
+            selectedVpnNetwork,
             "https://web.telegram.org/",
             setOf("web.telegram.org", "telegram.org", "t.me")
         ).takeIf { it >= 0L } ?: probeUrl(
-            vpnNetwork,
+            selectedVpnNetwork,
             "https://telegram.org/",
             setOf("telegram.org", "t.me")
         ).takeIf { it >= 0L } ?: probeUrl(
-            vpnNetwork,
+            selectedVpnNetwork,
             "https://t.me/",
             setOf("t.me", "telegram.org")
         )
