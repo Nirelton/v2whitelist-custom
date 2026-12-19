@@ -931,9 +931,13 @@ object SmartConnectManager {
             if (filteredServers.isEmpty()) {
                 return@withContext false
             }
+            val proxyServers = filteredServers.filterNot { it.second.isAmneziaWg }
+            if (proxyServers.isEmpty()) {
+                return@withContext tryConnectAwgFallback(context, filteredServers, false, esapCtx)
+            }
 
             val (freshCandidates, cooledCandidates) = switchCooldown.partitionWithFallback(
-                candidates = filteredServers,
+                candidates = proxyServers,
                 guidSelector = { it.first },
                 hardExcludeGuids = setOfNotNull(currentGuid)
             )
@@ -1036,8 +1040,8 @@ object SmartConnectManager {
 
             val customEndpointEnabled = MmkvManager.decodeSettingsBool(AppConfig.PREF_CUSTOM_ENDPOINT_ENABLED, false)
             val endpointUrl = MmkvManager.decodeSettingsString(AppConfig.PREF_CUSTOM_ENDPOINT_URL)
-            if (customEndpointEnabled && !endpointUrl.isNullOrBlank() && filteredServers.isNotEmpty()) {
-                val testCandidate = filteredServers.first()
+            if (customEndpointEnabled && !endpointUrl.isNullOrBlank() && proxyServers.isNotEmpty()) {
+                val testCandidate = proxyServers.first()
                 val worksDirectly = NodeTesterManager.verifyProfile(context, testCandidate.first, showStatus = false, ignoreCustomEndpoint = true)
                 if (worksDirectly) {
                     val endpointProfile = AngConfigManager.identifyConfigType(endpointUrl)
@@ -1048,7 +1052,11 @@ object SmartConnectManager {
                 }
             }
 
-            GeekModeLogger.log("SmartConnect", "switchServer: No working server found")
+            GeekModeLogger.log("SmartConnect", "switchServer: no working proxy found; trying native AmneziaWG profiles")
+            if (tryConnectAwgFallback(context, filteredServers, false, esapCtx)) {
+                NotificationManager.cancelFailoverNotification()
+                return@withContext true
+            }
             sendStatus(context, context.getString(R.string.status_no_servers))
             return@withContext false
         } finally {
