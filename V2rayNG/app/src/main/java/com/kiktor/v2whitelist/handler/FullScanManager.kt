@@ -769,7 +769,7 @@ object FullScanManager {
             )
 
             val totalCount = exactMap.size + awgScanResults.size
-            if (totalCount == 0) {
+            if (exactMap.isEmpty()) {
                 if (mode == FullScanMode.FULL) {
                     MmkvManager.encodeFullScanMeta(
                         ScanSessionMeta(
@@ -778,9 +778,9 @@ object FullScanManager {
                             networkCondition = networkCondition,
                             networkCheckEnabled = networkCheckEnabled,
                             endpointEnabled = endpointEffective,
-                            totalScanned = 0,
-                            aliveCount = 0,
-                            failedCount = 0
+                            totalScanned = awgScanResults.size,
+                            aliveCount = awgScanResults.count { it.second.alive },
+                            failedCount = awgScanResults.count { !it.second.alive }
                         )
                     )
                 }
@@ -788,10 +788,10 @@ object FullScanManager {
                     it.copy(
                         isScanning = false,
                         mode = mode,
-                        totalCount = 0,
-                        completedCount = 0,
-                        aliveCount = 0,
-                        failedCount = 0,
+                        totalCount = totalCount,
+                        completedCount = awgScanResults.size,
+                        aliveCount = awgScanResults.count { it.second.alive },
+                        failedCount = awgScanResults.count { !it.second.alive },
                         networkCondition = networkCondition,
                         networkCheckEnabled = networkCheckEnabled,
                         endpointEnabled = endpointEffective,
