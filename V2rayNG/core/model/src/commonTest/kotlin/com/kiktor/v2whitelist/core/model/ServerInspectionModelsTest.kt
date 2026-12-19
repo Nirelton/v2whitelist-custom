@@ -115,6 +115,24 @@ class ServerInspectionModelsTest {
     }
 
     @Test
+    fun roundTripNativeAwgServiceInspection() {
+        val original = ServerInspectionInfo(
+            alive = true,
+            delayMs = 164L,
+            services = listOf(
+                ServiceProbeStatus(id = "youtube", name = "YouTube", success = true, latencyMs = 164L),
+                ServiceProbeStatus(id = "telegram", name = "Telegram", success = true, latencyMs = 91L)
+            ),
+            testedAtMs = 456789L
+        )
+
+        val decoded = ServerInspectionInfo.fromJson(ServerInspectionInfo.toJson(original))
+        assertEquals(original, decoded)
+        assertEquals(2, decoded?.okServicesCount)
+        assertEquals(164L, decoded?.delayMs)
+    }
+
+    @Test
     fun countryCodeToFlagEmojiHandlesValidAndInvalidCodes() {
         assertEquals("🇩🇪", countryCodeToFlagEmoji("DE"))
         assertEquals("🇳🇱", countryCodeToFlagEmoji(" nl "))
