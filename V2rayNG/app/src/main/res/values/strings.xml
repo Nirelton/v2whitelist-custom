@@ -1162,8 +1162,8 @@
     <string name="import_config_source_title">Import configuration</string>
     <string name="import_awg_config_file">Import one or more configuration files (.conf)</string>
     <string name="import_from_clipboard">Paste configuration from clipboard</string>
-    <string name="mode_awg_fallback_title">Use AmneziaWG as fallback</string>
-    <string name="mode_awg_fallback_desc">Try imported AmneziaWG profiles with the native tunnel after proxy profiles fail.</string>
+    <string name="mode_awg_fallback_title">Include AmneziaWG profiles</string>
+    <string name="mode_awg_fallback_desc">Allow imported AWG/WARP profiles in automatic route selection and test them with the native tunnel.</string>
     <string name="mode_direct_disconnect_title">Disconnect when services work directly</string>
     <string name="mode_direct_disconnect_desc">In Auto mode, stop the VPN only after both YouTube and Telegram pass direct-network checks.</string>
     <string name="status_direct_access_available">YouTube and Telegram are available directly. VPN disconnected.</string>
