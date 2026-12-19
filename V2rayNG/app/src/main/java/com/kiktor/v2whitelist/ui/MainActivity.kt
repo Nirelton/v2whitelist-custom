@@ -930,8 +930,10 @@ class MainActivity : HelperBaseActivity() {
         binding.btnBigConnect.isEnabled = true
         binding.progressBar.isVisible = false
         binding.progressBarCircular.isVisible = false
-        binding.pulseConnectingView.stopAnimation()
         if (isRunning) {
+            // Subtle turquoise orbit remains active while the tunnel is connected.
+            binding.pulseConnectingView.setColor(ContextCompat.getColor(this, R.color.colorPing))
+            binding.pulseConnectingView.startAnimation()
             val greenColor = ContextCompat.getColor(this, R.color.colorPing)
             binding.tvStatus.text = getString(R.string.tv_status_protected)
             binding.tvStatus.setTextColor(greenColor)

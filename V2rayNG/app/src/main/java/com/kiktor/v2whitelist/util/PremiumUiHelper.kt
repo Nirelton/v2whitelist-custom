@@ -28,13 +28,13 @@ object PremiumUiHelper {
         pulseView: View?
     ) {
         // Mesh Gradients
-        if (MmkvManager.decodeSettingsBool(AppConfig.PREF_PREMIUM_GRADIENTS, false)) {
+        if (MmkvManager.decodeSettingsBool(AppConfig.PREF_PREMIUM_GRADIENTS, true)) {
             // Create a dynamic gradient using theme colors
             val typedValue = android.util.TypedValue()
             context.theme.resolveAttribute(android.R.attr.colorBackground, typedValue, true)
             val bgColor = typedValue.data
             
-            context.theme.resolveAttribute(android.R.attr.colorPrimary, typedValue, true)
+            context.theme.resolveAttribute(com.google.android.material.R.attr.colorSecondary, typedValue, true)
             val primaryColor = typedValue.data
 
             // Check if light theme (if night mode is not yes and UI mode is not night)
@@ -49,7 +49,7 @@ object PremiumUiHelper {
             val blend1 = androidx.core.graphics.ColorUtils.blendARGB(bgColor, primaryColor, blendRatio1)
             val blend2 = androidx.core.graphics.ColorUtils.blendARGB(bgColor, primaryColor, blendRatio2)
             
-            val animStyle = MmkvManager.decodeSettingsString(AppConfig.PREF_PREMIUM_GRADIENT_ANIM) ?: "none"
+            val animStyle = MmkvManager.decodeSettingsString(AppConfig.PREF_PREMIUM_GRADIENT_ANIM) ?: "breathing"
             val isBreathing = animStyle == "breathing" || animStyle == "true"
             
             if (isBreathing) {
@@ -130,7 +130,7 @@ object PremiumUiHelper {
         isConnected: Boolean,
         isOffline: Boolean = false
     ) {
-        if (!MmkvManager.decodeSettingsBool(AppConfig.PREF_PREMIUM_GRADIENTS, false)) return
+        if (!MmkvManager.decodeSettingsBool(AppConfig.PREF_PREMIUM_GRADIENTS, true)) return
         val animStyle = MmkvManager.decodeSettingsString(AppConfig.PREF_PREMIUM_GRADIENT_ANIM)
         val isReactive = animStyle == "reactive"
         val isConnectedOffline = isConnected && isOffline

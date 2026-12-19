@@ -66,8 +66,8 @@ class ServerListAdapter(
         private const val TYPE_SERVER = 1
         private const val TYPE_LOAD_MORE = 2
         private val GOLD_COLOR = Color.parseColor("#D4AF37")
-        private val GREEN_COLOR = Color.parseColor("#2E7D32")
-        private val AMBER_COLOR = Color.parseColor("#F57C00")
+        private val GREEN_COLOR = Color.parseColor("#00B8A9")
+        private val AMBER_COLOR = Color.parseColor("#D946EF")
         private val RED_COLOR = Color.parseColor("#D32F2F")
         private val countryNameCache = ConcurrentHashMap<String, String>()
 
