@@ -2,6 +2,7 @@ package com.kiktor.v2whitelist.handler
 
 import android.content.Context
 import android.util.Log
+import android.os.SystemClock
 import org.amnezia.awg.GoBackend
 import org.amnezia.awg.config.Config
 import org.amnezia.awg.util.SharedLibraryLoader
@@ -69,27 +70,38 @@ object AmneziaWgRuntime {
     data class ConnectivityProbeResult(
         val youtubeReachable: Boolean,
         val telegramReachable: Boolean,
+        val youtubeLatencyMs: Long = -1L,
+        val telegramLatencyMs: Long = -1L
+    ) {
+        // Both target services must work; generic Internet reachability is insufficient.
         val internetReachable: Boolean
-    )
+            get() = youtubeReachable && telegramReachable
+    }
 
     fun probeConnectivity(): ConnectivityProbeResult {
-        val youtube = probeUrl("https://www.youtube.com/generate_204")
-        val telegram = probeUrl("https://telegram.org/")
-        val genericInternet = if (!youtube && !telegram) {
-            probeUrl("https://www.google.com/generate_204")
-        } else {
-            false
-        }
+        val youtubeLatency = probeUrl(
+            "https://www.youtube.com/generate_204",
+            setOf("youtube.com")
+        )
+        val telegramLatency = probeUrl(
+            "https://telegram.org/",
+            setOf("telegram.org", "t.me")
+        ).takeIf { it >= 0L } ?: probeUrl(
+            "https://t.me/",
+            setOf("t.me", "telegram.org")
+        )
         return ConnectivityProbeResult(
-            youtubeReachable = youtube,
-            telegramReachable = telegram,
-            internetReachable = youtube || telegram || genericInternet
+            youtubeReachable = youtubeLatency >= 0L,
+            telegramReachable = telegramLatency >= 0L,
+            youtubeLatencyMs = youtubeLatency,
+            telegramLatencyMs = telegramLatency
         )
     }
 
-    private fun probeUrl(address: String): Boolean {
+    private fun probeUrl(address: String, allowedHosts: Set<String>): Long {
         val connection = runCatching { URL(address).openConnection() as HttpURLConnection }.getOrNull()
-            ?: return false
+            ?: return -1L
+        val startedAt = SystemClock.elapsedRealtime()
         return try {
             connection.requestMethod = "GET"
             connection.connectTimeout = 4_500
@@ -97,9 +109,18 @@ object AmneziaWgRuntime {
             connection.instanceFollowRedirects = true
             connection.useCaches = false
             connection.setRequestProperty("User-Agent", "V2Whitelist/AmneziaWG-HealthCheck")
-            connection.responseCode in 200..399
+            val responseCode = connection.responseCode
+            val finalHost = connection.url.host.lowercase()
+            val hostAllowed = allowedHosts.any { host ->
+                finalHost == host || finalHost.endsWith(".$host")
+            }
+            if (hostAllowed && responseCode in 200..399) {
+                (SystemClock.elapsedRealtime() - startedAt).coerceAtLeast(1L)
+            } else {
+                -1L
+            }
         } catch (_: Exception) {
-            false
+            -1L
         } finally {
             connection.disconnect()
         }
