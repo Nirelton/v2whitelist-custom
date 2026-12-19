@@ -674,11 +674,17 @@ object SmartConnectManager {
                 sendStatus(context, context.getString(R.string.status_no_servers))
                 return@withContext false
             }
+            // Native AWG is a first-class candidate class: test it before the Xray pool.
+            // It is accepted only after the native tunnel's real service-reachability probe.
+            if (tryConnectAwgFallback(context, filteredServers, true, esapCtx)) {
+                NotificationManager.cancelFailoverNotification()
+                return@withContext true
+            }
+
             val proxyServers = filteredServers.filterNot { it.second.isAmneziaWg }
             if (proxyServers.isEmpty()) {
-                val awgConnected = tryConnectAwgFallback(context, filteredServers, true, esapCtx)
-                if (!awgConnected) sendStatus(context, context.getString(R.string.status_no_servers))
-                return@withContext awgConnected
+                sendStatus(context, context.getString(R.string.status_no_servers))
+                return@withContext false
             }
 
             if (MmkvManager.isV2wCoreEnabled()) {
@@ -964,9 +970,17 @@ object SmartConnectManager {
             if (filteredServers.isEmpty()) {
                 return@withContext false
             }
+            // Keep the same candidate order for failover: native AWG is checked first,
+            // then the Xray-compatible subscription pool if no AWG profile passes.
+            if (tryConnectAwgFallback(context, filteredServers, false, esapCtx)) {
+                NotificationManager.cancelFailoverNotification()
+                return@withContext true
+            }
+
             val proxyServers = filteredServers.filterNot { it.second.isAmneziaWg }
             if (proxyServers.isEmpty()) {
-                return@withContext tryConnectAwgFallback(context, filteredServers, false, esapCtx)
+                sendStatus(context, context.getString(R.string.status_no_servers))
+                return@withContext false
             }
 
             val (freshCandidates, cooledCandidates) = switchCooldown.partitionWithFallback(
