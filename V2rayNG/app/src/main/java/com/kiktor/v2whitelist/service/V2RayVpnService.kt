@@ -292,7 +292,12 @@ class V2RayVpnService : VpnService(), ServiceControl {
         val selectedProfile = MmkvManager.getSelectServer()
             ?.let { MmkvManager.decodeServerConfig(it) }
         val awgConfig = if (selectedProfile?.isAmneziaWg == true) {
-            AmneziaWgRuntime.parseConfig(selectedProfile.awgRawConfig.orEmpty())
+            try {
+                AmneziaWgRuntime.parseConfig(selectedProfile.awgRawConfig.orEmpty())
+            } catch (e: Exception) {
+                Log.e(AppConfig.TAG, "configureVpnService: invalid AmneziaWG config", e)
+                return false
+            }
         } else {
             null
         }
@@ -304,6 +309,9 @@ class V2RayVpnService : VpnService(), ServiceControl {
 
         // Configure app-specific settings (session name and per-app proxy)
         configurePerAppProxy(builder)
+
+        // Stop the previous userspace engine before replacing its TUN descriptor.
+        AmneziaWgRuntime.stop()
 
         // Close the old interface since the parameters have been changed
         try {
