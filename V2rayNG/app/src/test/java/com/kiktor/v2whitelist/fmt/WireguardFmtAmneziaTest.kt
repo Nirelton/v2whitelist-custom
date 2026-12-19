@@ -38,6 +38,8 @@ class WireguardFmtAmneziaTest {
         assertEquals(2, config?.awgS2)
         assertEquals(1234567890L, config?.awgH1)
         assertEquals("abcd", config?.awgI1)
+        assertEquals(true, config?.isAmneziaWg)
+        assertEquals(true, config?.awgRawConfig?.contains("AllowedIPs = 0.0.0.0/0"))
     }
 
     @Test
