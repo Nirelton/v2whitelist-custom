@@ -236,6 +236,8 @@ object V2RayServiceManager {
      * @return True if the service is running, false otherwise.
      */
     fun isRunning(): Boolean {
+        // Native AWG runs outside coreController and may not own the Xray daemon process.
+        if (AmneziaWgRuntime.isRunning()) return true
         if (coreController.isRunning) return true
         if (!MmkvManager.decodeSettingsBool(AppConfig.PREF_IS_SERVICE_RUNNING, false)) {
             return false
