@@ -32,6 +32,10 @@ import java.net.URI
 
 object AngConfigManager {
 
+    // Bound total in-flight mirror requests across all subscriptions to avoid
+    // saturating mobile radios and creating hundreds of simultaneous sockets.
+    private val subscriptionMirrorSemaphore = Semaphore(24)
+
 
     /**
      * Shares the configuration to the clipboard.
@@ -726,36 +730,38 @@ object AngConfigManager {
                         GlobalScope.launch(Dispatchers.IO) {
                             var result = ""
                             try {
-                                val urlFixed = HttpUtil.toIdnUrl(singleUrl)
-                                if (!Utils.isValidUrl(urlFixed)) {
-                                    if (!it.subscription.allowInsecureUrl && !Utils.isValidSubUrl(urlFixed)) return@launch
-                                }
+                                subscriptionMirrorSemaphore.withPermit {
+                                    val urlFixed = HttpUtil.toIdnUrl(singleUrl)
+                                    if (!Utils.isValidUrl(urlFixed)) {
+                                        if (!it.subscription.allowInsecureUrl && !Utils.isValidSubUrl(urlFixed)) return@withPermit
+                                    }
 
-                                // Если VPN активен (socksPort > 0), сразу опрашиваем через локальный прокси
-                                if (socksPort > 0) {
-                                    try {
-                                        result = HttpUtil.getUrlContentViaSocks(urlFixed, userAgent, 7000, socksPort)
-                                    } catch (e: Exception) {
-                                        Log.d(AppConfig.TAG, "Parallel SOCKS5 ($socksPort) failed for $singleUrl: ${e.message}")
+                                    // Если VPN активен (socksPort > 0), сразу опрашиваем через локальный прокси
+                                    if (socksPort > 0) {
+                                        try {
+                                            result = HttpUtil.getUrlContentViaSocks(urlFixed, userAgent, 7000, socksPort)
+                                        } catch (e: Exception) {
+                                            Log.d(AppConfig.TAG, "Parallel SOCKS5 ($socksPort) failed for $singleUrl: ${e.message}")
+                                        }
                                     }
-                                }
-                                if (result.isEmpty() && httpPort > 0) {
-                                    try {
-                                        result = HttpUtil.getUrlContentWithUserAgent(urlFixed, userAgent, 7000, httpPort)
-                                    } catch (e: Exception) {
-                                        Log.d(AppConfig.TAG, "Parallel HTTP ($httpPort) failed for $singleUrl: ${e.message}")
+                                    if (result.isEmpty() && httpPort > 0) {
+                                        try {
+                                            result = HttpUtil.getUrlContentWithUserAgent(urlFixed, userAgent, 7000, httpPort)
+                                        } catch (e: Exception) {
+                                            Log.d(AppConfig.TAG, "Parallel HTTP ($httpPort) failed for $singleUrl: ${e.message}")
+                                        }
                                     }
-                                }
 
-                                // Если через прокси не удалось или VPN не включен (socksPort == 0) — пробуем напрямую
-                                if (result.isEmpty() && allowDirect) {
-                                    try {
-                                        result = HttpUtil.getUrlContentWithUserAgent(urlFixed, userAgent, 7000)
-                                    } catch (e: Exception) {
-                                        Log.d(AppConfig.TAG, "Parallel direct failed for $singleUrl: ${e.message}")
-                                    }
-                                    if (result.isEmpty() && !onlyViaVpn && MmkvManager.decodeSettingsBool(AppConfig.PREF_UPDATE_VIA_YANDEX_ON_BS, false)) {
-                                        try { result = YandexTranslateUpdater.fetchContentViaYandex(singleUrl, 8000).orEmpty() } catch (_: Exception) {}
+                                    // Если через прокси не удалось или VPN не включен (socksPort == 0) — пробуем напрямую
+                                    if (result.isEmpty() && allowDirect) {
+                                        try {
+                                            result = HttpUtil.getUrlContentWithUserAgent(urlFixed, userAgent, 7000)
+                                        } catch (e: Exception) {
+                                            Log.d(AppConfig.TAG, "Parallel direct failed for $singleUrl: ${e.message}")
+                                        }
+                                        if (result.isEmpty() && !onlyViaVpn && MmkvManager.decodeSettingsBool(AppConfig.PREF_UPDATE_VIA_YANDEX_ON_BS, false)) {
+                                            try { result = YandexTranslateUpdater.fetchContentViaYandex(singleUrl, 8000).orEmpty() } catch (_: Exception) {}
+                                        }
                                     }
                                 }
 
