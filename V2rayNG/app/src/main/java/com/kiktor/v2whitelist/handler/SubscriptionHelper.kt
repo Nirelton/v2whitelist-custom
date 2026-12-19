@@ -161,13 +161,15 @@ object SubscriptionHelper {
 
         val candidateSocksPort = SettingsManager.getSocksPort()
         var socksPort = 0
-        val waitLoops = if (isStartup) 8 else 2
+        // Poll frequently so subscription refresh can use the local proxy as soon
+        // as the core is ready, without adding up to 500 ms of detection latency.
+        val waitLoops = if (isStartup) 40 else 10
         for (i in 0 until waitLoops) {
             if (SmartConnectManager.isProxyRunning(candidateSocksPort)) {
                 socksPort = candidateSocksPort
                 break
             }
-            if (i < waitLoops - 1) delay(500)
+            if (i < waitLoops - 1) delay(100)
         }
         if (socksPort == 0 && V2RayServiceManager.isRunning()) {
             socksPort = candidateSocksPort
@@ -743,6 +745,7 @@ object SubscriptionHelper {
                 val customSubs = loadCustomSubs()
                 val enabledCustomSubs = customSubs.filter { it.enabled }
                 val allSubscriptions = MmkvManager.decodeSubscriptions()
+                val subscriptionsByGuid = allSubscriptions.associateBy { it.guid }
                 val regularSubs = allSubscriptions.filter {
                     !it.guid.startsWith("custom_sub_") &&
                         !com.kiktor.v2whitelist.core.model.PersonalServersConfig.isPersonalServer(it.guid) &&
@@ -759,7 +762,7 @@ object SubscriptionHelper {
 
                 for (sub in enabledCustomSubs) {
                     val subId = "custom_sub_${sub.id}"
-                    val existing = allSubscriptions.find { it.guid == subId }
+                    val existing = subscriptionsByGuid[subId]
                     taskList.add(SubTask(sub.name) {
                         val cache = if (existing != null) {
                             existing.subscription.enabled = true
