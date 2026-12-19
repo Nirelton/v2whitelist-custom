@@ -777,6 +777,17 @@ object FullScanManager {
             val totalCount = exactMap.size + awgScanResults.size
             if (exactMap.isEmpty()) {
                 if (mode == FullScanMode.FULL) {
+                    val nativeSamples = activeEsapSamples.values.toList()
+                    activeEsapSamples.clear()
+                    if (nativeSamples.isNotEmpty()) {
+                        AndroidEsapManager.recordFullScanReport(
+                            context = appContext,
+                            samples = nativeSamples,
+                            networkContext = esapContext,
+                            mode = esapMode,
+                            interrupted = false
+                        )
+                    }
                     MmkvManager.encodeFullScanMeta(
                         ScanSessionMeta(
                             startedAtMs = startedAt,
