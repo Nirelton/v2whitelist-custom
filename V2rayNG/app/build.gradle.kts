@@ -11,7 +11,7 @@ fun getVersionName(project: Project): String {
     return try {
         val process = ProcessBuilder("git", "describe", "--tags", "--abbrev=0", "--match", "v*").start()
         val version = process.inputStream.bufferedReader().readText().trim().removePrefix("v")
-        if (version.isEmpty()) "1.3.4" else version
+        if (version.isEmpty() || version.startsWith("1.0.")) "1.3.4" else version
     } catch (e: Exception) {
         "1.3.4"
     }
