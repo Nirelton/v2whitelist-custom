@@ -35,6 +35,7 @@ class ModeSettingsBottomSheet(
     private var rootView: View? = null
     private var switchCheckServices: MaterialSwitch? = null
     private var switchAwgFallback: MaterialSwitch? = null
+    private var switchAutoDirectDisconnect: MaterialSwitch? = null
     private var btnOpenServicesConfig: MaterialButton? = null
     private var tvEndpointNotice: TextView? = null
 
@@ -56,12 +57,21 @@ class ModeSettingsBottomSheet(
 
         switchCheckServices = view.findViewById(R.id.switch_check_services)
         switchAwgFallback = view.findViewById(R.id.switch_awg_fallback)
+        switchAutoDirectDisconnect = view.findViewById(R.id.switch_auto_direct_disconnect)
         btnOpenServicesConfig = view.findViewById(R.id.btn_open_services_config)
 
         switchAwgFallback?.apply {
             isChecked = MmkvManager.decodeSettingsBool(AppConfig.PREF_AWG_FALLBACK_ENABLED, true)
             setOnCheckedChangeListener { _, enabled ->
                 MmkvManager.encodeSettings(AppConfig.PREF_AWG_FALLBACK_ENABLED, enabled)
+                onStateChanged()
+            }
+        }
+
+        switchAutoDirectDisconnect?.apply {
+            isChecked = MmkvManager.decodeSettingsBool(AppConfig.PREF_AUTO_DIRECT_DISCONNECT, true)
+            setOnCheckedChangeListener { _, enabled ->
+                MmkvManager.encodeSettings(AppConfig.PREF_AUTO_DIRECT_DISCONNECT, enabled)
                 onStateChanged()
             }
         }
@@ -316,6 +326,7 @@ class ModeSettingsBottomSheet(
         rootView = null
         switchCheckServices = null
         switchAwgFallback = null
+        switchAutoDirectDisconnect = null
         btnOpenServicesConfig = null
         tvEndpointNotice = null
     }
