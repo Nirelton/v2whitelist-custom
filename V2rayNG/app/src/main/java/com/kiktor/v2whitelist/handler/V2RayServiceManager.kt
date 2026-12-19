@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.ParcelFileDescriptor
+import android.net.Network
 import android.util.Log
 import androidx.core.content.ContextCompat
 import com.kiktor.v2whitelist.AppConfig
@@ -853,6 +854,10 @@ object V2RayServiceManager {
     private fun getService(): Service? {
         return serviceControl?.get()?.getService()
     }
+
+    /** Returns the physical network underneath our VPN, never the VPN network itself. */
+    fun getUnderlyingNetworkForDirectProbe(): Network? =
+        (getService() as? V2RayVpnService)?.getUnderlyingNetworkForDirectProbe()
 
     /**
      * Core callback handler implementation for handling V2Ray core events.

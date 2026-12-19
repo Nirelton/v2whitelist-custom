@@ -21,21 +21,15 @@ object DirectServiceProbe {
     fun areYoutubeAndTelegramReachable(context: Context): Boolean {
         val manager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
             ?: return false
-        val networks = manager.allNetworks.mapNotNull { network ->
-            val capabilities = manager.getNetworkCapabilities(network) ?: return@mapNotNull null
-            if (!capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) ||
-                capabilities.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
-            ) {
-                return@mapNotNull null
-            }
-            network
-        }.sortedBy { network ->
-            val capabilities = manager.getNetworkCapabilities(network)
-            when {
-                capabilities?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true -> 0
-                capabilities?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true -> 1
-                capabilities?.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) == true -> 2
-                else -> 3
+        // When our VPN is active, test only its recorded physical underlay.
+        // Probing every non-VPN network can incorrectly disconnect the tunnel
+        // because an idle Wi-Fi/cellular network happens to reach the services.
+        val networks = if (SettingsManager.isVpnMode() && V2RayServiceManager.isRunning()) {
+            listOfNotNull(V2RayServiceManager.getUnderlyingNetworkForDirectProbe())
+        } else {
+            listOfNotNull(manager.activeNetwork).filter { network ->
+                manager.getNetworkCapabilities(network)
+                    ?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) != true
             }
         }
 

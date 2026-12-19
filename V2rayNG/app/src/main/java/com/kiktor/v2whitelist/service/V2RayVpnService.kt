@@ -68,15 +68,19 @@ class V2RayVpnService : VpnService(), ServiceControl {
     private val connectivity by lazy { getSystemService(CONNECTIVITY_SERVICE) as ConnectivityManager }
 
     private var lastIsWifi: Boolean? = null
+    @Volatile private var underlyingNetworkForProbe: Network? = null
 
     @delegate:RequiresApi(Build.VERSION_CODES.P)
     private val defaultNetworkCallback by lazy {
         object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(network: Network) {
+                underlyingNetworkForProbe = network
                 setUnderlyingNetworks(arrayOf(network))
             }
 
             override fun onCapabilitiesChanged(network: Network, networkCapabilities: NetworkCapabilities) {
+                // Keep the actual physical default network for direct-access checks.
+                underlyingNetworkForProbe = network
                 // it's a good idea to refresh capabilities
                 setUnderlyingNetworks(arrayOf(network))
 
@@ -90,6 +94,7 @@ class V2RayVpnService : VpnService(), ServiceControl {
             }
 
             override fun onLost(network: Network) {
+                if (underlyingNetworkForProbe == network) underlyingNetworkForProbe = null
                 setUnderlyingNetworks(null)
             }
         }
@@ -133,6 +138,9 @@ class V2RayVpnService : VpnService(), ServiceControl {
     override fun getVpnInterface(): ParcelFileDescriptor? {
         return mInterface
     }
+
+    /** Physical default network beneath this VPN, used only for direct-route checks. */
+    fun getUnderlyingNetworkForDirectProbe(): Network? = underlyingNetworkForProbe
 
 //    override fun onLowMemory() {
 //        stopV2Ray()
