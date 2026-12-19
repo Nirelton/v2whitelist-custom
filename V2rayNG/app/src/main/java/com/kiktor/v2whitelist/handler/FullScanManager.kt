@@ -708,7 +708,7 @@ object FullScanManager {
             if (canRunNativeAwgScan) {
                 _state.update {
                     it.copy(
-                        totalCount = exactMap.size + awgGuids.size,
+                        totalCount = guids.size + awgGuids.size,
                         completedCount = 0,
                         aliveCount = 0,
                         failedCount = 0,
@@ -736,7 +736,7 @@ object FullScanManager {
                     val alive = awgScanResults.count { it.second.alive }
                     _state.update {
                         it.copy(
-                            totalCount = exactMap.size + awgGuids.size,
+                            totalCount = guids.size + awgGuids.size,
                             completedCount = done,
                             aliveCount = alive,
                             failedCount = done - alive,
