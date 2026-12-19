@@ -1155,4 +1155,6 @@
     <string name="import_config_source_title">Импорт конфигурации</string>
     <string name="import_awg_config_file">Импортировать файл конфигурации (.conf)</string>
     <string name="import_from_clipboard">Вставить конфигурацию из буфера обмена</string>
+    <string name="mode_awg_fallback_title">Использовать AmneziaWG как резерв</string>
+    <string name="mode_awg_fallback_desc">После неудачи прокси попробовать импортированные профили AmneziaWG через нативный туннель.</string>
 </resources>
