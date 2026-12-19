@@ -673,6 +673,7 @@ object SmartConnectManager {
             if (!isScanning.compareAndSet(false, true)) return@withContext null
 
             val probeStartedAt = System.currentTimeMillis()
+            val previousSelectedGuid = MmkvManager.getSelectServer()
             try {
                 MmkvManager.encodeSettings(AppConfig.PREF_AWG_PROBE_RESULT, "pending:$guid")
                 V2RayServiceManager.startVService(context.applicationContext, guid)
@@ -712,6 +713,9 @@ object SmartConnectManager {
                     while (V2RayServiceManager.isRunning() || NetworkManager.isSystemVpnTransport(context)) {
                         delay(100L)
                     }
+                }
+                if (previousSelectedGuid != null) {
+                    MmkvManager.setSelectServer(previousSelectedGuid)
                 }
                 isScanning.set(false)
             }
