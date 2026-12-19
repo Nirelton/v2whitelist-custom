@@ -900,16 +900,11 @@ object SmartConnectManager {
                 if (v2wSuccess) {
                     return@withContext true
                 }
-                if (!MmkvManager.isV2wFallbackEnabled()) {
-                    if (!awgFirst && tryConnectAwgCandidates(context, filteredServers, true, esapCtx)) {
-                        NotificationManager.cancelFailoverNotification()
-                        return@withContext true
-                    }
-                    return@withContext false
-                }
-                GeekModeLogger.log("SmartConnect", "v2w-core found no working servers, falling back to classic scanner")
+                // Smart Connect must never strand the user because the optional
+                // v2w-core scanner failed. Always retain the classic Xray verifier
+                // as a safety net, regardless of the experimental fallback toggle.
+                GeekModeLogger.log("SmartConnect", "v2w-core found no working servers; using classic scanner fallback")
                 sendStatus(context, context.getString(R.string.status_v2w_fallback_to_classic))
-                delay(1000)
             }
 
             val chunkedServers = buildProportionalChunks(proxyServers)
@@ -1241,12 +1236,10 @@ object SmartConnectManager {
                     if (v2wSuccess) {
                         return@withContext true
                     }
-                    if (!MmkvManager.isV2wFallbackEnabled()) {
-                        continue
-                    }
-                    GeekModeLogger.log("SmartConnect", "v2w-core found no working servers in switchToNextServer, falling back to classic scanner")
+                    // The experimental scanner is never allowed to block failover.
+                    // Continue immediately with the regular verifier for this pool.
+                    GeekModeLogger.log("SmartConnect", "v2w-core found no working servers in switchToNextServer; using classic scanner fallback")
                     sendStatus(context, context.getString(R.string.status_v2w_fallback_to_classic))
-                    delay(1000)
                 }
 
                 sendStatus(context, context.getString(R.string.status_switching_server))
