@@ -15,7 +15,7 @@ on:
 
 # Push and pull-request events for the same feature branch share one CI slot.
 concurrency:
-  group: android-ci-${{ github.event.pull_request.head.ref || github.ref }}
+  group: android-ci-${{ github.event.pull_request.head.ref || github.ref_name }}
   cancel-in-progress: true
 
 permissions:
