@@ -1356,7 +1356,7 @@ object MmkvManager {
     }
 
     fun isV2wCoreEnabled(): Boolean {
-        return decodeSettingsBool(AppConfig.PREF_V2W_CORE_ENABLED, true)
+        return decodeSettingsBool(AppConfig.PREF_V2W_CORE_ENABLED, false)
     }
 
     fun isV2wFallbackEnabled(): Boolean {
