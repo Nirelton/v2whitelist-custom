@@ -732,6 +732,10 @@ object SmartConnectManager {
      * Logic for "Smart Connect" - filter, sort by RealPing, and connect to best.
      */
     suspend fun smartConnect(context: Context): Boolean = withContext(Dispatchers.IO) {
+        if (FullScanManager.state.value.isScanning) {
+            GeekModeLogger.log("SmartConnect", "smartConnect: full scan owns the VPN route; request ignored")
+            return@withContext false
+        }
         if (!isScanning.compareAndSet(false, true)) {
             GeekModeLogger.log("SmartConnect", "smartConnect: already scanning, ignoring duplicate call")
             return@withContext false
@@ -998,6 +1002,10 @@ object SmartConnectManager {
         networkContext: com.kiktor.v2whitelist.core.domain.esap.EsapNetworkContext? = null,
         isFailover: Boolean = false
     ): Boolean = withContext(Dispatchers.IO) {
+        if (FullScanManager.state.value.isScanning) {
+            GeekModeLogger.log("SmartConnect", "switchServer: full scan owns the VPN route; request ignored")
+            return@withContext false
+        }
         if (!isScanning.compareAndSet(false, true)) {
             GeekModeLogger.log("SmartConnect", "switchServer: already scanning, ignoring duplicate call")
             return@withContext false
