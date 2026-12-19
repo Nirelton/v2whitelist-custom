@@ -721,7 +721,11 @@ object FullScanManager {
                 )
                 for (guid in awgGuids) {
                     if (sessionSeq.get() != sessionId) break
-                    val info = SmartConnectManager.scanAwgProfileForFullScan(appContext, guid) ?: continue
+                    val info = SmartConnectManager.scanAwgProfileForFullScan(appContext, guid) {
+                        sessionSeq.get() != sessionId
+                    }
+                    if (sessionSeq.get() != sessionId) break
+                    if (info == null) continue
                     applyInspectionResultSync(guid, info)
                     awgScanResults.add(guid to info)
 
@@ -758,6 +762,8 @@ object FullScanManager {
                     "AWG native scan deferred for ${awgGuids.size} profiles: $reason; cached results are preserved."
                 )
             }
+
+            if (sessionSeq.get() != sessionId) return@launch
 
             val tcpConcurrency = MmkvManager.getV2wTcpConcurrency()
             val verifyConcurrency = MmkvManager.getV2wCoreConcurrency()
