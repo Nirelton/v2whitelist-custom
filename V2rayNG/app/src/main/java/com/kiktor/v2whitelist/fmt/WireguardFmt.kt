@@ -136,6 +136,7 @@ object WireguardFmt : FmtBase() {
         config.awgH4 = interfaceParams["h4"]?.toLongOrNull()
         config.awgI1 = interfaceParams["i1"]?.nullIfBlank()
         config.awgI2 = interfaceParams["i2"]?.nullIfBlank()
+        config.awgRawConfig = normalizedConfig.trim()
 
         return config
     }
