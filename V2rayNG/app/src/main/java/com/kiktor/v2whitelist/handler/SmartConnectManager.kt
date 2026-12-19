@@ -508,6 +508,9 @@ object SmartConnectManager {
                 isStartup = isStartup,
                 networkContext = networkContext
             )
+            // connectToBest ends the scan phase before starting the VPN service.
+            // Keep the global scan lock while the native AWG probe is still pending.
+            isScanning.set(true)
 
             val connected = withTimeoutOrNull(25_000L) {
                 while (true) {
