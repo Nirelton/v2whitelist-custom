@@ -452,11 +452,12 @@ object FullScanManager {
                     return@launch
                 }
 
+                val appVpnRunning = V2RayServiceManager.isRunning()
+                val externalVpnActive = NetworkManager.isSystemVpnTransport(appContext) && !appVpnRunning
                 val canRunNativeAwgScan = awgPairs.isNotEmpty() &&
                     MmkvManager.decodeSettingsBool(AppConfig.PREF_AWG_FALLBACK_ENABLED, true) &&
                     VpnService.prepare(appContext) == null &&
-                    !V2RayServiceManager.isRunning() &&
-                    !NetworkManager.isSystemVpnTransport(appContext)
+                    !externalVpnActive
 
                 if (canRunNativeAwgScan) {
                     _state.update {
@@ -468,31 +469,36 @@ object FullScanManager {
                             revision = it.revision + 1
                         )
                     }
-                    for ((guid, _) in awgPairs) {
-                        if (!isActive || sessionSeq.get() != sessionId || vipAdded >= needed) break
-                        val info = SmartConnectManager.scanAwgProfileForFullScan(appContext, guid) {
-                            !isActive || sessionSeq.get() != sessionId
-                        } ?: continue
-                        if (!isActive || sessionSeq.get() != sessionId) break
+                    val scanWindowOpened = withNativeAwgScanWindow(appContext) {
+                        for ((guid, _) in awgPairs) {
+                            if (!isActive || sessionSeq.get() != sessionId || vipAdded >= needed) break
+                            val info = SmartConnectManager.scanAwgProfileForFullScan(appContext, guid) {
+                                !isActive || sessionSeq.get() != sessionId
+                            } ?: continue
+                            if (!isActive || sessionSeq.get() != sessionId) break
 
-                        applyInspectionResultSync(guid, info)
-                        if (info.alive) {
-                            MmkvManager.addVipServer(guid)
-                            if (info.delayMs > 0L) ServerListStore.updatePingInMemory(guid, info.delayMs)
-                            ServerListStore.refreshVipFromMmkv()
-                            vipAdded++
-                        } else {
-                            vipFailed++
+                            applyInspectionResultSync(guid, info)
+                            if (info.alive) {
+                                MmkvManager.addVipServer(guid)
+                                if (info.delayMs > 0L) ServerListStore.updatePingInMemory(guid, info.delayMs)
+                                ServerListStore.refreshVipFromMmkv()
+                                vipAdded++
+                            } else {
+                                vipFailed++
+                            }
+                            _state.update {
+                                it.copy(
+                                    totalCount = needed,
+                                    completedCount = vipAdded + vipFailed,
+                                    aliveCount = vipAdded,
+                                    failedCount = vipFailed,
+                                    revision = it.revision + 1
+                                )
+                            }
                         }
-                        _state.update {
-                            it.copy(
-                                totalCount = needed,
-                                completedCount = vipAdded + vipFailed,
-                                aliveCount = vipAdded,
-                                failedCount = vipFailed,
-                                revision = it.revision + 1
-                            )
-                        }
+                    }
+                    if (!scanWindowOpened) {
+                        GeekModeLogger.log("FullScan", "TOP_FIND native AWG scan could not acquire the VPN route")
                     }
                 } else if (awgPairs.isNotEmpty()) {
                     GeekModeLogger.log(
@@ -807,11 +813,12 @@ object FullScanManager {
             }
             val guids = requestedGuids.filterNot { it in awgGuids }
             val awgScanResults = mutableListOf<Pair<String, ServerInspectionInfo>>()
+            val appVpnRunning = V2RayServiceManager.isRunning()
+            val externalVpnActive = NetworkManager.isSystemVpnTransport(appContext) && !appVpnRunning
             val canRunNativeAwgScan = awgGuids.isNotEmpty() &&
                 MmkvManager.decodeSettingsBool(AppConfig.PREF_AWG_FALLBACK_ENABLED, true) &&
                 VpnService.prepare(appContext) == null &&
-                !V2RayServiceManager.isRunning() &&
-                !NetworkManager.isSystemVpnTransport(appContext)
+                !externalVpnActive
 
             if (canRunNativeAwgScan) {
                 _state.update {
@@ -827,34 +834,39 @@ object FullScanManager {
                     "FullScan",
                     "Starting native AWG scan for ${awgGuids.size} profiles; Xray scanner will process ${guids.size} proxy profiles."
                 )
-                for (guid in awgGuids) {
-                    if (sessionSeq.get() != sessionId) break
-                    val info = SmartConnectManager.scanAwgProfileForFullScan(appContext, guid) {
-                        sessionSeq.get() != sessionId
-                    }
-                    if (sessionSeq.get() != sessionId) break
-                    if (info == null) continue
-                    applyInspectionResultSync(guid, info)
-                    awgScanResults.add(guid to info)
+                val scanWindowOpened = withNativeAwgScanWindow(appContext) {
+                    for (guid in awgGuids) {
+                        if (sessionSeq.get() != sessionId) break
+                        val info = SmartConnectManager.scanAwgProfileForFullScan(appContext, guid) {
+                            sessionSeq.get() != sessionId
+                        }
+                        if (sessionSeq.get() != sessionId) break
+                        if (info == null) continue
+                        applyInspectionResultSync(guid, info)
+                        awgScanResults.add(guid to info)
 
-                    if (mode == FullScanMode.FULL) {
-                        val profile = ServerListStore.getCachedProfile(guid) ?: MmkvManager.decodeServerConfig(guid)
-                        if (profile != null && !PersonalServersConfig.isPersonalServer(profile.subscriptionId)) {
-                            activeEsapSamples[guid] = AndroidEsapManager.buildSampleFromInspection(profile, info, esapRegexMap)
+                        if (mode == FullScanMode.FULL) {
+                            val profile = ServerListStore.getCachedProfile(guid) ?: MmkvManager.decodeServerConfig(guid)
+                            if (profile != null && !PersonalServersConfig.isPersonalServer(profile.subscriptionId)) {
+                                activeEsapSamples[guid] = AndroidEsapManager.buildSampleFromInspection(profile, info, esapRegexMap)
+                            }
+                        }
+
+                        val done = awgScanResults.size
+                        val alive = awgScanResults.count { it.second.alive }
+                        _state.update {
+                            it.copy(
+                                totalCount = guids.size + awgGuids.size,
+                                completedCount = done,
+                                aliveCount = alive,
+                                failedCount = done - alive,
+                                revision = it.revision + 1
+                            )
                         }
                     }
-
-                    val done = awgScanResults.size
-                    val alive = awgScanResults.count { it.second.alive }
-                    _state.update {
-                        it.copy(
-                            totalCount = guids.size + awgGuids.size,
-                            completedCount = done,
-                            aliveCount = alive,
-                            failedCount = done - alive,
-                            revision = it.revision + 1
-                        )
-                    }
+                }
+                if (!scanWindowOpened) {
+                    GeekModeLogger.log("FullScan", "Native AWG scan could not acquire the VPN route; cached AWG results are preserved")
                 }
             } else if (awgGuids.isNotEmpty()) {
                 val reason = when {
