@@ -488,6 +488,43 @@ object SmartConnectManager {
         }
     }
 
+    private fun cachedTargetServiceLatency(guid: String): Long? {
+        val info = ServerListStore.getCachedInspection(guid) ?: return null
+        val ageMs = System.currentTimeMillis() - info.testedAtMs
+        if (!info.alive || info.testedAtMs <= 0L || ageMs !in 0L..300_000L) return null
+
+        fun findService(key: String): com.kiktor.v2whitelist.core.model.inspection.ServiceProbeStatus? =
+            info.services.firstOrNull {
+                it.id.equals(key, ignoreCase = true) ||
+                    it.name.contains(key, ignoreCase = true)
+            }?.takeIf { it.success && it.latencyMs > 0L }
+
+        val youtube = findService("youtube") ?: return null
+        val telegram = findService("telegram") ?: return null
+        return maxOf(youtube.latencyMs, telegram.latencyMs)
+    }
+
+    /**
+     * Compare only fresh measurements of the same two target services.
+     * If either protocol lacks comparable data, test AWG first rather than guessing.
+     */
+    private fun shouldTryAwgBeforeProxy(candidates: List<Pair<String, ProfileItem>>): Boolean {
+        if (!MmkvManager.decodeSettingsBool(AppConfig.PREF_AWG_FALLBACK_ENABLED, true)) return false
+        if (FullScanManager.isEndpointCheckActive()) return false
+
+        val awg = candidates.filter { it.second.isAmneziaWg }
+        val proxy = candidates.filterNot { it.second.isAmneziaWg }
+        if (awg.isEmpty()) return false
+
+        val awgBest = awg.mapNotNull { cachedTargetServiceLatency(it.first) }.minOrNull()
+        val proxyBest = proxy.mapNotNull { cachedTargetServiceLatency(it.first) }.minOrNull()
+        return if (awgBest != null && proxyBest != null) {
+            awgBest <= proxyBest
+        } else {
+            true
+        }
+    }
+
     private suspend fun tryConnectAwgCandidates(
         context: Context,
         candidates: List<Pair<String, ProfileItem>>,
@@ -496,6 +533,10 @@ object SmartConnectManager {
     ): Boolean {
         if (!MmkvManager.decodeSettingsBool(AppConfig.PREF_AWG_FALLBACK_ENABLED, true)) {
             GeekModeLogger.log("SmartConnect", "Native AmneziaWG candidate is disabled in settings")
+            return false
+        }
+        if (FullScanManager.isEndpointCheckActive()) {
+            GeekModeLogger.log("SmartConnect", "Native AWG candidates are skipped because a custom exit node is configured")
             return false
         }
         val awgCandidates = candidates.filter { it.second.isAmneziaWg }
