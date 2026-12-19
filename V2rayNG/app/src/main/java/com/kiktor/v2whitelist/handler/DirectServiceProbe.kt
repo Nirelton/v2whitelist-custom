@@ -40,15 +40,23 @@ object DirectServiceProbe {
         }
 
         for (network in networks) {
-            val youtube = probe(network, "https://www.youtube.com/generate_204")
-            val telegram = probe(network, "https://telegram.org/")
+            val youtube = probe(
+                network,
+                "https://www.youtube.com/generate_204",
+                setOf("youtube.com")
+            )
+            val telegram = probe(
+                network,
+                "https://telegram.org/",
+                setOf("telegram.org", "t.me")
+            ) || probe(network, "https://t.me/", setOf("t.me", "telegram.org"))
             Log.d(TAG, "Direct probe on $network: YouTube=$youtube Telegram=$telegram")
             if (youtube && telegram) return true
         }
         return false
     }
 
-    private fun probe(network: Network, address: String): Boolean {
+    private fun probe(network: Network, address: String, allowedHosts: Set<String>): Boolean {
         val connection = runCatching {
             network.openConnection(URL(address)) as HttpURLConnection
         }.getOrNull() ?: return false
@@ -59,7 +67,11 @@ object DirectServiceProbe {
             connection.instanceFollowRedirects = true
             connection.useCaches = false
             connection.setRequestProperty("User-Agent", "V2Whitelist/DirectServiceProbe")
-            connection.responseCode in 200..399
+            val finalHost = connection.url.host.lowercase()
+            val hostAllowed = allowedHosts.any { host ->
+                finalHost == host || finalHost.endsWith(".$host")
+            }
+            hostAllowed && connection.responseCode in 200..399
         } catch (_: Exception) {
             false
         } finally {
