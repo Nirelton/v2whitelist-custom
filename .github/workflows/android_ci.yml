@@ -158,12 +158,12 @@ jobs:
           .
         popd
 
-    - name: Run Android app security and AmneziaWG unit tests
-      run: ./gradlew :app:testFdroidDebugUnitTest --tests "com.kiktor.v2whitelist.util.ZipUtilSecurityTest" --tests "com.kiktor.v2whitelist.handler.DeepLinkManagerSecurityTest" --tests "com.kiktor.v2whitelist.handler.ExternalControlAuthTest" --tests "com.kiktor.v2whitelist.util.LogSanitizerTest" --tests "com.kiktor.v2whitelist.handler.MmkvKeyManagerTest" --tests "com.kiktor.v2whitelist.fmt.WireguardFmtAmneziaTest" --console=plain
-      working-directory: V2rayNG
-
     - name: Grant execute permission for gradlew
       run: chmod +x gradlew
+      working-directory: V2rayNG
+
+    - name: Run Android app security and AmneziaWG unit tests
+      run: ./gradlew :app:testFdroidDebugUnitTest --tests "com.kiktor.v2whitelist.util.ZipUtilSecurityTest" --tests "com.kiktor.v2whitelist.handler.DeepLinkManagerSecurityTest" --tests "com.kiktor.v2whitelist.handler.ExternalControlAuthTest" --tests "com.kiktor.v2whitelist.util.LogSanitizerTest" --tests "com.kiktor.v2whitelist.handler.MmkvKeyManagerTest" --tests "com.kiktor.v2whitelist.fmt.WireguardFmtAmneziaTest" --console=plain
       working-directory: V2rayNG
 
     - name: Run Android Lint
