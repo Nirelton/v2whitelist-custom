@@ -183,6 +183,7 @@ dependencies {
     implementation(project(":core:subscription"))
     implementation(project(":core:domain"))
     implementation(project(":core:repository"))
+    implementation(project(":awg-tunnel"))
 
     // Core Libraries
     implementation(fileTree(mapOf("dir" to "libs", "include" to listOf("*.aar", "*.jar"))))

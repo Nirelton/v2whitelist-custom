@@ -2,6 +2,7 @@ package com.kiktor.v2whitelist.handler
 
 import android.content.Context
 import android.net.Uri
+import android.net.VpnService
 import com.kiktor.v2whitelist.AppConfig
 import com.kiktor.v2whitelist.core.domain.esap.EsapMode
 import com.kiktor.v2whitelist.core.domain.esap.EsapNetworkContext
@@ -251,6 +252,15 @@ object FullScanManager {
         ServerListStore.bumpRevision()
     }
 
+    /**
+     * Persist a result produced by a protocol-native tester (for example AmneziaWG).
+     * It uses the same inspection model and cache as the Xray/v2w-core scanner.
+     */
+    fun recordNativeInspection(guid: String, info: ServerInspectionInfo) {
+        applyInspectionResultSync(guid, info)
+        _state.update { it.copy(revision = it.revision + 1) }
+    }
+
     private fun flushPendingToMmkv() {
         val inspKeys = pendingMmkvWrites.keys.toList()
         for (guid in inspKeys) {
@@ -381,15 +391,70 @@ object FullScanManager {
                 val allServers = MmkvManager.decodeServerList()
                 val filteredPairs = SmartConnectManager.filterServers(allServers, null)
                     .filter { it.first !in currentVipSet }
+                val awgPairs = filteredPairs.filter { it.second.isAmneziaWg }
+                val proxyPairs = filteredPairs.filterNot { it.second.isAmneziaWg }
 
                 if (filteredPairs.isEmpty()) {
+                    return@launch
+                }
+
+                val canRunNativeAwgScan = awgPairs.isNotEmpty() &&
+                    MmkvManager.decodeSettingsBool(AppConfig.PREF_AWG_FALLBACK_ENABLED, true) &&
+                    VpnService.prepare(appContext) == null &&
+                    !V2RayServiceManager.isRunning() &&
+                    !NetworkManager.isSystemVpnTransport(appContext)
+
+                if (canRunNativeAwgScan) {
+                    _state.update {
+                        it.copy(
+                            totalCount = needed,
+                            completedCount = vipAdded + vipFailed,
+                            aliveCount = vipAdded,
+                            failedCount = vipFailed,
+                            revision = it.revision + 1
+                        )
+                    }
+                    for ((guid, _) in awgPairs) {
+                        if (!isActive || sessionSeq.get() != sessionId || vipAdded >= needed) break
+                        val info = SmartConnectManager.scanAwgProfileForFullScan(appContext, guid) {
+                            !isActive || sessionSeq.get() != sessionId
+                        } ?: continue
+                        if (!isActive || sessionSeq.get() != sessionId) break
+
+                        applyInspectionResultSync(guid, info)
+                        if (info.alive) {
+                            MmkvManager.addVipServer(guid)
+                            if (info.delayMs > 0L) ServerListStore.updatePingInMemory(guid, info.delayMs)
+                            ServerListStore.refreshVipFromMmkv()
+                            vipAdded++
+                        } else {
+                            vipFailed++
+                        }
+                        _state.update {
+                            it.copy(
+                                totalCount = needed,
+                                completedCount = vipAdded + vipFailed,
+                                aliveCount = vipAdded,
+                                failedCount = vipFailed,
+                                revision = it.revision + 1
+                            )
+                        }
+                    }
+                } else if (awgPairs.isNotEmpty()) {
+                    GeekModeLogger.log(
+                        "FullScan",
+                        "TOP_FIND deferred ${awgPairs.size} AWG profiles because a VPN is active, permission is missing, or native AWG is disabled."
+                    )
+                }
+
+                if (vipAdded >= needed || proxyPairs.isEmpty()) {
                     return@launch
                 }
 
                 val knownAlive = ArrayList<Pair<String, ProfileItem>>()
                 val unknown = ArrayList<Pair<String, ProfileItem>>()
                 val knownDead = ArrayList<Pair<String, ProfileItem>>()
-                for (pair in filteredPairs) {
+                for (pair in proxyPairs) {
                     val guid = pair.first
                     val insp = ServerListStore.getCachedInspection(guid)
                     val ping = ServerListStore.getCachedPingMs(guid)
@@ -422,9 +487,9 @@ object FullScanManager {
                         isScanning = true,
                         mode = FullScanMode.VIP_FIND,
                         totalCount = needed,
-                        completedCount = 0,
-                        aliveCount = 0,
-                        failedCount = 0,
+                        completedCount = vipAdded + vipFailed,
+                        aliveCount = vipAdded,
+                        failedCount = vipFailed,
                         endpointEnabled = endpointEffective,
                         revision = it.revision + 1
                     )
@@ -639,11 +704,23 @@ object FullScanManager {
             pendingMmkvWrites.clear()
             pendingFragUpdates.clear()
 
-            val guids: List<String> = when (mode) {
+            // AWG results are produced by the native tunnel, not by the Xray scanner.
+            // Preserve their last native inspection while resetting only Xray-compatible profiles.
+            val proxyGuidsForReset = rawGuids.filter { guid ->
+                val profile = ServerListStore.getCachedProfile(guid) ?: MmkvManager.decodeServerConfig(guid)
+                profile?.isAmneziaWg != true
+            }
+            val inspectionKeysToReset = LinkedHashSet<String>(proxyGuidsForReset.size * 2)
+            for (guid in proxyGuidsForReset) {
+                ServerListStore.getCachedFingerprint(guid)?.let { inspectionKeysToReset.add(it) }
+                inspectionKeysToReset.add(guid)
+            }
+
+            val requestedGuids: List<String> = when (mode) {
                 FullScanMode.FULL -> {
-                    ServerListStore.clearInspectionsAndPingsInMemory()
-                    MmkvManager.clearAllServerInspections()
-                    MmkvManager.clearAllTestDelayResults(rawGuids)
+                    ServerListStore.clearInspectionsAndPingsForGuids(proxyGuidsForReset.toSet())
+                    MmkvManager.removeServerInspectionByKeys(inspectionKeysToReset)
+                    MmkvManager.clearAllTestDelayResults(proxyGuidsForReset)
                     val vipSet = MmkvManager.getVipCache().toSet()
                     val vipGuids = rawGuids.filter { it in vipSet }
                     val regularPairs = rawGuids.filterNot { it in vipSet }
@@ -661,18 +738,86 @@ object FullScanManager {
                 }
                 FullScanMode.VIP_PING,
                 FullScanMode.ALIVE_PING -> {
-                    ServerListStore.clearInspectionsAndPingsForGuids(rawGuids.toSet())
-                    val keysToRemove = LinkedHashSet<String>(rawGuids.size * 2)
-                    for (g in rawGuids) {
-                        ServerListStore.getCachedFingerprint(g)?.let { keysToRemove.add(it) }
-                        keysToRemove.add(g)
-                    }
-                    MmkvManager.removeServerInspectionByKeys(keysToRemove)
-                    MmkvManager.clearAllTestDelayResults(rawGuids)
+                    ServerListStore.clearInspectionsAndPingsForGuids(proxyGuidsForReset.toSet())
+                    MmkvManager.removeServerInspectionByKeys(inspectionKeysToReset)
+                    MmkvManager.clearAllTestDelayResults(proxyGuidsForReset)
                     rawGuids
                 }
                 FullScanMode.VIP_FIND -> rawGuids
             }
+
+            // AWG profiles use their native tunnel tester; they must never be sent to Xray.
+            val awgGuids = requestedGuids.filter { guid ->
+                val profile = ServerListStore.getCachedProfile(guid) ?: MmkvManager.decodeServerConfig(guid)
+                profile?.isAmneziaWg == true
+            }
+            val guids = requestedGuids.filterNot { it in awgGuids }
+            val awgScanResults = mutableListOf<Pair<String, ServerInspectionInfo>>()
+            val canRunNativeAwgScan = awgGuids.isNotEmpty() &&
+                MmkvManager.decodeSettingsBool(AppConfig.PREF_AWG_FALLBACK_ENABLED, true) &&
+                VpnService.prepare(appContext) == null &&
+                !V2RayServiceManager.isRunning() &&
+                !NetworkManager.isSystemVpnTransport(appContext)
+
+            if (canRunNativeAwgScan) {
+                _state.update {
+                    it.copy(
+                        totalCount = guids.size + awgGuids.size,
+                        completedCount = 0,
+                        aliveCount = 0,
+                        failedCount = 0,
+                        revision = it.revision + 1
+                    )
+                }
+                GeekModeLogger.log(
+                    "FullScan",
+                    "Starting native AWG scan for ${awgGuids.size} profiles; Xray scanner will process ${guids.size} proxy profiles."
+                )
+                for (guid in awgGuids) {
+                    if (sessionSeq.get() != sessionId) break
+                    val info = SmartConnectManager.scanAwgProfileForFullScan(appContext, guid) {
+                        sessionSeq.get() != sessionId
+                    }
+                    if (sessionSeq.get() != sessionId) break
+                    if (info == null) continue
+                    applyInspectionResultSync(guid, info)
+                    awgScanResults.add(guid to info)
+
+                    if (mode == FullScanMode.FULL) {
+                        val profile = ServerListStore.getCachedProfile(guid) ?: MmkvManager.decodeServerConfig(guid)
+                        if (profile != null && !PersonalServersConfig.isPersonalServer(profile.subscriptionId)) {
+                            activeEsapSamples[guid] = AndroidEsapManager.buildSampleFromInspection(profile, info, esapRegexMap)
+                        }
+                    }
+
+                    val done = awgScanResults.size
+                    val alive = awgScanResults.count { it.second.alive }
+                    _state.update {
+                        it.copy(
+                            totalCount = guids.size + awgGuids.size,
+                            completedCount = done,
+                            aliveCount = alive,
+                            failedCount = done - alive,
+                            revision = it.revision + 1
+                        )
+                    }
+                }
+            } else if (awgGuids.isNotEmpty()) {
+                val reason = when {
+                    V2RayServiceManager.isRunning() || NetworkManager.isSystemVpnTransport(appContext) ->
+                        "another VPN route is active"
+                    VpnService.prepare(appContext) != null -> "VPN permission is not granted"
+                    !MmkvManager.decodeSettingsBool(AppConfig.PREF_AWG_FALLBACK_ENABLED, true) ->
+                        "native AWG profiles are disabled"
+                    else -> "native AWG scan is unavailable"
+                }
+                GeekModeLogger.log(
+                    "FullScan",
+                    "AWG native scan deferred for ${awgGuids.size} profiles: $reason; cached results are preserved."
+                )
+            }
+
+            if (sessionSeq.get() != sessionId) return@launch
 
             val tcpConcurrency = MmkvManager.getV2wTcpConcurrency()
             val verifyConcurrency = MmkvManager.getV2wCoreConcurrency()
@@ -683,9 +828,20 @@ object FullScanManager {
                 checkServices = checkServices
             )
 
-            val totalCount = exactMap.size
-            if (totalCount == 0) {
+            val totalCount = exactMap.size + awgScanResults.size
+            if (exactMap.isEmpty()) {
                 if (mode == FullScanMode.FULL) {
+                    val nativeSamples = activeEsapSamples.values.toList()
+                    activeEsapSamples.clear()
+                    if (nativeSamples.isNotEmpty()) {
+                        AndroidEsapManager.recordFullScanReport(
+                            context = appContext,
+                            samples = nativeSamples,
+                            networkContext = esapContext,
+                            mode = esapMode,
+                            interrupted = false
+                        )
+                    }
                     MmkvManager.encodeFullScanMeta(
                         ScanSessionMeta(
                             startedAtMs = startedAt,
@@ -693,9 +849,9 @@ object FullScanManager {
                             networkCondition = networkCondition,
                             networkCheckEnabled = networkCheckEnabled,
                             endpointEnabled = endpointEffective,
-                            totalScanned = 0,
-                            aliveCount = 0,
-                            failedCount = 0
+                            totalScanned = awgScanResults.size,
+                            aliveCount = awgScanResults.count { it.second.alive },
+                            failedCount = awgScanResults.count { !it.second.alive }
                         )
                     )
                 }
@@ -703,10 +859,10 @@ object FullScanManager {
                     it.copy(
                         isScanning = false,
                         mode = mode,
-                        totalCount = 0,
-                        completedCount = 0,
-                        aliveCount = 0,
-                        failedCount = 0,
+                        totalCount = totalCount,
+                        completedCount = awgScanResults.size,
+                        aliveCount = awgScanResults.count { it.second.alive },
+                        failedCount = awgScanResults.count { !it.second.alive },
                         networkCondition = networkCondition,
                         networkCheckEnabled = networkCheckEnabled,
                         endpointEnabled = endpointEffective,
@@ -721,9 +877,9 @@ object FullScanManager {
                     isScanning = true,
                     mode = mode,
                     totalCount = totalCount,
-                    completedCount = 0,
-                    aliveCount = 0,
-                    failedCount = 0,
+                    completedCount = awgScanResults.size,
+                    aliveCount = awgScanResults.count { it.second.alive },
+                    failedCount = awgScanResults.count { !it.second.alive },
                     networkCondition = networkCondition,
                     networkCheckEnabled = networkCheckEnabled,
                     endpointEnabled = endpointEffective,
@@ -734,11 +890,13 @@ object FullScanManager {
             lastProgressEmitAtMs.set(nowInit)
             lastListBumpAtMs.set(nowInit)
 
-            val completedCounter = AtomicInteger(0)
-            val aliveCounter = AtomicInteger(0)
-            val failedCounter = AtomicInteger(0)
+            val completedCounter = AtomicInteger(awgScanResults.size)
+            val aliveCounter = AtomicInteger(awgScanResults.count { it.second.alive })
+            val failedCounter = AtomicInteger(awgScanResults.count { !it.second.alive })
             val vipAddedCounter = AtomicInteger(0)
-            val processedGuids = ConcurrentHashMap.newKeySet<String>()
+            val processedGuids = ConcurrentHashMap.newKeySet<String>().apply {
+                awgScanResults.forEach { add(it.first) }
+            }
 
             GeekModeLogger.log(
                 "FullScan",

@@ -36,6 +36,55 @@ object WireguardFmt : FmtBase() {
         config.preSharedKey = queryParam["presharedkey"]?.nullIfBlank()
         config.mtu = Utils.parseInt(queryParam["mtu"] ?: AppConfig.WIREGUARD_LOCAL_MTU)
         config.reserved = queryParam["reserved"] ?: "0,0,0"
+        config.awgJc = queryParam["jc"]?.toIntOrNull()
+        config.awgJmin = queryParam["jmin"]?.toIntOrNull()
+        config.awgJmax = queryParam["jmax"]?.toIntOrNull()
+        config.awgS1 = queryParam["s1"]?.toIntOrNull()
+        config.awgS2 = queryParam["s2"]?.toIntOrNull()
+        config.awgS3 = queryParam["s3"]?.toIntOrNull()
+        config.awgS4 = queryParam["s4"]?.toIntOrNull()
+        config.awgH1 = queryParam["h1"]?.nullIfBlank()
+        config.awgH2 = queryParam["h2"]?.nullIfBlank()
+        config.awgH3 = queryParam["h3"]?.nullIfBlank()
+        config.awgH4 = queryParam["h4"]?.nullIfBlank()
+        config.awgI1 = queryParam["i1"]?.nullIfBlank()
+        config.awgI2 = queryParam["i2"]?.nullIfBlank()
+        config.awgI3 = queryParam["i3"]?.nullIfBlank()
+        config.awgI4 = queryParam["i4"]?.nullIfBlank()
+        config.awgI5 = queryParam["i5"]?.nullIfBlank()
+        if (config.isAmneziaWg) {
+            config.awgRawConfig = buildString {
+                appendLine("[Interface]")
+                appendLine("PrivateKey = ${config.secretKey.orEmpty()}")
+                appendLine("Address = ${config.localAddress.orEmpty()}")
+                config.mtu?.let { appendLine("MTU = $it") }
+                config.awgJc?.let { appendLine("Jc = $it") }
+                config.awgJmin?.let { appendLine("Jmin = $it") }
+                config.awgJmax?.let { appendLine("Jmax = $it") }
+                config.awgS1?.let { appendLine("S1 = $it") }
+                config.awgS2?.let { appendLine("S2 = $it") }
+                config.awgS3?.let { appendLine("S3 = $it") }
+                config.awgS4?.let { appendLine("S4 = $it") }
+                config.awgH1?.let { appendLine("H1 = $it") }
+                config.awgH2?.let { appendLine("H2 = $it") }
+                config.awgH3?.let { appendLine("H3 = $it") }
+                config.awgH4?.let { appendLine("H4 = $it") }
+                config.awgI1?.let { appendLine("I1 = $it") }
+                config.awgI2?.let { appendLine("I2 = $it") }
+                config.awgI3?.let { appendLine("I3 = $it") }
+                config.awgI4?.let { appendLine("I4 = $it") }
+                config.awgI5?.let { appendLine("I5 = $it") }
+                appendLine()
+                appendLine("[Peer]")
+                appendLine("PublicKey = ${config.publicKey.orEmpty()}")
+                config.preSharedKey?.let { appendLine("PresharedKey = $it") }
+                val host = config.server.orEmpty()
+                val endpoint = if (host.contains(':') && !host.startsWith("[")) "[$host]" else host
+                appendLine("Endpoint = $endpoint:${config.serverPort.orEmpty()}")
+                appendLine("AllowedIPs = 0.0.0.0/0, ::/0")
+                appendLine("PersistentKeepalive = 25")
+            }
+        }
 
         return config
     }
@@ -49,12 +98,13 @@ object WireguardFmt : FmtBase() {
     fun parseWireguardConfFile(str: String): ProfileItem? {
         val config = ProfileItem.create(EConfigType.WIREGUARD)
 
+        val normalizedConfig = str.removePrefix("\uFEFF")
         val interfaceParams: MutableMap<String, String> = mutableMapOf()
         val peerParams: MutableMap<String, String> = mutableMapOf()
 
         var currentSection: String? = null
 
-        str.lines().forEach { line ->
+        normalizedConfig.lines().forEach { line ->
             val trimmedLine = line.trim()
 
             if (trimmedLine.isEmpty() || trimmedLine.startsWith("#")) {
@@ -81,21 +131,51 @@ object WireguardFmt : FmtBase() {
         }
 
         config.secretKey = interfaceParams["privatekey"].orEmpty()
-        config.remarks = System.currentTimeMillis().toString()
+        config.remarks = interfaceParams["name"]?.nullIfBlank()
+            ?: "WireGuard " + System.currentTimeMillis().toString()
         config.localAddress = interfaceParams["address"] ?: WIREGUARD_LOCAL_ADDRESS_V4
         config.mtu = Utils.parseInt(interfaceParams["mtu"] ?: AppConfig.WIREGUARD_LOCAL_MTU)
         config.publicKey = peerParams["publickey"].orEmpty()
         config.preSharedKey = peerParams["presharedkey"]?.nullIfBlank()
-        val endpoint = peerParams["endpoint"].orEmpty()
-        val endpointParts = endpoint.split(":", limit = 2)
-        if (endpointParts.size == 2) {
-            config.server = endpointParts[0]
-            config.serverPort = endpointParts[1]
-        } else {
-            config.server = endpoint
-            config.serverPort = ""
+
+        // Parse host:port and [IPv6]:port without truncating IPv6 endpoints.
+        val endpoint = peerParams["endpoint"].orEmpty().trim()
+        val endpointParts = when {
+            endpoint.startsWith("[") -> {
+                val closingBracket = endpoint.indexOf(']')
+                if (closingBracket > 0 && endpoint.getOrNull(closingBracket + 1) == ':') {
+                    endpoint.substring(1, closingBracket) to endpoint.substring(closingBracket + 2)
+                } else null
+            }
+            else -> {
+                val separator = endpoint.lastIndexOf(':')
+                if (separator > 0 && separator < endpoint.lastIndex) {
+                    endpoint.substring(0, separator) to endpoint.substring(separator + 1)
+                } else null
+            }
         }
+        config.server = endpointParts?.first ?: endpoint
+        config.serverPort = endpointParts?.second.orEmpty()
         config.reserved = peerParams["reserved"] ?: "0,0,0"
+
+        // Keep AWG parameters separate from Xray/WireGuard fields.
+        config.awgJc = interfaceParams["jc"]?.toIntOrNull()
+        config.awgJmin = interfaceParams["jmin"]?.toIntOrNull()
+        config.awgJmax = interfaceParams["jmax"]?.toIntOrNull()
+        config.awgS1 = interfaceParams["s1"]?.toIntOrNull()
+        config.awgS2 = interfaceParams["s2"]?.toIntOrNull()
+        config.awgS3 = interfaceParams["s3"]?.toIntOrNull()
+        config.awgS4 = interfaceParams["s4"]?.toIntOrNull()
+        config.awgH1 = interfaceParams["h1"]?.nullIfBlank()
+        config.awgH2 = interfaceParams["h2"]?.nullIfBlank()
+        config.awgH3 = interfaceParams["h3"]?.nullIfBlank()
+        config.awgH4 = interfaceParams["h4"]?.nullIfBlank()
+        config.awgI1 = interfaceParams["i1"]?.nullIfBlank()
+        config.awgI2 = interfaceParams["i2"]?.nullIfBlank()
+        config.awgI3 = interfaceParams["i3"]?.nullIfBlank()
+        config.awgI4 = interfaceParams["i4"]?.nullIfBlank()
+        config.awgI5 = interfaceParams["i5"]?.nullIfBlank()
+        config.awgRawConfig = normalizedConfig.trim()
 
         return config
     }
@@ -107,6 +187,10 @@ object WireguardFmt : FmtBase() {
      * @return the converted OutboundBean object, or null if conversion fails
      */
     fun toOutbound(profileItem: ProfileItem): OutboundBean? {
+        // Xray's WireGuard outbound does not implement the full AWG 1.x/2.x/3.x
+        // obfuscation profile. AWG profiles must use AmneziaWgRuntime instead.
+        if (profileItem.isAmneziaWg) return null
+
         val outboundBean = V2rayConfigManager.createInitOutbound(EConfigType.WIREGUARD)
 
         outboundBean?.settings?.let { wireguard ->
@@ -152,6 +236,22 @@ object WireguardFmt : FmtBase() {
         if (config.preSharedKey != null) {
             dicQuery["presharedkey"] = config.preSharedKey.removeWhiteSpace().orEmpty()
         }
+        config.awgJc?.let { dicQuery["jc"] = it.toString() }
+        config.awgJmin?.let { dicQuery["jmin"] = it.toString() }
+        config.awgJmax?.let { dicQuery["jmax"] = it.toString() }
+        config.awgS1?.let { dicQuery["s1"] = it.toString() }
+        config.awgS2?.let { dicQuery["s2"] = it.toString() }
+        config.awgS3?.let { dicQuery["s3"] = it.toString() }
+        config.awgS4?.let { dicQuery["s4"] = it.toString() }
+        config.awgH1?.let { dicQuery["h1"] = it.toString() }
+        config.awgH2?.let { dicQuery["h2"] = it.toString() }
+        config.awgH3?.let { dicQuery["h3"] = it.toString() }
+        config.awgH4?.let { dicQuery["h4"] = it.toString() }
+        config.awgI1?.let { dicQuery["i1"] = it }
+        config.awgI2?.let { dicQuery["i2"] = it }
+        config.awgI3?.let { dicQuery["i3"] = it }
+        config.awgI4?.let { dicQuery["i4"] = it }
+        config.awgI5?.let { dicQuery["i5"] = it }
 
         return toUri(config, config.secretKey, dicQuery)
     }

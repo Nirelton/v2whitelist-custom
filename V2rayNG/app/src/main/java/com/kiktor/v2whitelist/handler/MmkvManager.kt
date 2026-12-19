@@ -149,6 +149,10 @@ object MmkvManager {
         mainStorage.encode(KEY_SELECTED_SERVER, guid)
     }
 
+    fun clearSelectServer() {
+        mainStorage.remove(KEY_SELECTED_SERVER)
+    }
+
     /**
      * Encodes the server list.
      *

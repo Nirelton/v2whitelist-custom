@@ -194,7 +194,6 @@ object SmartFailoverManager {
         monitorJob = scope.launch {
             Log.i(AppConfig.TAG, "Failover monitor started. Waiting 10s warmup...")
             delay(10_000L) // Начальный прогрев туннеля
-
             while (isActive && isMonitoring && V2RayServiceManager.isRunning()) {
                 val intervalSec = MmkvManager.decodeSettingsString(AppConfig.PREF_AUTO_FAILOVER_INTERVAL_SEC, "30")?.toLongOrNull() ?: 30L
                 val checkIntervalMs = (intervalSec.coerceAtLeast(5L)) * 1000L

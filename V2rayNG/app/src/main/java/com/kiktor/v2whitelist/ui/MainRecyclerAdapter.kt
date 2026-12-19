@@ -58,7 +58,7 @@ class MainRecyclerAdapter(
             //Name address
             holder.itemMainBinding.tvName.text = profile.remarks
             holder.itemMainBinding.tvStatistics.text = getAddress(profile)
-            holder.itemMainBinding.tvType.text = profile.configType.name
+            holder.itemMainBinding.tvType.text = if (profile.isAmneziaWg) "AmneziaWG" else profile.configType.name
 
             //TestResult
             val aff = MmkvManager.decodeServerAffiliationInfo(guid)

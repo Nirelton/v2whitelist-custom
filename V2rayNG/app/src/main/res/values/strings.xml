@@ -1159,4 +1159,13 @@
     <string name="esap_empty_state">No data for this slice yet. Run a full scan or Smart Connect — ASAP collects metrics automatically.</string>
     <string name="esap_empty_section">Not enough data yet</string>
     <string name="esap_samples_label">Samples</string>
+    <string name="import_config_source_title">Import configuration</string>
+    <string name="import_awg_config_file">Import one or more configuration files (.conf)</string>
+    <string name="import_from_clipboard">Paste configuration from clipboard</string>
+    <string name="status_full_scan_awg">Checking AmneziaWG: %1$s</string>
+    <string name="mode_awg_fallback_title">Include AmneziaWG profiles</string>
+    <string name="mode_awg_fallback_desc">Allow imported AWG/WARP profiles in automatic route selection and test them with the native tunnel.</string>
+    <string name="mode_direct_disconnect_title">Disconnect when services work directly</string>
+    <string name="mode_direct_disconnect_desc">In Auto mode, stop the VPN only after both YouTube and Telegram pass direct-network checks.</string>
+    <string name="status_direct_access_available">YouTube and Telegram are available directly. VPN disconnected.</string>
 </resources>

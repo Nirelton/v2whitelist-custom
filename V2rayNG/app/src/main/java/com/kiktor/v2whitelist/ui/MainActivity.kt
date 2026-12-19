@@ -124,6 +124,10 @@ class MainActivity : HelperBaseActivity() {
             restartV2Ray()
         }
     }
+    private val configFileLauncher = registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        if (uris.isNotEmpty()) importConfigFiles(uris)
+    }
+
     private val scannerLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode == RESULT_OK) {
             val scanResult = result.data?.getStringExtra("SCAN_RESULT") ?: return@registerForActivityResult
@@ -230,7 +234,21 @@ class MainActivity : HelperBaseActivity() {
         
         // Вставка из буфера обмена (по долгому нажатию на сканер)
         binding.btnScanAdd.setOnLongClickListener {
-            importConfigViaClipboard()
+            com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.import_config_source_title)
+                .setItems(
+                    arrayOf<CharSequence>(
+                        getString(R.string.import_awg_config_file),
+                        getString(R.string.import_from_clipboard)
+                    )
+                ) { _, which ->
+                    if (which == 0) {
+                        configFileLauncher.launch(arrayOf("*/*"))
+                    } else {
+                        importConfigViaClipboard()
+                    }
+                }
+                .show()
             true
         }
 
@@ -1342,6 +1360,57 @@ class MainActivity : HelperBaseActivity() {
             putExtra(android.content.Intent.EXTRA_TEXT, shareText)
         }
         startActivity(android.content.Intent.createChooser(shareIntent, getString(com.kiktor.v2whitelist.R.string.btn_label_share)))
+    }
+
+    private fun importConfigFiles(uris: List<Uri>) {
+        val oldServers = MmkvManager.decodeServerList()
+        var importedCount = 0
+
+        for (uri in uris) {
+            try {
+                val bytes = contentResolver.openInputStream(uri)?.use { input ->
+                    val output = java.io.ByteArrayOutputStream()
+                    val buffer = ByteArray(8192)
+                    var total = 0
+                    while (true) {
+                        val read = input.read(buffer)
+                        if (read < 0) break
+                        total += read
+                        require(total <= 1024 * 1024) { "Configuration file exceeds 1 MiB" }
+                        output.write(buffer, 0, read)
+                    }
+                    output.toByteArray()
+                } ?: throw IllegalStateException("Unable to read selected configuration file")
+
+                val content = String(bytes, Charsets.UTF_8)
+                if (content.isBlank()) continue
+                val (count, _) = AngConfigManager.importBatchConfig(content, "", true)
+                importedCount += count
+            } catch (e: Exception) {
+                Log.e(AppConfig.TAG, "Failed to import selected configuration file: $uri", e)
+            }
+        }
+
+        if (importedCount <= 0) {
+            toast(R.string.toast_incorrect_protocol)
+            return
+        }
+
+        toast(getString(R.string.title_import_config_count, importedCount))
+        mainViewModel.reloadServerList()
+        val newServers = MmkvManager.decodeServerList()
+        val addedGuid = newServers.firstOrNull { !oldServers.contains(it) }
+        if (addedGuid != null) {
+            MmkvManager.setSelectServer(addedGuid)
+            MmkvManager.saveLastConnectedServer(addedGuid)
+            if (mainViewModel.isRunning.value == true) {
+                com.kiktor.v2whitelist.util.MessageUtil.sendMsg2Service(this, AppConfig.MSG_STATE_SWITCH_SERVER, "")
+            } else {
+                startV2Ray()
+            }
+        } else {
+            handleConnectAction()
+        }
     }
 
     private fun importConfigViaClipboard() {

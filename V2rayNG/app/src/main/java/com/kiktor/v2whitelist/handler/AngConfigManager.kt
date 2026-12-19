@@ -151,6 +151,9 @@ object AngConfigManager {
      */
     fun shareConfig(config: ProfileItem): String {
         try {
+            if (config.isAmneziaWg && !config.awgRawConfig.isNullOrBlank()) {
+                return config.awgRawConfig.orEmpty()
+            }
             return config.configType.protocolScheme + when (config.configType) {
                 EConfigType.VMESS -> VmessFmt.toUri(config)
                 EConfigType.CUSTOM -> ""
@@ -483,6 +486,10 @@ object AngConfigManager {
         if (server == null || server.length > ParseGuard.MAX_SUBSCRIPTION_CHARS) {
             return 0
         }
+        val normalizedWireguardConfig = server.removePrefix("\uFEFF").trimStart()
+        val firstWireguardSection = normalizedWireguardConfig.lineSequence()
+            .firstOrNull { it.isNotBlank() && !it.trim().startsWith("#") }
+            ?.trim()
         if (server.contains("inbounds")
             && server.contains("outbounds")
             && server.contains("routing")
@@ -527,15 +534,19 @@ object AngConfigManager {
                 Log.e(AppConfig.TAG, "Failed to parse custom config server as single config", e)
             }
             return 0
-        } else if (server.startsWith("[Interface]") && server.contains("[Peer]")) {
+        } else if (firstWireguardSection.equals("[Interface]", ignoreCase = true) &&
+            normalizedWireguardConfig.contains("[Peer]", ignoreCase = true)
+        ) {
             try {
-                val config = WireguardFmt.parseWireguardConfFile(server) ?: return R.string.toast_incorrect_protocol
+                val config = WireguardFmt.parseWireguardConfFile(normalizedWireguardConfig)
+                    ?: return R.string.toast_incorrect_protocol
+                config.subscriptionId = subid
                 config.description = generateDescription(config)
                 val key = MmkvManager.encodeServerConfig("", config)
-                MmkvManager.encodeServerRaw(key, server)
+                MmkvManager.encodeServerRaw(key, normalizedWireguardConfig)
                 return 1
             } catch (e: Exception) {
-                Log.e(AppConfig.TAG, "Failed to parse WireGuard config file", e)
+                Log.e(AppConfig.TAG, "Failed to parse WireGuard/AmneziaWG config file", e)
             }
             return 0
         } else {

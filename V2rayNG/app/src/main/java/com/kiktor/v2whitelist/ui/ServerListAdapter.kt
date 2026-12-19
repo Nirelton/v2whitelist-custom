@@ -282,7 +282,7 @@ class ServerListAdapter(
             }
 
             ivExpandArrow.rotation = if (item.isExpanded) 180f else 0f
-            tvProtocolBadge.text = entry.profile.configType.name
+            tvProtocolBadge.text = if (entry.profile.isAmneziaWg) "AmneziaWG" else entry.profile.configType.name
             tvSubscription.text = "• ${entry.subscriptionName}"
 
             bindSummaryStatusBadge(ctx, item)

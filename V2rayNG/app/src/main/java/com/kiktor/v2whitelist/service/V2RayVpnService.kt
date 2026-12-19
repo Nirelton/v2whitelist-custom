@@ -17,6 +17,8 @@ import android.util.Log
 import androidx.annotation.RequiresApi
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.cancel
@@ -25,9 +27,14 @@ import com.kiktor.v2whitelist.AppConfig.LOOPBACK
 import com.kiktor.v2whitelist.BuildConfig
 import com.kiktor.v2whitelist.contracts.ServiceControl
 import com.kiktor.v2whitelist.contracts.Tun2SocksControl
+import com.kiktor.v2whitelist.handler.DirectServiceProbe
+import com.kiktor.v2whitelist.handler.AmneziaWgRuntime
 import com.kiktor.v2whitelist.handler.MmkvManager
+import com.kiktor.v2whitelist.handler.SubscriptionHelper
+import com.kiktor.v2whitelist.core.model.AppScenario
 import com.kiktor.v2whitelist.handler.NotificationManager
 import com.kiktor.v2whitelist.handler.SettingsManager
+import com.kiktor.v2whitelist.handler.SmartConnectManager
 import com.kiktor.v2whitelist.handler.V2RayServiceManager
 import com.kiktor.v2whitelist.util.MessageUtil
 import com.kiktor.v2whitelist.util.MyContextWrapper
@@ -39,6 +46,7 @@ class V2RayVpnService : VpnService(), ServiceControl {
     private var isRunning = false
     private var tun2SocksService: Tun2SocksControl? = null
     private val serviceScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+    private var directDisconnectMonitorJob: Job? = null
 
     /**destroy
      * Unfortunately registerDefaultNetworkCallback is going to return our VPN interface: https://android.googlesource.com/platform/frameworks/base/+/dda156ab0c5d66ad82bdcf76cda07cbc0a9c8a2e
@@ -218,19 +226,23 @@ class V2RayVpnService : VpnService(), ServiceControl {
             Log.i(AppConfig.TAG, "startService: core loop started, now starting tun2socks...")
 
             // tun2socks запускается DOPO старта V2Ray core, чтобы SOCKS5 порт уже слушал
-            try {
-                runTun2socks()
-                Log.i(AppConfig.TAG, "startService: tun2socks started successfully")
-            } catch (t: Throwable) {
-                Log.e(AppConfig.TAG, "startService: runTun2socks() crashed", t)
-                // При hev-tun без tun2socks трафик не идёт: нельзя показывать «подключено»
-                if (SettingsManager.isUsingHevTun()) {
-                    MessageUtil.sendMsg2UI(this, AppConfig.MSG_STATE_START_FAILURE, "")
-                    stopAllService()
-                    return
+            if (V2RayServiceManager.isAmneziaWgActive()) {
+                Log.i(AppConfig.TAG, "startService: AmneziaWG owns the TUN descriptor; tun2socks is not started")
+            } else {
+                try {
+                    runTun2socks()
+                    Log.i(AppConfig.TAG, "startService: tun2socks started successfully")
+                } catch (t: Throwable) {
+                    Log.e(AppConfig.TAG, "startService: runTun2socks() crashed", t)
+                    if (SettingsManager.isUsingHevTun()) {
+                        MessageUtil.sendMsg2UI(this, AppConfig.MSG_STATE_START_FAILURE, "")
+                        stopAllService()
+                        return
+                    }
                 }
             }
 
+            startDirectDisconnectMonitor()
             Log.i(AppConfig.TAG, "startService: fully started")
         } catch (t: Throwable) {
             Log.e(AppConfig.TAG, "startService: FATAL exception", t)
@@ -284,11 +296,38 @@ class V2RayVpnService : VpnService(), ServiceControl {
     private fun configureVpnService(): Boolean {
         val builder = Builder()
 
-        // Configure network settings (addresses, routing and DNS)
-        configureNetworkSettings(builder)
+        // AWG and Xray use the same Android VPN service, but need different TUN
+        // addresses/routes and different userspace packet engines.
+        val selectedGuid = MmkvManager.getSelectServer()
+        val selectedProfile = selectedGuid?.let { MmkvManager.decodeServerConfig(it) }
+        val awgConfig = if (selectedProfile?.isAmneziaWg == true) {
+            try {
+                AmneziaWgRuntime.parseConfig(selectedProfile.awgRawConfig.orEmpty())
+            } catch (e: Exception) {
+                Log.e(AppConfig.TAG, "configureVpnService: invalid AmneziaWG config", e)
+                selectedGuid?.let {
+                    MmkvManager.encodeSettings(AppConfig.PREF_AWG_PROBE_RESULT, "failed:$it")
+                }
+                return false
+            }
+        } else {
+            null
+        }
+        if (awgConfig != null) {
+            configureAmneziaNetworkSettings(builder, awgConfig, selectedProfile?.remarks.orEmpty())
+        } else {
+            configureNetworkSettings(builder)
+        }
 
-        // Configure app-specific settings (session name and per-app proxy)
-        configurePerAppProxy(builder)
+        // AWG sockets are explicitly protected, so the app itself can safely use the
+        // tunnel for a real post-connect connectivity probe. Keep per-app proxy rules
+        // for Xray only; AWG is a full-device tunnel.
+        if (awgConfig == null) {
+            configurePerAppProxy(builder)
+        }
+
+        // Stop the previous userspace engine before replacing its TUN descriptor.
+        AmneziaWgRuntime.stop()
 
         // Close the old interface since the parameters have been changed
         try {
@@ -298,13 +337,18 @@ class V2RayVpnService : VpnService(), ServiceControl {
         }
 
         // Configure platform-specific features
-        configurePlatformFeatures(builder)
+        configurePlatformFeatures(builder, awgConfig == null)
 
         // Create a new interface using the builder and save the parameters
         try {
             val vpnInterface = builder.establish()
             if (vpnInterface == null) {
                 Log.e(AppConfig.TAG, "configureVpnService: builder.establish() returned null (VPN revoked?)")
+                if (awgConfig != null) {
+                    selectedGuid?.let {
+                        MmkvManager.encodeSettings(AppConfig.PREF_AWG_PROBE_RESULT, "failed:$it")
+                    }
+                }
                 return false
             }
             mInterface = vpnInterface
@@ -315,9 +359,40 @@ class V2RayVpnService : VpnService(), ServiceControl {
             return true
         } catch (e: Exception) {
             Log.e(AppConfig.TAG, "configureVpnService: Failed to establish VPN interface", e)
+            if (awgConfig != null) {
+                selectedGuid?.let {
+                    MmkvManager.encodeSettings(AppConfig.PREF_AWG_PROBE_RESULT, "failed:$it")
+                }
+            }
             stopAllService()
         }
         return false
+    }
+
+    private fun configureAmneziaNetworkSettings(
+        builder: Builder,
+        config: org.amnezia.awg.config.Config,
+        sessionName: String
+    ) {
+        val iface = config.getInterface()
+        builder.setSession(sessionName)
+        builder.setMtu(iface.getMtu().orElse(1280))
+
+        iface.getAddresses().forEach { address ->
+            builder.addAddress(address.getAddress().hostAddress.orEmpty(), address.getMask())
+        }
+        iface.getDnsServers().forEach { dns ->
+            builder.addDnsServer(dns.hostAddress.orEmpty())
+        }
+
+        var routeCount = 0
+        config.getPeers().forEach { peer ->
+            peer.getAllowedIps().forEach { network ->
+                builder.addRoute(network.getAddress().hostAddress.orEmpty(), network.getMask())
+                routeCount++
+            }
+        }
+        check(routeCount > 0) { "AmneziaWG configuration has no AllowedIPs routes" }
     }
 
     /**
@@ -373,7 +448,7 @@ class V2RayVpnService : VpnService(), ServiceControl {
      *
      * @param builder The VPN Builder to configure
      */
-    private fun configurePlatformFeatures(builder: Builder) {
+    private fun configurePlatformFeatures(builder: Builder, enableHttpProxy: Boolean = true) {
         // Android P (API 28) and above: Configure network callbacks
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             try {
@@ -387,7 +462,7 @@ class V2RayVpnService : VpnService(), ServiceControl {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             builder.setMetered(false)
             val httpProxyHidden = SettingsManager.isVpnMode() && !SettingsManager.isUsingHevTun() && SettingsManager.isHideTunnelEnabled()
-            if (!httpProxyHidden && MmkvManager.decodeSettingsBool(AppConfig.PREF_APPEND_HTTP_PROXY)) {
+            if (enableHttpProxy && !httpProxyHidden && MmkvManager.decodeSettingsBool(AppConfig.PREF_APPEND_HTTP_PROXY)) {
                 builder.setHttpProxy(ProxyInfo.buildDirectProxy(LOOPBACK, SettingsManager.getHttpPort()))
             }
         }
@@ -525,7 +600,48 @@ class V2RayVpnService : VpnService(), ServiceControl {
         tun2SocksService?.startTun2Socks()
     }
 
+    private fun startDirectDisconnectMonitor() {
+        stopDirectDisconnectMonitor()
+        directDisconnectMonitorJob = serviceScope.launch {
+            val startedAt = android.os.SystemClock.elapsedRealtime()
+            var consecutiveDirectChecks = 0
+            while (isRunning && V2RayServiceManager.isRunning()) {
+                delay(30_000L)
+                if (!isRunning || !V2RayServiceManager.isRunning()) break
+
+                val autoMode = SubscriptionHelper.getCurrentScenario() == AppScenario.AUTO
+                val enabled = MmkvManager.decodeSettingsBool(AppConfig.PREF_AUTO_DIRECT_DISCONNECT, true)
+                if (!autoMode || !enabled || SmartConnectManager.isScanning.get()) {
+                    // Do not tear down a tunnel while Smart Connect or a native AWG
+                    // scan is deliberately switching/testing candidate routes.
+                    consecutiveDirectChecks = 0
+                    continue
+                }
+
+                val directAvailable = DirectServiceProbe.areYoutubeAndTelegramReachable(applicationContext)
+                consecutiveDirectChecks = if (directAvailable) consecutiveDirectChecks + 1 else 0
+                if (consecutiveDirectChecks >= 2 && android.os.SystemClock.elapsedRealtime() - startedAt >= 60_000L) {
+                    Log.i(AppConfig.TAG, "Auto mode: YouTube and Telegram are reachable directly; disconnecting VPN")
+                    MessageUtil.sendMsg2UI(
+                        this@V2RayVpnService,
+                        AppConfig.MSG_UI_STATUS_UPDATE,
+                        getString(com.kiktor.v2whitelist.R.string.status_direct_access_available)
+                    )
+                    stopAllService()
+                    stopSelf()
+                    break
+                }
+            }
+        }
+    }
+
+    private fun stopDirectDisconnectMonitor() {
+        directDisconnectMonitorJob?.cancel()
+        directDisconnectMonitorJob = null
+    }
+
     private fun stopAllService(isForced: Boolean = true) {
+        stopDirectDisconnectMonitor()
         Log.i(AppConfig.TAG, "V2RayVpnService: stopAllService(isForced=$isForced)")
         isRunning = false
         MmkvManager.encodeSettings(AppConfig.PREF_VPN_LOCKDOWN_ACTIVE, false)

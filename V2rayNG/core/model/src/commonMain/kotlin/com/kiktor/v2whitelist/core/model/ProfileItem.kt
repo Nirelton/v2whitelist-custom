@@ -67,6 +67,25 @@ data class ProfileItem(
     var junkMin: Int? = null,
     var junkMax: Int? = null,
 
+    // AmneziaWG parameters from [Interface]. Kept separate from Xray/WireGuard fields.
+    var awgJc: Int? = null,
+    var awgJmin: Int? = null,
+    var awgJmax: Int? = null,
+    var awgS1: Int? = null,
+    var awgS2: Int? = null,
+    var awgS3: Int? = null,
+    var awgS4: Int? = null,
+    var awgH1: String? = null,
+    var awgH2: String? = null,
+    var awgH3: String? = null,
+    var awgH4: String? = null,
+    var awgI1: String? = null,
+    var awgI2: String? = null,
+    var awgI3: String? = null,
+    var awgI4: String? = null,
+    var awgI5: String? = null,
+    var awgRawConfig: String? = null,
+
     var obfsPassword: String? = null,
     var portHopping: String? = null,
     var portHoppingInterval: String? = null,
@@ -84,6 +103,27 @@ data class ProfileItem(
     var fragmentLength: String? = null,     // "50-100"
     var fragmentInterval: String? = null,   // "10-20"
 ) {
+    val isAmneziaWg: Boolean
+        get() {
+            if (configType != EConfigType.WIREGUARD) return false
+            val parsedAwgFields = awgJc != null || awgJmin != null || awgJmax != null ||
+                awgS1 != null || awgS2 != null || awgS3 != null || awgS4 != null ||
+                awgH1 != null || awgH2 != null || awgH3 != null || awgH4 != null ||
+                awgI1 != null || awgI2 != null || awgI3 != null || awgI4 != null || awgI5 != null
+            if (parsedAwgFields) return true
+
+            // AWG 3.1 adds fields beyond the original J/S/H/I parameter set.
+            val awgOnlyKeys = setOf(
+                "headerprotectionkey", "contentpaddingaddition", "rekeyaftertime",
+                "rekeytimeout", "rejectaftertime", "keepalivetimeout",
+                "maxhandshakeattempts", "randomtrailers", "disablecookies", "i3", "i4", "i5"
+            )
+            return awgRawConfig?.lineSequence()?.any { line ->
+                val key = line.substringBefore('=').trim().lowercase()
+                key in awgOnlyKeys
+            } == true
+        }
+
     companion object {
         private val extraJson = Json { ignoreUnknownKeys = true; isLenient = true }
 
@@ -239,6 +279,23 @@ data class ProfileItem(
                 && this.localAddress == obj.localAddress
                 && this.reserved == obj.reserved
                 && this.mtu == obj.mtu
+                && this.awgJc == obj.awgJc
+                && this.awgJmin == obj.awgJmin
+                && this.awgJmax == obj.awgJmax
+                && this.awgS1 == obj.awgS1
+                && this.awgS2 == obj.awgS2
+                && this.awgS3 == obj.awgS3
+                && this.awgS4 == obj.awgS4
+                && this.awgH1 == obj.awgH1
+                && this.awgH2 == obj.awgH2
+                && this.awgH3 == obj.awgH3
+                && this.awgH4 == obj.awgH4
+                && this.awgI1 == obj.awgI1
+                && this.awgI2 == obj.awgI2
+                && this.awgI3 == obj.awgI3
+                && this.awgI4 == obj.awgI4
+                && this.awgI5 == obj.awgI5
+                && this.awgRawConfig == obj.awgRawConfig
 
                 && this.obfsPassword == obj.obfsPassword
                 && this.portHopping == obj.portHopping
