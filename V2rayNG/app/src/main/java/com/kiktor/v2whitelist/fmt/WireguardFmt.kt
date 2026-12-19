@@ -49,6 +49,36 @@ object WireguardFmt : FmtBase() {
         config.awgH4 = queryParam["h4"]?.toLongOrNull()
         config.awgI1 = queryParam["i1"]?.nullIfBlank()
         config.awgI2 = queryParam["i2"]?.nullIfBlank()
+        if (config.isAmneziaWg) {
+            config.awgRawConfig = buildString {
+                appendLine("[Interface]")
+                appendLine("PrivateKey = ${config.secretKey.orEmpty()}")
+                appendLine("Address = ${config.localAddress.orEmpty()}")
+                config.mtu?.let { appendLine("MTU = $it") }
+                config.awgJc?.let { appendLine("Jc = $it") }
+                config.awgJmin?.let { appendLine("Jmin = $it") }
+                config.awgJmax?.let { appendLine("Jmax = $it") }
+                config.awgS1?.let { appendLine("S1 = $it") }
+                config.awgS2?.let { appendLine("S2 = $it") }
+                config.awgS3?.let { appendLine("S3 = $it") }
+                config.awgS4?.let { appendLine("S4 = $it") }
+                config.awgH1?.let { appendLine("H1 = $it") }
+                config.awgH2?.let { appendLine("H2 = $it") }
+                config.awgH3?.let { appendLine("H3 = $it") }
+                config.awgH4?.let { appendLine("H4 = $it") }
+                config.awgI1?.let { appendLine("I1 = $it") }
+                config.awgI2?.let { appendLine("I2 = $it") }
+                appendLine()
+                appendLine("[Peer]")
+                appendLine("PublicKey = ${config.publicKey.orEmpty()}")
+                config.preSharedKey?.let { appendLine("PresharedKey = $it") }
+                val host = config.server.orEmpty()
+                val endpoint = if (host.contains(':') && !host.startsWith("[")) "[$host]" else host
+                appendLine("Endpoint = $endpoint:${config.serverPort.orEmpty()}")
+                appendLine("AllowedIPs = 0.0.0.0/0, ::/0")
+                appendLine("PersistentKeepalive = 25")
+            }
+        }
 
         return config
     }
