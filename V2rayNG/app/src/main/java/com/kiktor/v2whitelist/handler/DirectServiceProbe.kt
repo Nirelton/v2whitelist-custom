@@ -10,6 +10,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.util.concurrent.Callable
 import java.util.concurrent.Executors
+import java.util.concurrent.ExecutorCompletionService
 import java.util.concurrent.TimeUnit
 
 /**
@@ -43,17 +44,32 @@ object DirectServiceProbe {
             // Probe YouTube and Telegram mirrors in parallel: a blocked Telegram
             // hostname must not serialize three full connection timeouts.
             val checks = listOf(
-                Callable { probe(network, "https://www.youtube.com/generate_204", setOf("youtube.com")) },
-                Callable { probe(network, "https://web.telegram.org/", setOf("web.telegram.org", "telegram.org", "t.me")) },
-                Callable { probe(network, "https://telegram.org/", setOf("telegram.org", "t.me")) },
-                Callable { probe(network, "https://t.me/", setOf("t.me", "telegram.org")) }
+                Callable { true to probe(network, "https://www.youtube.com/generate_204", setOf("youtube.com")) },
+                Callable { false to probe(network, "https://web.telegram.org/", setOf("web.telegram.org", "telegram.org", "t.me")) },
+                Callable { false to probe(network, "https://telegram.org/", setOf("telegram.org", "t.me")) },
+                Callable { false to probe(network, "https://t.me/", setOf("t.me", "telegram.org")) }
             )
-            val results = runCatching {
-                probeExecutor.invokeAll(checks, TIMEOUT_MS.toLong() + 1_000L, TimeUnit.MILLISECONDS)
-                    .map { future -> runCatching { future.get() }.getOrDefault(false) }
-            }.getOrDefault(emptyList())
-            val youtube = results.getOrNull(0) == true
-            val telegram = results.drop(1).any { it }
+            val completion = ExecutorCompletionService<Pair<Boolean, Boolean>>(probeExecutor)
+            val futures = checks.map { completion.submit(it) }
+            var youtube = false
+            var telegram = false
+            var completed = 0
+            val deadline = android.os.SystemClock.elapsedRealtime() + TIMEOUT_MS + 1_000L
+            try {
+                while (completed < checks.size && !(youtube && telegram)) {
+                    val remaining = deadline - android.os.SystemClock.elapsedRealtime()
+                    if (remaining <= 0L) break
+                    val future = completion.poll(remaining, TimeUnit.MILLISECONDS) ?: break
+                    completed++
+                    val result = runCatching { future.get() }.getOrDefault(false to false)
+                    if (result.first) youtube = youtube || result.second
+                    else telegram = telegram || result.second
+                }
+            } catch (_: InterruptedException) {
+                Thread.currentThread().interrupt()
+            } finally {
+                futures.forEach { if (!it.isDone) it.cancel(true) }
+            }
             Log.d(TAG, "Direct probe on $network: YouTube=$youtube Telegram=$telegram")
             if (youtube && telegram) return true
         }

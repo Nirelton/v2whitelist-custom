@@ -24,6 +24,12 @@ object V2WScannerEngine {
         val checkedByV2W: Boolean
     )
 
+    // The native scanner must always yield control to the classic verifier.
+    // 8-16s is enough for its configured 6s per-node probe window without
+    // allowing a stalled JNI callback to freeze Smart Connect indefinitely.
+    internal fun scanWatchdogTimeoutMs(candidateCount: Int): Long =
+        (candidateCount.coerceAtLeast(1).toLong() * 60L).coerceIn(8_000L, 16_000L)
+
     private fun stripQueryParam(url: String, key: String): String {
         return url.replace(Regex("""([?&])${Regex.escape(key)}=[^&#]+(&?)""")) { match ->
             val prefix = match.groupValues[1]
@@ -253,22 +259,33 @@ object V2WScannerEngine {
             coroutineScope {
                 val scannerJob = launch(Dispatchers.IO) {
                     try {
-                        kotlinx.coroutines.suspendCancellableCoroutine<Unit> { cont ->
-                            scanContinuation.set(cont)
-                            cont.invokeOnCancellation {
-                                GeekModeLogger.log("v2w-core", "Scan cancelled by user, forcing stop...")
-                                Libv2ray.stopV2WScanner()
-                            }
-                            
-                            kotlin.concurrent.thread {
-                                try {
-                                    Libv2ray.runV2WScanner(payload, concurrency.toLong(), callback)
-                                } catch (e: Exception) {
-                                    if (cont.isActive) {
-                                        cont.resumeWithException(e)
+                        val scanCompleted = kotlinx.coroutines.withTimeoutOrNull(
+                            scanWatchdogTimeoutMs(servers.size)
+                        ) {
+                            kotlinx.coroutines.suspendCancellableCoroutine<Unit> { cont ->
+                                scanContinuation.set(cont)
+                                cont.invokeOnCancellation {
+                                    GeekModeLogger.log("v2w-core", "Scan cancelled or watchdog expired; forcing native stop...")
+                                    Libv2ray.stopV2WScanner()
+                                }
+
+                                kotlin.concurrent.thread {
+                                    try {
+                                        Libv2ray.runV2WScanner(payload, concurrency.toLong(), callback)
+                                    } catch (e: Exception) {
+                                        if (cont.isActive) {
+                                            cont.resumeWithException(e)
+                                        }
                                     }
                                 }
                             }
+                        }
+                        if (scanCompleted == null) {
+                            GeekModeLogger.log(
+                                "v2w-core",
+                                "Scanner watchdog expired after ${scanWatchdogTimeoutMs(servers.size)}ms; classic fallback may continue"
+                            )
+                            Libv2ray.stopV2WScanner()
                         }
                     } catch (e: Exception) {
                         if (e is kotlinx.coroutines.CancellationException) throw e
@@ -423,20 +440,31 @@ object V2WScannerEngine {
             coroutineScope {
                 val scannerJob = launch(Dispatchers.IO) {
                     try {
-                        kotlinx.coroutines.suspendCancellableCoroutine<Unit> { cont ->
-                            scanContinuation.set(cont)
-                            cont.invokeOnCancellation {
-                                Libv2ray.stopV2WScanner()
-                            }
-                            kotlin.concurrent.thread {
-                                try {
-                                    Libv2ray.runV2WScanner(payload, verifyConcurrency.toLong(), callback)
-                                } catch (e: Exception) {
-                                    if (cont.isActive) {
-                                        cont.resumeWithException(e)
+                        val scanCompleted = kotlinx.coroutines.withTimeoutOrNull(
+                            scanWatchdogTimeoutMs(servers.size)
+                        ) {
+                            kotlinx.coroutines.suspendCancellableCoroutine<Unit> { cont ->
+                                scanContinuation.set(cont)
+                                cont.invokeOnCancellation {
+                                    Libv2ray.stopV2WScanner()
+                                }
+                                kotlin.concurrent.thread {
+                                    try {
+                                        Libv2ray.runV2WScanner(payload, verifyConcurrency.toLong(), callback)
+                                    } catch (e: Exception) {
+                                        if (cont.isActive) {
+                                            cont.resumeWithException(e)
+                                        }
                                     }
                                 }
                             }
+                        }
+                        if (scanCompleted == null) {
+                            GeekModeLogger.log(
+                                "MultiTunnel",
+                                "v2w-core standby watchdog expired after ${scanWatchdogTimeoutMs(servers.size)}ms"
+                            )
+                            Libv2ray.stopV2WScanner()
                         }
                     } catch (e: Exception) {
                         if (e is kotlinx.coroutines.CancellationException) throw e

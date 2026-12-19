@@ -594,7 +594,7 @@ object SmartConnectManager {
             return false
         }
 
-        for ((guid, profile) in awgCandidates) {
+        for ((guid, profile) in awgCandidates.take(2)) {
             GeekModeLogger.log("SmartConnect", "Testing native AmneziaWG candidate: ${profile.remarks}")
             sendStatus(context, context.getString(R.string.status_connecting_to, profile.remarks))
             MmkvManager.encodeSettings(AppConfig.PREF_AWG_PROBE_RESULT, "pending:$guid")
@@ -608,7 +608,7 @@ object SmartConnectManager {
             // Keep the global scan lock while the native AWG probe is still pending.
             isScanning.set(true)
 
-            val connected = withTimeoutOrNull(30_000L) {
+            val connected = withTimeoutOrNull(22_000L) {
                 while (true) {
                     val state = MmkvManager.decodeSettingsString(AppConfig.PREF_AWG_PROBE_RESULT).orEmpty()
                     if (state == "failed:$guid") return@withTimeoutOrNull false

@@ -14,6 +14,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.util.concurrent.Callable
 import java.util.concurrent.Executors
+import java.util.concurrent.ExecutorCompletionService
 import java.util.concurrent.TimeUnit
 
 /**
@@ -111,17 +112,35 @@ object AmneziaWgRuntime {
         }
 
         val checks = listOf(
-            Callable { probeUrl(selectedVpnNetwork, "https://www.youtube.com/generate_204", setOf("youtube.com")) },
-            Callable { probeUrl(selectedVpnNetwork, "https://web.telegram.org/", setOf("web.telegram.org", "telegram.org", "t.me")) },
-            Callable { probeUrl(selectedVpnNetwork, "https://telegram.org/", setOf("telegram.org", "t.me")) },
-            Callable { probeUrl(selectedVpnNetwork, "https://t.me/", setOf("t.me", "telegram.org")) }
+            Callable { true to probeUrl(selectedVpnNetwork, "https://www.youtube.com/generate_204", setOf("youtube.com")) },
+            Callable { false to probeUrl(selectedVpnNetwork, "https://web.telegram.org/", setOf("web.telegram.org", "telegram.org", "t.me")) },
+            Callable { false to probeUrl(selectedVpnNetwork, "https://telegram.org/", setOf("telegram.org", "t.me")) },
+            Callable { false to probeUrl(selectedVpnNetwork, "https://t.me/", setOf("t.me", "telegram.org")) }
         )
-        val latencies = runCatching {
-            probeExecutor.invokeAll(checks, 5_500L, TimeUnit.MILLISECONDS)
-                .map { future -> runCatching { future.get() }.getOrDefault(-1L) }
-        }.getOrDefault(emptyList())
-        val youtubeLatency = latencies.getOrNull(0) ?: -1L
-        val telegramLatency = latencies.drop(1).firstOrNull { it >= 0L } ?: -1L
+        val completion = ExecutorCompletionService<Pair<Boolean, Long>>(probeExecutor)
+        val futures = checks.map { completion.submit(it) }
+        var youtubeLatency = -1L
+        var telegramLatency = -1L
+        var completed = 0
+        val deadline = SystemClock.elapsedRealtime() + 5_500L
+        try {
+            while (completed < checks.size && (youtubeLatency <= 0L || telegramLatency <= 0L)) {
+                val remaining = deadline - SystemClock.elapsedRealtime()
+                if (remaining <= 0L) break
+                val future = completion.poll(remaining, TimeUnit.MILLISECONDS) ?: break
+                completed++
+                val result = runCatching { future.get() }.getOrNull() ?: continue
+                if (result.first && result.second > 0L) {
+                    youtubeLatency = result.second
+                } else if (!result.first && result.second > 0L && telegramLatency <= 0L) {
+                    telegramLatency = result.second
+                }
+            }
+        } catch (_: InterruptedException) {
+            Thread.currentThread().interrupt()
+        } finally {
+            futures.forEach { if (!it.isDone) it.cancel(true) }
+        }
         return ConnectivityProbeResult(
             youtubeReachable = youtubeLatency >= 0L,
             telegramReachable = telegramLatency >= 0L,

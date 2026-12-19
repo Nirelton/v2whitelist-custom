@@ -51,8 +51,9 @@ object V2RayServiceManager {
             // WireGuard handshake are ready. A single immediate HTTP probe caused
             // false negatives and tore down otherwise valid WARP/AWG sessions.
             var probe: AmneziaWgRuntime.ConnectivityProbeResult? = null
-            for (attempt in 0 until 3) {
-                delay(if (attempt == 0) 1_800L else 2_500L)
+            var shouldMonitor = false
+            for (attempt in 0 until 2) {
+                delay(if (attempt == 0) 1_200L else 1_800L)
 
                 // A disconnect or server switch may have happened while waiting.
                 if (!AmneziaWgRuntime.isRunning() || MmkvManager.getSelectServer() != guid) {
@@ -70,7 +71,22 @@ object V2RayServiceManager {
                     "AWG service probe attempt ${attempt + 1}/3 for $guid: " +
                         "YouTube=${probe?.youtubeReachable}, Telegram=${probe?.telegramReachable}"
                 )
-                if (probe?.internetReachable == true) break
+                if (probe?.internetReachable == true) {
+                    shouldMonitor = true
+                    break
+                }
+
+                // A dead/blocked endpoint with no WireGuard handshake is not worth
+                // three long HTTP retries. Retry once only when the native tunnel
+                // has actually exchanged packets recently.
+                val handshakeSeconds = AmneziaWgRuntime.lastHandshakeSeconds()
+                val handshakeAge = if (handshakeSeconds > 0L) {
+                    (System.currentTimeMillis() / 1000L - handshakeSeconds).coerceAtLeast(0L)
+                } else {
+                    Long.MAX_VALUE
+                }
+                shouldMonitor = handshakeAge <= 180L
+                if (!shouldMonitor) break
             }
 
             // Do not publish a result for a tunnel that was stopped or replaced.
@@ -93,17 +109,17 @@ object V2RayServiceManager {
                         name = "YouTube",
                         success = youtubeOk,
                         latencyMs = probe?.youtubeLatencyMs ?: -1L,
-                        error = if (youtubeOk) null else "unreachable through AWG after 3 attempts"
+                        error = if (youtubeOk) null else "unreachable through AWG after 2 attempts"
                     ),
                     ServiceProbeStatus(
                         id = "telegram",
                         name = "Telegram",
                         success = telegramOk,
                         latencyMs = probe?.telegramLatencyMs ?: -1L,
-                        error = if (telegramOk) null else "unreachable through AWG after 3 attempts"
+                        error = if (telegramOk) null else "unreachable through AWG after 2 attempts"
                     )
                 ),
-                error = if (youtubeOk && telegramOk) "" else "Target service check failed through AWG after 3 attempts",
+                error = if (youtubeOk && telegramOk) "" else "Target service check failed through AWG after 2 attempts",
                 testedAtMs = System.currentTimeMillis()
             )
             FullScanManager.recordNativeInspection(guid, inspection)
@@ -127,7 +143,7 @@ object V2RayServiceManager {
 
                 Log.w(
                     AppConfig.TAG,
-                    "AWG target-service probe failed after 3 attempts for $guid: " +
+                    "AWG target-service probe failed after 2 attempts for $guid: " +
                         "YouTube=$youtubeOk, Telegram=$telegramOk, " +
                         "lastHandshake=${if (handshakeRecent) handshakeAgeSeconds else "unknown"}s"
                 )
@@ -139,10 +155,25 @@ object V2RayServiceManager {
                 // working WARP tunnel solely because one target service is filtered.
                 MmkvManager.encodeSettings(AppConfig.PREF_AWG_PROBE_RESULT, "failed:$guid")
                 if (handshakeRecent) {
+                    shouldMonitor = true
                     Log.i(AppConfig.TAG, "AWG handshake is recent; preserving the active tunnel despite target-service filtering")
                 } else {
+                    shouldMonitor = false
                     Log.w(AppConfig.TAG, "AWG has no recent handshake; stopping the non-responsive tunnel")
                     stopVService(context.applicationContext)
+                }
+            }
+
+            // Do not start the generic failover heartbeat until the native AWG
+            // probe has completed; otherwise the initial probe and heartbeat race.
+            if (shouldMonitor && AmneziaWgRuntime.isRunning() && MmkvManager.getSelectServer() == guid) {
+                startFailoverMonitor()
+                MmkvManager.decodeServerConfig(guid)?.let { profile ->
+                    runCatching {
+                        AndroidEsapManager.onSessionStarted(context.applicationContext, guid, profile)
+                    }.onFailure {
+                        Log.w(AppConfig.TAG, "AWG ESAP session registration failed for $guid", it)
+                    }
                 }
             }
         }
@@ -599,16 +630,9 @@ object V2RayServiceManager {
             MessageUtil.sendMsg2UI(service, AppConfig.MSG_STATE_START_SUCCESS, "")
             if (!isAmneziaWg) {
                 NotificationManager.startSpeedNotification(currentConfig)
+                startFailoverMonitor()
                 AndroidMultiTunnelManager.onConnected(service.applicationContext, guid, config.remarks)
-            }
-            // AWG also needs the same automatic failover lifecycle. Its heartbeat
-            // is protocol-aware in SmartFailoverManager and checks YouTube+Telegram
-            // through the real native tunnel instead of Xray's SOCKS port.
-            startFailoverMonitor()
-            runCatching {
                 AndroidEsapManager.onSessionStarted(service.applicationContext, guid, config)
-            }.onFailure {
-                Log.w(AppConfig.TAG, "startCoreLoop: ESAP session registration failed for $guid", it)
             }
             notifyLanSharingIfEnabled(service)
         } catch (e: Exception) {

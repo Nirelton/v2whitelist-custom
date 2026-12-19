@@ -255,9 +255,8 @@ object AndroidMultiTunnelManager {
                 }
             }
 
-            if (!MmkvManager.isV2wFallbackEnabled()) {
-                return null
-            }
+            // The experimental scanner is optional: its failure must never
+            // suppress the independent Xray standby verifier.
             GeekModeLogger.log("MultiTunnel", "Standby search: v2w-core found nothing, falling back to Xray check")
         }
 
