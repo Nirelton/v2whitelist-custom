@@ -106,6 +106,18 @@ data class ProfileItem(
     val isAmneziaWg: Boolean
         get() {
             if (configType != EConfigType.WIREGUARD) return false
+
+            // A raw [Interface]/[Peer] file import must use the native WireGuard
+            // engine even when it contains no Amnezia-only obfuscation fields.
+            // Cloudflare WARP and ordinary WireGuard profiles are valid configs
+            // for the AmneziaWG engine; sending them to Xray's WireGuard outbound
+            // is not equivalent and can make a valid imported tunnel fail.
+            val rawConfig = awgRawConfig
+            if (!rawConfig.isNullOrBlank() &&
+                rawConfig.contains("[Interface]", ignoreCase = true) &&
+                rawConfig.contains("[Peer]", ignoreCase = true)
+            ) return true
+
             val parsedAwgFields = awgJc != null || awgJmin != null || awgJmax != null ||
                 awgS1 != null || awgS2 != null || awgS3 != null || awgS4 != null ||
                 awgH1 != null || awgH2 != null || awgH3 != null || awgH4 != null ||

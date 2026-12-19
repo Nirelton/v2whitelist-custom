@@ -8,6 +8,29 @@ import org.junit.Test
 class WireguardFmtAmneziaTest {
 
     @Test
+    fun plainWireguardConfIsRoutedToNativeEngineWithoutAwgObfuscation() {
+        val config = WireguardFmt.parseWireguardConfFile(
+            """
+            [Interface]
+            PrivateKey = AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=
+            Address = 172.16.0.2/32
+            DNS = 1.1.1.1
+
+            [Peer]
+            PublicKey = AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI=
+            Endpoint = 162.159.192.1:2408
+            AllowedIPs = 0.0.0.0/0, ::/0
+            PersistentKeepalive = 25
+            """.trimIndent()
+        )
+
+        assertNotNull(config)
+        assertEquals(true, config?.isAmneziaWg)
+        assertEquals(null, config?.let { WireguardFmt.toOutbound(it) })
+        assertEquals(true, config?.awgRawConfig?.contains("Endpoint = 162.159.192.1:2408"))
+    }
+
+    @Test
     fun parsesAmneziaParametersAndIpv4Endpoint() {
         val config = WireguardFmt.parseWireguardConfFile(
             """
