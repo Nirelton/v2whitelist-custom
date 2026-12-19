@@ -16,16 +16,16 @@ class WireguardFmtAmneziaTest {
             Jc = 4
             Jmin = 40
             Jmax = 70
-            S1 =  일
+            S1 = 1
             S2 = 2
             H1 = 1234567890
-            I1 = <escape-placeholder>
+            I1 = abcd
 
             [Peer]
             PublicKey = public-key
             Endpoint = example.org:51820
             AllowedIPs = 0.0.0.0/0
-            """.trimIndent().replace("S1 =  일", "S1 = 1").replace("<escape-placeholder>", "abcd")
+            """.trimIndent()
         )
 
         assertNotNull(config)
