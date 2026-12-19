@@ -237,7 +237,7 @@ class MainActivity : HelperBaseActivity() {
             com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.import_config_source_title)
                 .setItems(
-                    arrayOf(
+                    arrayOf<CharSequence>(
                         getString(R.string.import_awg_config_file),
                         getString(R.string.import_from_clipboard)
                     )
