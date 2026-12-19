@@ -1,11 +1,9 @@
 name: Debug Multiplatform Builds (v0.0.1)
 
 on:
-  push:
-    branches:
-      - '**'
-    paths-ignore:
-      - '**.md'
+  # Multiplatform packaging is intentionally manual; Android CI already builds the APK
+  # for the active pull request. This avoids launching Android + three desktop builds
+  # on every small source commit.
   workflow_dispatch:
 
 permissions:
