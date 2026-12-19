@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.net.VpnService
 import android.util.Log
 import androidx.core.content.ContextCompat
 import com.kiktor.v2whitelist.handler.GeekModeLogger
@@ -284,8 +285,10 @@ object SmartConnectManager {
         
         invalidGuids.forEach { MmkvManager.removeVipServer(it) }
         
+        // AWG profiles use the native Android tunnel and are probed separately;
+        // never send them through the Xray/V2W proxy scanners.
         val rawFilteredVip = filterServerPairs(
-            vipCandidates,
+            vipCandidates.filterNot { it.second.isAmneziaWg },
             excludeGuid = excludeGuid,
             overrideInternetStatus = resolvedNetStatus
         )
@@ -478,6 +481,55 @@ object SmartConnectManager {
         }
     }
 
+    private suspend fun tryConnectAwgFallback(
+        context: Context,
+        candidates: List<Pair<String, ProfileItem>>,
+        isStartup: Boolean,
+        networkContext: com.kiktor.v2whitelist.core.domain.esap.EsapNetworkContext
+    ): Boolean {
+        val awgCandidates = candidates.filter { it.second.isAmneziaWg }
+        if (awgCandidates.isEmpty()) return false
+        if (VpnService.prepare(context) != null) {
+            GeekModeLogger.log("SmartConnect", "AWG fallback skipped: VPN permission has not been granted")
+            return false
+        }
+
+        for ((guid, profile) in awgCandidates) {
+            GeekModeLogger.log("SmartConnect", "Trying native AmneziaWG fallback: ${profile.remarks}")
+            sendStatus(context, context.getString(R.string.status_connecting_to, profile.remarks))
+            MmkvManager.encodeSettings(AppConfig.PREF_AWG_PROBE_RESULT, "pending:$guid")
+            connectToBest(
+                context,
+                Triple(guid, profile, 0L),
+                isStartup = isStartup,
+                networkContext = networkContext
+            )
+
+            val connected = withTimeoutOrNull(25_000L) {
+                while (true) {
+                    val state = MmkvManager.decodeSettingsString(AppConfig.PREF_AWG_PROBE_RESULT).orEmpty()
+                    if (state == "failed:$guid") return@withTimeoutOrNull false
+                    if (state == "success:$guid" && V2RayServiceManager.isRunning()) {
+                        return@withTimeoutOrNull true
+                    }
+                    delay(250L)
+                }
+                false
+            } ?: false
+
+            if (connected) {
+                GeekModeLogger.log("SmartConnect", "Native AmneziaWG fallback succeeded: ${profile.remarks}")
+                return true
+            }
+
+            GeekModeLogger.log("SmartConnect", "Native AmneziaWG fallback failed: ${profile.remarks}")
+            markServerFailed(guid)
+            V2RayServiceManager.stopVService(context.applicationContext)
+            delay(500L)
+        }
+        return false
+    }
+
     /**
      * Logic for "Smart Connect" - filter, sort by RealPing, and connect to best.
      */
@@ -600,11 +652,17 @@ object SmartConnectManager {
                 sendStatus(context, context.getString(R.string.status_no_servers))
                 return@withContext false
             }
+            val proxyServers = filteredServers.filterNot { it.second.isAmneziaWg }
+            if (proxyServers.isEmpty()) {
+                val awgConnected = tryConnectAwgFallback(context, filteredServers, true, esapCtx)
+                if (!awgConnected) sendStatus(context, context.getString(R.string.status_no_servers))
+                return@withContext awgConnected
+            }
 
             if (MmkvManager.isV2wCoreEnabled()) {
                 val v2wSuccess = V2WScannerEngine.runV2WCoreScan(
                     context,
-                    filteredServers,
+                    proxyServers,
                     isStartup = true,
                     internetStatus = internetStatus,
                     sendStatus = { status -> sendStatus(context, status) },
@@ -621,7 +679,7 @@ object SmartConnectManager {
                 delay(1000)
             }
 
-            val chunkedServers = buildProportionalChunks(filteredServers)
+            val chunkedServers = buildProportionalChunks(proxyServers)
             var best: Triple<String, ProfileItem, Long>? = null
             val profileCheckEnabled = MmkvManager.decodeSettingsBool(AppConfig.PREF_PROFILE_CHECK_ENABLED, true)
 
@@ -677,8 +735,8 @@ object SmartConnectManager {
 
             val customEndpointEnabled = MmkvManager.decodeSettingsBool(AppConfig.PREF_CUSTOM_ENDPOINT_ENABLED, false)
             val endpointUrl = MmkvManager.decodeSettingsString(AppConfig.PREF_CUSTOM_ENDPOINT_URL)
-            if (customEndpointEnabled && !endpointUrl.isNullOrBlank() && filteredServers.isNotEmpty()) {
-                val testCandidate = filteredServers.first()
+            if (customEndpointEnabled && !endpointUrl.isNullOrBlank() && proxyServers.isNotEmpty()) {
+                val testCandidate = proxyServers.first()
                 val worksDirectly = NodeTesterManager.verifyProfile(context, testCandidate.first, showStatus = false, ignoreCustomEndpoint = true)
                 if (worksDirectly) {
                     val endpointProfile = AngConfigManager.identifyConfigType(endpointUrl)
@@ -689,7 +747,11 @@ object SmartConnectManager {
                 }
             }
 
-            GeekModeLogger.log("SmartConnect", "No working server found after checking all chunks")
+            GeekModeLogger.log("SmartConnect", "No working proxy found after checking all chunks; trying native AWG profiles")
+            if (tryConnectAwgFallback(context, filteredServers, true, esapCtx)) {
+                NotificationManager.cancelFailoverNotification()
+                return@withContext true
+            }
             sendStatus(context, context.getString(R.string.status_no_servers))
             return@withContext false
         } finally {
