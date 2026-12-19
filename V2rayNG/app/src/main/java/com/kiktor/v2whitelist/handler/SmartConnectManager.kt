@@ -364,26 +364,23 @@ object SmartConnectManager {
             if (v2wSuccess) {
                 return true
             }
-            if (kotlinx.coroutines.currentCoroutineContext()[kotlinx.coroutines.Job]?.isActive != false &&
-                NetworkManager.checkInternetStatus() != 2
-            ) {
-                for ((guid, profile) in proxyVipCandidates) {
-                    if (rejectedGuids.add(guid)) {
-                        recordVipFailure(guid, profile.remarks)
-                    }
-                }
-            }
+            // A v2w-core failure is an engine/scanner result, not proof that every
+            // profile is dead. Do not poison the server cooldown cache here: the
+            // regular Xray verifier below is the independent fallback path.
             if (!awgFirst && awgVipCandidates.isNotEmpty() &&
                 tryConnectAwgCandidates(
-                context,
-                awgVipCandidates,
-                isStartup,
-                resolvedCtx,
-                comparisonCandidates = filteredVipCandidates
-            )
+                    context,
+                    awgVipCandidates,
+                    isStartup,
+                    resolvedCtx,
+                    comparisonCandidates = filteredVipCandidates
+                )
             ) return true
-            GeekModeLogger.log("SmartConnect", "Top Cache: v2w-core found no working servers in Top cache")
-            return false
+            GeekModeLogger.log(
+                "SmartConnect",
+                "Top Cache: v2w-core found no usable candidate; falling back to regular NodeTester"
+            )
+            // Intentionally continue into NodeTesterManager.testServers().
         }
         
         val results = NodeTesterManager.testServers(context, proxyVipCandidates)
