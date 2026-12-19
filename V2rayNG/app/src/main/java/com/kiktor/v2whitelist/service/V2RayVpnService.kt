@@ -28,6 +28,7 @@ import com.kiktor.v2whitelist.BuildConfig
 import com.kiktor.v2whitelist.contracts.ServiceControl
 import com.kiktor.v2whitelist.contracts.Tun2SocksControl
 import com.kiktor.v2whitelist.handler.DirectServiceProbe
+import com.kiktor.v2whitelist.handler.AmneziaWgRuntime
 import com.kiktor.v2whitelist.handler.MmkvManager
 import com.kiktor.v2whitelist.handler.SubscriptionHelper
 import com.kiktor.v2whitelist.core.model.AppScenario
