@@ -1155,6 +1155,7 @@
     <string name="import_config_source_title">Импорт конфигурации</string>
     <string name="import_awg_config_file">Импортировать один или несколько файлов конфигурации (.conf)</string>
     <string name="import_from_clipboard">Вставить конфигурацию из буфера обмена</string>
+    <string name="status_full_scan_awg">Проверка AmneziaWG: %1$s</string>
     <string name="mode_awg_fallback_title">Учитывать профили AmneziaWG</string>
     <string name="mode_awg_fallback_desc">Включать импортированные профили AWG/WARP в автоматический выбор маршрута и проверять их нативным туннелем.</string>
     <string name="mode_direct_disconnect_title">Отключать VPN при прямом доступе</string>
