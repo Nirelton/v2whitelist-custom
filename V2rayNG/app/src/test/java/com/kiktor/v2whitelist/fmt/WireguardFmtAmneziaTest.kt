@@ -1,5 +1,6 @@
 package com.kiktor.v2whitelist.fmt
 
+import com.kiktor.v2whitelist.handler.AmneziaWgRuntime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Test
@@ -40,6 +41,33 @@ class WireguardFmtAmneziaTest {
         assertEquals("abcd", config?.awgI1)
         assertEquals(true, config?.isAmneziaWg)
         assertEquals(true, config?.awgRawConfig?.contains("AllowedIPs = 0.0.0.0/0"))
+    }
+
+    @Test
+    fun officialRuntimeParserAcceptsAmneziaConfig() {
+        val key = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+        val raw = """
+            [Interface]
+            PrivateKey = $key
+            Address = 10.0.0.2/32
+            DNS = 1.1.1.1
+            Jc = 4
+            Jmin = 40
+            Jmax = 70
+            S1 = 1
+            H1 = 1234567890
+
+            [Peer]
+            PublicKey = $key
+            Endpoint = 192.0.2.1:51820
+            AllowedIPs = 0.0.0.0/0, ::/0
+            PersistentKeepalive = 25
+        """.trimIndent()
+
+        val config = AmneziaWgRuntime.parseConfig(raw)
+        assertEquals(1, config.getPeers().size)
+        assertEquals(1, config.getInterface().getAddresses().size)
+        assertEquals(1, config.getInterface().getDnsServers().size)
     }
 
     @Test
