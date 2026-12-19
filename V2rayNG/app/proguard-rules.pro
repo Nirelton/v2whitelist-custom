@@ -12,6 +12,8 @@
 # -------------------------------------------------------------------------
 -keep class go.** { *; }
 -keep class libv2ray.** { *; }
+# AmneziaWG's native Go library resolves JNI methods by the exact class/method names.
+-keep class org.amnezia.awg.GoBackend { *; }
 -keepclasseswithmembernames class * {
     native <methods>;
 }
