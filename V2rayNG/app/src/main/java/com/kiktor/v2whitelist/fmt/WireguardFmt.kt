@@ -43,12 +43,15 @@ object WireguardFmt : FmtBase() {
         config.awgS2 = queryParam["s2"]?.toIntOrNull()
         config.awgS3 = queryParam["s3"]?.toIntOrNull()
         config.awgS4 = queryParam["s4"]?.toIntOrNull()
-        config.awgH1 = queryParam["h1"]?.toLongOrNull()
-        config.awgH2 = queryParam["h2"]?.toLongOrNull()
-        config.awgH3 = queryParam["h3"]?.toLongOrNull()
-        config.awgH4 = queryParam["h4"]?.toLongOrNull()
+        config.awgH1 = queryParam["h1"]?.nullIfBlank()
+        config.awgH2 = queryParam["h2"]?.nullIfBlank()
+        config.awgH3 = queryParam["h3"]?.nullIfBlank()
+        config.awgH4 = queryParam["h4"]?.nullIfBlank()
         config.awgI1 = queryParam["i1"]?.nullIfBlank()
         config.awgI2 = queryParam["i2"]?.nullIfBlank()
+        config.awgI3 = queryParam["i3"]?.nullIfBlank()
+        config.awgI4 = queryParam["i4"]?.nullIfBlank()
+        config.awgI5 = queryParam["i5"]?.nullIfBlank()
         if (config.isAmneziaWg) {
             config.awgRawConfig = buildString {
                 appendLine("[Interface]")
@@ -68,6 +71,9 @@ object WireguardFmt : FmtBase() {
                 config.awgH4?.let { appendLine("H4 = $it") }
                 config.awgI1?.let { appendLine("I1 = $it") }
                 config.awgI2?.let { appendLine("I2 = $it") }
+                config.awgI3?.let { appendLine("I3 = $it") }
+                config.awgI4?.let { appendLine("I4 = $it") }
+                config.awgI5?.let { appendLine("I5 = $it") }
                 appendLine()
                 appendLine("[Peer]")
                 appendLine("PublicKey = ${config.publicKey.orEmpty()}")
@@ -160,12 +166,15 @@ object WireguardFmt : FmtBase() {
         config.awgS2 = interfaceParams["s2"]?.toIntOrNull()
         config.awgS3 = interfaceParams["s3"]?.toIntOrNull()
         config.awgS4 = interfaceParams["s4"]?.toIntOrNull()
-        config.awgH1 = interfaceParams["h1"]?.toLongOrNull()
-        config.awgH2 = interfaceParams["h2"]?.toLongOrNull()
-        config.awgH3 = interfaceParams["h3"]?.toLongOrNull()
-        config.awgH4 = interfaceParams["h4"]?.toLongOrNull()
+        config.awgH1 = interfaceParams["h1"]?.nullIfBlank()
+        config.awgH2 = interfaceParams["h2"]?.nullIfBlank()
+        config.awgH3 = interfaceParams["h3"]?.nullIfBlank()
+        config.awgH4 = interfaceParams["h4"]?.nullIfBlank()
         config.awgI1 = interfaceParams["i1"]?.nullIfBlank()
         config.awgI2 = interfaceParams["i2"]?.nullIfBlank()
+        config.awgI3 = interfaceParams["i3"]?.nullIfBlank()
+        config.awgI4 = interfaceParams["i4"]?.nullIfBlank()
+        config.awgI5 = interfaceParams["i5"]?.nullIfBlank()
         config.awgRawConfig = normalizedConfig.trim()
 
         return config
@@ -240,6 +249,9 @@ object WireguardFmt : FmtBase() {
         config.awgH4?.let { dicQuery["h4"] = it.toString() }
         config.awgI1?.let { dicQuery["i1"] = it }
         config.awgI2?.let { dicQuery["i2"] = it }
+        config.awgI3?.let { dicQuery["i3"] = it }
+        config.awgI4?.let { dicQuery["i4"] = it }
+        config.awgI5?.let { dicQuery["i5"] = it }
 
         return toUri(config, config.secretKey, dicQuery)
     }
