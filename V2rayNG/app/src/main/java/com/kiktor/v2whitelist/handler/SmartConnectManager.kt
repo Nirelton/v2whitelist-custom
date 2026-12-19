@@ -523,7 +523,18 @@ object SmartConnectManager {
         }
     }
 
+    private fun hasComparableTargetServiceEndpoints(): Boolean {
+        val services = ServiceCheckManager.loadServices()
+        val youtube = services.firstOrNull { it.id.equals("youtube", ignoreCase = true) } ?: return false
+        val telegram = services.firstOrNull { it.id.equals("telegram", ignoreCase = true) } ?: return false
+        return youtube.enabled &&
+            telegram.enabled &&
+            youtube.url.trimEnd('/').equals("https://www.youtube.com/generate_204", ignoreCase = true) &&
+            telegram.url.trimEnd('/').equals("https://web.telegram.org", ignoreCase = true)
+    }
+
     private fun cachedTargetServiceLatency(guid: String): Long? {
+        if (!hasComparableTargetServiceEndpoints()) return null
         val info = ServerListStore.getCachedInspection(guid) ?: return null
         val ageMs = System.currentTimeMillis() - info.testedAtMs
         if (!info.alive || info.testedAtMs <= 0L || ageMs !in 0L..300_000L) return null
