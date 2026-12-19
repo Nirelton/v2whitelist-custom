@@ -26,7 +26,7 @@ object AmneziaWgRuntime {
         require(rawConfig.isNotBlank()) { "AmneziaWG configuration is empty" }
         val input = ByteArrayInputStream(rawConfig.toByteArray(Charsets.UTF_8))
         val config = Config.parse(input)
-        require(config.peers.isNotEmpty()) { "AmneziaWG configuration has no [Peer] section" }
+        require(config.getPeers().isNotEmpty()) { "AmneziaWG configuration has no [Peer] section" }
         require(config.getInterface().getAddresses().isNotEmpty()) { "AmneziaWG configuration has no Interface Address" }
         return config
     }
