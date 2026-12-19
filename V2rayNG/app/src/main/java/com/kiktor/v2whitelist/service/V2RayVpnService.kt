@@ -289,13 +289,16 @@ class V2RayVpnService : VpnService(), ServiceControl {
 
         // AWG and Xray use the same Android VPN service, but need different TUN
         // addresses/routes and different userspace packet engines.
-        val selectedProfile = MmkvManager.getSelectServer()
-            ?.let { MmkvManager.decodeServerConfig(it) }
+        val selectedGuid = MmkvManager.getSelectServer()
+        val selectedProfile = selectedGuid?.let { MmkvManager.decodeServerConfig(it) }
         val awgConfig = if (selectedProfile?.isAmneziaWg == true) {
             try {
                 AmneziaWgRuntime.parseConfig(selectedProfile.awgRawConfig.orEmpty())
             } catch (e: Exception) {
                 Log.e(AppConfig.TAG, "configureVpnService: invalid AmneziaWG config", e)
+                selectedGuid?.let {
+                    MmkvManager.encodeSettings(AppConfig.PREF_AWG_PROBE_RESULT, "failed:$it")
+                }
                 return false
             }
         } else {
@@ -332,6 +335,11 @@ class V2RayVpnService : VpnService(), ServiceControl {
             val vpnInterface = builder.establish()
             if (vpnInterface == null) {
                 Log.e(AppConfig.TAG, "configureVpnService: builder.establish() returned null (VPN revoked?)")
+                if (awgConfig != null) {
+                    selectedGuid?.let {
+                        MmkvManager.encodeSettings(AppConfig.PREF_AWG_PROBE_RESULT, "failed:$it")
+                    }
+                }
                 return false
             }
             mInterface = vpnInterface
@@ -342,6 +350,11 @@ class V2RayVpnService : VpnService(), ServiceControl {
             return true
         } catch (e: Exception) {
             Log.e(AppConfig.TAG, "configureVpnService: Failed to establish VPN interface", e)
+            if (awgConfig != null) {
+                selectedGuid?.let {
+                    MmkvManager.encodeSettings(AppConfig.PREF_AWG_PROBE_RESULT, "failed:$it")
+                }
+            }
             stopAllService()
         }
         return false
