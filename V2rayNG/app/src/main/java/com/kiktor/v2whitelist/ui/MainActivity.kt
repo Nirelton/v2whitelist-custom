@@ -124,8 +124,8 @@ class MainActivity : HelperBaseActivity() {
             restartV2Ray()
         }
     }
-    private val configFileLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) importConfigFile(uri)
+    private val configFileLauncher = registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        if (uris.isNotEmpty()) importConfigFiles(uris)
     }
 
     private val scannerLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -1362,54 +1362,54 @@ class MainActivity : HelperBaseActivity() {
         startActivity(android.content.Intent.createChooser(shareIntent, getString(com.kiktor.v2whitelist.R.string.btn_label_share)))
     }
 
-    private fun importConfigFile(uri: Uri) {
-        try {
-            val bytes = contentResolver.openInputStream(uri)?.use { input ->
-                val output = java.io.ByteArrayOutputStream()
-                val buffer = ByteArray(8192)
-                var total = 0
-                while (true) {
-                    val read = input.read(buffer)
-                    if (read < 0) break
-                    total += read
-                    require(total <= 1024 * 1024) { "Configuration file exceeds 1 MiB" }
-                    output.write(buffer, 0, read)
-                }
-                output.toByteArray()
-            } ?: throw IllegalStateException("Unable to read selected configuration file")
+    private fun importConfigFiles(uris: List<Uri>) {
+        val oldServers = MmkvManager.decodeServerList()
+        var importedCount = 0
 
-            val content = String(bytes, Charsets.UTF_8)
-            if (content.isBlank()) {
-                toast(R.string.toast_incorrect_protocol)
-                return
-            }
-            if (processDeepLinkString(content)) return
+        for (uri in uris) {
+            try {
+                val bytes = contentResolver.openInputStream(uri)?.use { input ->
+                    val output = java.io.ByteArrayOutputStream()
+                    val buffer = ByteArray(8192)
+                    var total = 0
+                    while (true) {
+                        val read = input.read(buffer)
+                        if (read < 0) break
+                        total += read
+                        require(total <= 1024 * 1024) { "Configuration file exceeds 1 MiB" }
+                        output.write(buffer, 0, read)
+                    }
+                    output.toByteArray()
+                } ?: throw IllegalStateException("Unable to read selected configuration file")
 
-            val oldServers = MmkvManager.decodeServerList()
-            val (count, _) = AngConfigManager.importBatchConfig(content, "", true)
-            if (count <= 0) {
-                toast(R.string.toast_incorrect_protocol)
-                return
+                val content = String(bytes, Charsets.UTF_8)
+                if (content.isBlank()) continue
+                val (count, _) = AngConfigManager.importBatchConfig(content, "", true)
+                importedCount += count
+            } catch (e: Exception) {
+                Log.e(AppConfig.TAG, "Failed to import selected configuration file: $uri", e)
             }
+        }
 
-            toast(getString(R.string.title_import_config_count, count))
-            mainViewModel.reloadServerList()
-            val newServers = MmkvManager.decodeServerList()
-            val addedGuid = newServers.firstOrNull { !oldServers.contains(it) }
-            if (addedGuid != null) {
-                MmkvManager.setSelectServer(addedGuid)
-                MmkvManager.saveLastConnectedServer(addedGuid)
-                if (mainViewModel.isRunning.value == true) {
-                    com.kiktor.v2whitelist.util.MessageUtil.sendMsg2Service(this, AppConfig.MSG_STATE_SWITCH_SERVER, "")
-                } else {
-                    startV2Ray()
-                }
-            } else {
-                handleConnectAction()
-            }
-        } catch (e: Exception) {
-            Log.e(AppConfig.TAG, "Failed to import configuration file", e)
+        if (importedCount <= 0) {
             toast(R.string.toast_incorrect_protocol)
+            return
+        }
+
+        toast(getString(R.string.title_import_config_count, importedCount))
+        mainViewModel.reloadServerList()
+        val newServers = MmkvManager.decodeServerList()
+        val addedGuid = newServers.firstOrNull { !oldServers.contains(it) }
+        if (addedGuid != null) {
+            MmkvManager.setSelectServer(addedGuid)
+            MmkvManager.saveLastConnectedServer(addedGuid)
+            if (mainViewModel.isRunning.value == true) {
+                com.kiktor.v2whitelist.util.MessageUtil.sendMsg2Service(this, AppConfig.MSG_STATE_SWITCH_SERVER, "")
+            } else {
+                startV2Ray()
+            }
+        } else {
+            handleConnectAction()
         }
     }
 
