@@ -438,7 +438,9 @@ object V2RayServiceManager {
             if (isAmneziaWg) {
                 val serviceOwner = serviceControl?.get()
                     ?: throw IllegalStateException("VPN service control is unavailable")
-                AmneziaWgRuntime.start(service, tunFd, awgConfig!!) { socket ->
+                val awgTunFd = vpnInterface?.dup()?.detachFd()
+                    ?: throw IllegalStateException("Unable to duplicate the Android VPN TUN descriptor")
+                AmneziaWgRuntime.start(service, awgTunFd, awgConfig!!) { socket ->
                     serviceOwner.vpnProtect(socket)
                 }
                 Log.i(AppConfig.TAG, "startCoreLoop: AmneziaWG userspace engine started")
