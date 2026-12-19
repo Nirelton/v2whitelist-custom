@@ -428,6 +428,12 @@ object V2RayServiceManager {
     fun startCoreLoop(vpnInterface: ParcelFileDescriptor?): Boolean {
         Log.i(AppConfig.TAG, "startCoreLoop: called, coreController.isRunning=${coreController.isRunning}")
 
+        // AWG is not represented by coreController.isRunning. Always tear down a previous
+        // native AWG handle before starting either another AWG profile or an Xray profile.
+        awgProbeJob?.cancel()
+        awgProbeJob = null
+        AmneziaWgRuntime.stop()
+
         // Исправление бага: если ядро считает себя запущенным — принудительно останавливаем его
         // перед новым стартом. Раньше здесь был `return false`, что вызывало мгновенную остановку
         // VPN т.к. startService() → stopAllService() при false.
