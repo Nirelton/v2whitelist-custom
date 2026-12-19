@@ -28,6 +28,7 @@ import java.net.InetSocketAddress
 import java.net.SocketTimeoutException
 import com.kiktor.v2whitelist.enums.EConfigType
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.random.Random
 
 object NodeTesterManager {
@@ -51,6 +52,7 @@ object NodeTesterManager {
         GeekModeLogger.log("NodeTester", "testServers: Phase 1: TCP pre-check (2500ms + timeout retry up to 5000ms) for chunk of ${servers.size} servers")
 
         // ── Этап 1: Быстрый параллельный TCP pre-check (1200 мс) ──────────────────
+        val inconclusiveTimeouts = AtomicInteger(0)
         val tcpAliveServers = coroutineScope {
             servers.map { (guid, profile) ->
                 async(Dispatchers.IO) {
@@ -84,6 +86,10 @@ object NodeTesterManager {
                                             socket.connect(InetSocketAddress(host, port), 5000)
                                         }
                                         true
+                                    } catch (_: SocketTimeoutException) {
+                                        // Two timeouts do not prove that a profile is dead on a lossy mobile link.
+                                        // Let a small sample reach the real proxy test instead of discarding the whole batch.
+                                        inconclusiveTimeouts.incrementAndGet() <= 12
                                     } catch (_: Exception) {
                                         false
                                     }
@@ -98,13 +104,13 @@ object NodeTesterManager {
             }.awaitAll().filterNotNull()
         }
 
-        // Если ни один сервер не прошёл TCP пинг — не тратим время на Xray и сразу переходим к следующему батчу!
+        // If TCP produced no positives or inconclusive timeouts, skip this chunk.
         if (tcpAliveServers.isEmpty()) {
             GeekModeLogger.log("NodeTester", "testServers: 0/${servers.size} servers passed TCP pre-check, skipping chunk")
             return emptyList()
         }
 
-        GeekModeLogger.log("NodeTester", "testServers: Phase 2: ${tcpAliveServers.size}/${servers.size} servers alive by TCP, checking HTTP 204 delay")
+        GeekModeLogger.log("NodeTester", "testServers: Phase 2: ${tcpAliveServers.size}/${servers.size} candidates passed TCP or had inconclusive timeouts, checking HTTP 204 delay")
 
         val testUrls = listOf(
             AppConfig.DELAY_TEST_URL,
