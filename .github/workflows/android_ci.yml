@@ -53,7 +53,7 @@ jobs:
       run: |
         chmod +x gradlew
         ./gradlew :core:domain:testDebugUnitTest :core:config:testDebugUnitTest :core:subscription:testDebugUnitTest :desktopApp:desktopTest --console=plain
-        ./gradlew :app:testFdroidDebugUnitTest --tests "com.kiktor.v2whitelist.util.ZipUtilSecurityTest" --tests "com.kiktor.v2whitelist.handler.DeepLinkManagerSecurityTest" --tests "com.kiktor.v2whitelist.handler.ExternalControlAuthTest" --tests "com.kiktor.v2whitelist.util.LogSanitizerTest" --tests "com.kiktor.v2whitelist.handler.MmkvKeyManagerTest" --console=plain
+        ./gradlew :app:testFdroidDebugUnitTest --tests "com.kiktor.v2whitelist.util.ZipUtilSecurityTest" --tests "com.kiktor.v2whitelist.handler.DeepLinkManagerSecurityTest" --tests "com.kiktor.v2whitelist.handler.ExternalControlAuthTest" --tests "com.kiktor.v2whitelist.util.LogSanitizerTest" --tests "com.kiktor.v2whitelist.handler.MmkvKeyManagerTest" --tests "com.kiktor.v2whitelist.fmt.WireguardFmtAmneziaTest" --console=plain
 
   build:
     name: Build Debug APK
