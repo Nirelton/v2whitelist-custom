@@ -19,8 +19,11 @@ class WireguardFmtAmneziaTest {
             Jmax = 70
             S1 = 1
             S2 = 2
-            H1 = 1234567890
+            H1 = 0x1234abcd
             I1 = abcd
+            I3 = efgh
+            I4 = ijkl
+            I5 = mnop
 
             [Peer]
             PublicKey = public-key
@@ -37,8 +40,11 @@ class WireguardFmtAmneziaTest {
         assertEquals(70, config?.awgJmax)
         assertEquals(1, config?.awgS1)
         assertEquals(2, config?.awgS2)
-        assertEquals(1234567890L, config?.awgH1)
+        assertEquals("0x1234abcd", config?.awgH1)
         assertEquals("abcd", config?.awgI1)
+        assertEquals("efgh", config?.awgI3)
+        assertEquals("ijkl", config?.awgI4)
+        assertEquals("mnop", config?.awgI5)
         assertEquals(true, config?.isAmneziaWg)
         assertEquals(true, config?.awgRawConfig?.contains("AllowedIPs = 0.0.0.0/0"))
         assertEquals(null, config?.let { WireguardFmt.toOutbound(it) })
