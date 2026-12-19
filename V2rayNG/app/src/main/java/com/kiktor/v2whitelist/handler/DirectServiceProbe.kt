@@ -47,6 +47,10 @@ object DirectServiceProbe {
             )
             val telegram = probe(
                 network,
+                "https://web.telegram.org/",
+                setOf("web.telegram.org", "telegram.org", "t.me")
+            ) || probe(
+                network,
                 "https://telegram.org/",
                 setOf("telegram.org", "t.me")
             ) || probe(network, "https://t.me/", setOf("t.me", "telegram.org"))
