@@ -615,6 +615,21 @@ object SmartConnectManager {
                 }
             }
 
+            // In AUTO mode, do not start a tunnel when both target services are
+            // already reachable over the physical network.
+            if (SubscriptionHelper.getCurrentScenario() == com.kiktor.v2whitelist.core.model.AppScenario.AUTO &&
+                MmkvManager.decodeSettingsBool(AppConfig.PREF_AUTO_DIRECT_DISCONNECT, true) &&
+                DirectServiceProbe.areYoutubeAndTelegramReachable(context)
+            ) {
+                GeekModeLogger.log("SmartConnect", "YouTube and Telegram are reachable directly; VPN is not needed")
+                sendStatus(context, context.getString(R.string.status_direct_access_available))
+                if (V2RayServiceManager.isRunning() || V2RayServiceManager.isKillswitchHoldActive()) {
+                    V2RayServiceManager.stopVService(context.applicationContext)
+                }
+                NotificationManager.cancelFailoverNotification()
+                return@withContext true
+            }
+
             // Проверяем состояние интернета до VIP-кэша, чтобы и Fast Path знал актуальный БС/ЧС контекст
             val internetStatus = NetworkManager.checkInternetStatus()
             val esapCtx = AndroidEsapManager.resolveNetworkContext(internetStatus)
@@ -786,6 +801,16 @@ object SmartConnectManager {
         var activeEsapMode = AndroidEsapManager.resolveCurrentMode()
         try {
             PersonalServersManager.sanitizeExitNode()
+            if (SubscriptionHelper.getCurrentScenario() == com.kiktor.v2whitelist.core.model.AppScenario.AUTO &&
+                MmkvManager.decodeSettingsBool(AppConfig.PREF_AUTO_DIRECT_DISCONNECT, true) &&
+                DirectServiceProbe.areYoutubeAndTelegramReachable(context)
+            ) {
+                GeekModeLogger.log("SmartConnect", "Direct access restored for YouTube and Telegram; stopping VPN")
+                sendStatus(context, context.getString(R.string.status_direct_access_available))
+                V2RayServiceManager.stopVService(context.applicationContext)
+                NotificationManager.cancelFailoverNotification()
+                return@withContext true
+            }
             val currentGuid = MmkvManager.getSelectServer()
             val currentProfile = currentGuid?.let { MmkvManager.decodeServerConfig(it) }
             val isCurrentPersonal = currentProfile != null && com.kiktor.v2whitelist.core.model.PersonalServersConfig.isPersonalServer(currentProfile.subscriptionId)
