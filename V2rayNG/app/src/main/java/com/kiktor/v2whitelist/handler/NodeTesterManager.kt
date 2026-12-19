@@ -48,7 +48,7 @@ object NodeTesterManager {
     ): List<Triple<String, ProfileItem, Long>> {
         if (servers.isEmpty()) return emptyList()
 
-        GeekModeLogger.log("NodeTester", "testServers: Phase 1: TCP ping pre-check (1200ms) for chunk of ${servers.size} servers")
+        GeekModeLogger.log("NodeTester", "testServers: Phase 1: TCP pre-check (2500ms + timeout retry up to 5000ms) for chunk of ${servers.size} servers")
 
         // ── Этап 1: Быстрый параллельный TCP pre-check (1200 мс) ──────────────────
         val tcpAliveServers = coroutineScope {
@@ -100,7 +100,7 @@ object NodeTesterManager {
 
         // Если ни один сервер не прошёл TCP пинг — не тратим время на Xray и сразу переходим к следующему батчу!
         if (tcpAliveServers.isEmpty()) {
-            GeekModeLogger.log("NodeTester", "testServers: 0/${servers.size} servers passed TCP pre-check (1200ms), skipping chunk")
+            GeekModeLogger.log("NodeTester", "testServers: 0/${servers.size} servers passed TCP pre-check, skipping chunk")
             return emptyList()
         }
 
