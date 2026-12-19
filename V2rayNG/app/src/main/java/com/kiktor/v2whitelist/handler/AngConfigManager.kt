@@ -487,6 +487,9 @@ object AngConfigManager {
             return 0
         }
         val normalizedWireguardConfig = server.removePrefix("\uFEFF").trimStart()
+        val firstWireguardSection = normalizedWireguardConfig.lineSequence()
+            .firstOrNull { it.isNotBlank() && !it.trim().startsWith("#") }
+            ?.trim()
         if (server.contains("inbounds")
             && server.contains("outbounds")
             && server.contains("routing")
@@ -531,7 +534,7 @@ object AngConfigManager {
                 Log.e(AppConfig.TAG, "Failed to parse custom config server as single config", e)
             }
             return 0
-        } else if (normalizedWireguardConfig.startsWith("[Interface]", ignoreCase = true) &&
+        } else if (firstWireguardSection.equals("[Interface]", ignoreCase = true) &&
             normalizedWireguardConfig.contains("[Peer]", ignoreCase = true)
         ) {
             try {
