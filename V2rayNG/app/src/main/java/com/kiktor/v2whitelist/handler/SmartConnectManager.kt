@@ -1027,15 +1027,19 @@ object SmartConnectManager {
             if (filteredServers.isEmpty()) {
                 return@withContext false
             }
-            // Keep the same candidate order for failover: native AWG is checked first,
-            // then the Xray-compatible subscription pool if no AWG profile passes.
-            if (tryConnectAwgCandidates(context, filteredServers, false, esapCtx)) {
+            // Use fresh target-service measurements when available; otherwise probe AWG first.
+            val awgFirst = shouldTryAwgBeforeProxy(filteredServers)
+            if (awgFirst && tryConnectAwgCandidates(context, filteredServers, false, esapCtx)) {
                 NotificationManager.cancelFailoverNotification()
                 return@withContext true
             }
 
             val proxyServers = filteredServers.filterNot { it.second.isAmneziaWg }
             if (proxyServers.isEmpty()) {
+                if (!awgFirst && tryConnectAwgCandidates(context, filteredServers, false, esapCtx)) {
+                    NotificationManager.cancelFailoverNotification()
+                    return@withContext true
+                }
                 sendStatus(context, context.getString(R.string.status_no_servers))
                 return@withContext false
             }
@@ -1154,6 +1158,11 @@ object SmartConnectManager {
                     sendStatus(context, "⚠️ Конечный узел ($endpointName) не отвечает")
                     return@withContext false
                 }
+            }
+
+            if (!awgFirst && tryConnectAwgCandidates(context, filteredServers, false, esapCtx)) {
+                NotificationManager.cancelFailoverNotification()
+                return@withContext true
             }
 
             GeekModeLogger.log("SmartConnect", "switchServer: no native AWG or Xray candidate passed target-service checks")
