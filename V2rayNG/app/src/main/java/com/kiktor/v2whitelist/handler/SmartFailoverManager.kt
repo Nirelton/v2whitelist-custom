@@ -8,7 +8,6 @@ import android.net.NetworkCapabilities
 import android.net.NetworkRequest
 import android.util.Log
 import com.kiktor.v2whitelist.AppConfig
-import com.kiktor.v2whitelist.core.model.AppScenario
 import com.kiktor.v2whitelist.util.MessageUtil
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -195,36 +194,12 @@ object SmartFailoverManager {
         monitorJob = scope.launch {
             Log.i(AppConfig.TAG, "Failover monitor started. Waiting 10s warmup...")
             delay(10_000L) // Начальный прогрев туннеля
-            val monitorStartedAt = android.os.SystemClock.elapsedRealtime()
-            var directSuccessCount = 0
-
             while (isActive && isMonitoring && V2RayServiceManager.isRunning()) {
                 val intervalSec = MmkvManager.decodeSettingsString(AppConfig.PREF_AUTO_FAILOVER_INTERVAL_SEC, "30")?.toLongOrNull() ?: 30L
                 val checkIntervalMs = (intervalSec.coerceAtLeast(5L)) * 1000L
 
                 delay(checkIntervalMs)
                 if (!isActive || !isMonitoring || !V2RayServiceManager.isRunning()) break
-
-                if (SubscriptionHelper.getCurrentScenario() == AppScenario.AUTO &&
-                    MmkvManager.decodeSettingsBool(AppConfig.PREF_AUTO_DIRECT_DISCONNECT, true)
-                ) {
-                    val directAvailable = DirectServiceProbe.areYoutubeAndTelegramReachable(service.applicationContext)
-                    directSuccessCount = if (directAvailable) directSuccessCount + 1 else 0
-                    if (directSuccessCount >= 2 &&
-                        android.os.SystemClock.elapsedRealtime() - monitorStartedAt >= 60_000L
-                    ) {
-                        Log.i(AppConfig.TAG, "Auto mode: target services recovered on the physical network; disconnecting VPN")
-                        MessageUtil.sendMsg2UI(
-                            service,
-                            AppConfig.MSG_UI_STATUS_UPDATE,
-                            service.getString(com.kiktor.v2whitelist.R.string.status_direct_access_available)
-                        )
-                        V2RayServiceManager.stopVService(service.applicationContext)
-                        break
-                    }
-                } else {
-                    directSuccessCount = 0
-                }
 
                 // Периодический Heartbeat
                 runHeartbeatCheck(service)
