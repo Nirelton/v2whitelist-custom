@@ -601,7 +601,7 @@ class V2RayVpnService : VpnService(), ServiceControl {
     private fun startDirectDisconnectMonitor() {
         stopDirectDisconnectMonitor()
         directDisconnectMonitorJob = serviceScope.launch {
-            val startedAt = System.currentTimeMillis()
+            val startedAt = android.os.SystemClock.elapsedRealtime()
             var consecutiveDirectChecks = 0
             while (isRunning && V2RayServiceManager.isRunning()) {
                 delay(30_000L)
@@ -616,7 +616,7 @@ class V2RayVpnService : VpnService(), ServiceControl {
 
                 val directAvailable = DirectServiceProbe.areYoutubeAndTelegramReachable(applicationContext)
                 consecutiveDirectChecks = if (directAvailable) consecutiveDirectChecks + 1 else 0
-                if (consecutiveDirectChecks >= 2 && System.currentTimeMillis() - startedAt >= 60_000L) {
+                if (consecutiveDirectChecks >= 2 && android.os.SystemClock.elapsedRealtime() - startedAt >= 60_000L) {
                     Log.i(AppConfig.TAG, "Auto mode: YouTube and Telegram are reachable directly; disconnecting VPN")
                     MessageUtil.sendMsg2UI(
                         this@V2RayVpnService,
