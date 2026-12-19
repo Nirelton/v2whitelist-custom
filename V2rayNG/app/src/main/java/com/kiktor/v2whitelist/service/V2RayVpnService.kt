@@ -44,7 +44,7 @@ class V2RayVpnService : VpnService(), ServiceControl {
     private var isRunning = false
     private var tun2SocksService: Tun2SocksControl? = null
     private val serviceScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
-    private var awgDirectMonitorJob: Job? = null
+    private var directDisconnectMonitorJob: Job? = null
 
     /**destroy
      * Unfortunately registerDefaultNetworkCallback is going to return our VPN interface: https://android.googlesource.com/platform/frameworks/base/+/dda156ab0c5d66ad82bdcf76cda07cbc0a9c8a2e
@@ -226,9 +226,7 @@ class V2RayVpnService : VpnService(), ServiceControl {
             // tun2socks запускается DOPO старта V2Ray core, чтобы SOCKS5 порт уже слушал
             if (V2RayServiceManager.isAmneziaWgActive()) {
                 Log.i(AppConfig.TAG, "startService: AmneziaWG owns the TUN descriptor; tun2socks is not started")
-                startAwgDirectMonitor()
             } else {
-                stopAwgDirectMonitor()
                 try {
                     runTun2socks()
                     Log.i(AppConfig.TAG, "startService: tun2socks started successfully")
@@ -242,6 +240,7 @@ class V2RayVpnService : VpnService(), ServiceControl {
                 }
             }
 
+            startDirectDisconnectMonitor()
             Log.i(AppConfig.TAG, "startService: fully started")
         } catch (t: Throwable) {
             Log.e(AppConfig.TAG, "startService: FATAL exception", t)
@@ -604,9 +603,9 @@ class V2RayVpnService : VpnService(), ServiceControl {
         awgDirectMonitorJob = serviceScope.launch {
             val startedAt = System.currentTimeMillis()
             var consecutiveDirectChecks = 0
-            while (isRunning && V2RayServiceManager.isAmneziaWgActive()) {
+            while (isRunning && V2RayServiceManager.isRunning()) {
                 delay(30_000L)
-                if (!isRunning || !V2RayServiceManager.isAmneziaWgActive()) break
+                if (!isRunning || !V2RayServiceManager.isRunning()) break
 
                 val autoMode = SubscriptionHelper.getCurrentScenario() == AppScenario.AUTO
                 val enabled = MmkvManager.decodeSettingsBool(AppConfig.PREF_AUTO_DIRECT_DISCONNECT, true)
