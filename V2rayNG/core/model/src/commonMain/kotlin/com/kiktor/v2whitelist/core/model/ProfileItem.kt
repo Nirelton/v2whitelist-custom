@@ -75,12 +75,15 @@ data class ProfileItem(
     var awgS2: Int? = null,
     var awgS3: Int? = null,
     var awgS4: Int? = null,
-    var awgH1: Long? = null,
-    var awgH2: Long? = null,
-    var awgH3: Long? = null,
-    var awgH4: Long? = null,
+    var awgH1: String? = null,
+    var awgH2: String? = null,
+    var awgH3: String? = null,
+    var awgH4: String? = null,
     var awgI1: String? = null,
     var awgI2: String? = null,
+    var awgI3: String? = null,
+    var awgI4: String? = null,
+    var awgI5: String? = null,
     var awgRawConfig: String? = null,
 
     var obfsPassword: String? = null,
@@ -106,14 +109,14 @@ data class ProfileItem(
             val parsedAwgFields = awgJc != null || awgJmin != null || awgJmax != null ||
                 awgS1 != null || awgS2 != null || awgS3 != null || awgS4 != null ||
                 awgH1 != null || awgH2 != null || awgH3 != null || awgH4 != null ||
-                awgI1 != null || awgI2 != null
+                awgI1 != null || awgI2 != null || awgI3 != null || awgI4 != null || awgI5 != null
             if (parsedAwgFields) return true
 
             // AWG 3.1 adds fields beyond the original J/S/H/I parameter set.
             val awgOnlyKeys = setOf(
                 "headerprotectionkey", "contentpaddingaddition", "rekeyaftertime",
                 "rekeytimeout", "rejectaftertime", "keepalivetimeout",
-                "maxhandshakeattempts", "randomtrailers", "disablecookies"
+                "maxhandshakeattempts", "randomtrailers", "disablecookies", "i3", "i4", "i5"
             )
             return awgRawConfig?.lineSequence()?.any { line ->
                 val key = line.substringBefore('=').trim().lowercase()
@@ -289,6 +292,9 @@ data class ProfileItem(
                 && this.awgH4 == obj.awgH4
                 && this.awgI1 == obj.awgI1
                 && this.awgI2 == obj.awgI2
+                && this.awgI3 == obj.awgI3
+                && this.awgI4 == obj.awgI4
+                && this.awgI5 == obj.awgI5
                 && this.awgRawConfig == obj.awgRawConfig
 
                 && this.obfsPassword == obj.obfsPassword
