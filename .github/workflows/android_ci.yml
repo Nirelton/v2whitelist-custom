@@ -2,16 +2,20 @@ name: Android CI Build
 # Re-run CI on the feature branch after repository Actions were enabled.
 
 on:
-  # The open pull request is the single automatic CI trigger for this feature branch.
-  # workflow_dispatch remains available for manual builds outside a pull request.
+  push:
+    branches:
+      - master
+      - feature/amneziawg
+    paths-ignore:
+      - '**.md'
   pull_request:
     branches:
       - master
   workflow_dispatch:
 
-# Keep only the newest CI run for this PR; older queued runs are obsolete.
+# Push and pull-request events for the same feature branch share one CI slot.
 concurrency:
-  group: android-ci-${{ github.event.pull_request.number || github.ref }}
+  group: android-ci-${{ github.event.pull_request.head.ref || github.ref }}
   cancel-in-progress: true
 
 permissions:
