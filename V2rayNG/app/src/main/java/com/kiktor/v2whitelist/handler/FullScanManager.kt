@@ -649,11 +649,23 @@ object FullScanManager {
             pendingMmkvWrites.clear()
             pendingFragUpdates.clear()
 
+            // AWG results are produced by the native tunnel, not by the Xray scanner.
+            // Preserve their last native inspection while resetting only Xray-compatible profiles.
+            val proxyGuidsForReset = rawGuids.filter { guid ->
+                val profile = ServerListStore.getCachedProfile(guid) ?: MmkvManager.decodeServerConfig(guid)
+                profile?.isAmneziaWg != true
+            }
+            val inspectionKeysToReset = LinkedHashSet<String>(proxyGuidsForReset.size * 2)
+            for (guid in proxyGuidsForReset) {
+                ServerListStore.getCachedFingerprint(guid)?.let { inspectionKeysToReset.add(it) }
+                inspectionKeysToReset.add(guid)
+            }
+
             val requestedGuids: List<String> = when (mode) {
                 FullScanMode.FULL -> {
-                    ServerListStore.clearInspectionsAndPingsInMemory()
-                    MmkvManager.clearAllServerInspections()
-                    MmkvManager.clearAllTestDelayResults(rawGuids)
+                    ServerListStore.clearInspectionsAndPingsForGuids(proxyGuidsForReset.toSet())
+                    MmkvManager.removeServerInspectionByKeys(inspectionKeysToReset)
+                    MmkvManager.clearAllTestDelayResults(proxyGuidsForReset)
                     val vipSet = MmkvManager.getVipCache().toSet()
                     val vipGuids = rawGuids.filter { it in vipSet }
                     val regularPairs = rawGuids.filterNot { it in vipSet }
@@ -671,14 +683,9 @@ object FullScanManager {
                 }
                 FullScanMode.VIP_PING,
                 FullScanMode.ALIVE_PING -> {
-                    ServerListStore.clearInspectionsAndPingsForGuids(rawGuids.toSet())
-                    val keysToRemove = LinkedHashSet<String>(rawGuids.size * 2)
-                    for (g in rawGuids) {
-                        ServerListStore.getCachedFingerprint(g)?.let { keysToRemove.add(it) }
-                        keysToRemove.add(g)
-                    }
-                    MmkvManager.removeServerInspectionByKeys(keysToRemove)
-                    MmkvManager.clearAllTestDelayResults(rawGuids)
+                    ServerListStore.clearInspectionsAndPingsForGuids(proxyGuidsForReset.toSet())
+                    MmkvManager.removeServerInspectionByKeys(inspectionKeysToReset)
+                    MmkvManager.clearAllTestDelayResults(proxyGuidsForReset)
                     rawGuids
                 }
                 FullScanMode.VIP_FIND -> rawGuids
