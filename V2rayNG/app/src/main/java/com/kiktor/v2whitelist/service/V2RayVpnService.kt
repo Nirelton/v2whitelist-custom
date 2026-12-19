@@ -323,6 +323,14 @@ class V2RayVpnService : VpnService(), ServiceControl {
         }
         if (awgConfig != null) {
             configureAmneziaNetworkSettings(builder, awgConfig, selectedProfile?.remarks.orEmpty())
+            // Match the official AmneziaWG GoBackend: explicitly declare that this
+            // VPN rides on Android's current physical network(s), not on itself.
+            // This prevents endpoint DNS/UDP traffic from being routed back into
+            // the newly-created full-tunnel interface on some Android builds.
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                setUnderlyingNetworks(null)
+                Log.i(AppConfig.TAG, "configureVpnService: AWG underlying networks reset to system defaults")
+            }
         } else {
             configureNetworkSettings(builder)
         }

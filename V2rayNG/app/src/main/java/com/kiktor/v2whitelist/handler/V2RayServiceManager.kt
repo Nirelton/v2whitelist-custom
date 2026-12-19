@@ -116,13 +116,31 @@ object V2RayServiceManager {
                 )
                 MmkvManager.encodeSettings(AppConfig.PREF_AWG_PROBE_RESULT, "success:$guid")
             } else {
+                val handshakeSeconds = AmneziaWgRuntime.lastHandshakeSeconds()
+                val nowSeconds = System.currentTimeMillis() / 1000L
+                val handshakeAgeSeconds = if (handshakeSeconds > 0L) {
+                    (nowSeconds - handshakeSeconds).coerceAtLeast(0L)
+                } else {
+                    Long.MAX_VALUE
+                }
+                val handshakeRecent = handshakeAgeSeconds <= 180L
+
                 Log.w(
                     AppConfig.TAG,
-                    "AWG service probe failed after 3 attempts for $guid: " +
-                        "YouTube=$youtubeOk, Telegram=$telegramOk"
+                    "AWG target-service probe failed after 3 attempts for $guid: " +
+                        "YouTube=$youtubeOk, Telegram=$telegramOk, " +
+                        "lastHandshake=${if (handshakeRecent) handshakeAgeSeconds else "unknown"}s"
                 )
+                // A failed YouTube/Telegram HTTP check is not proof that the VPN
+                // tunnel itself is dead. Keep a manually-started tunnel alive when
+                // WireGuard has a recent handshake; Smart Connect still receives
+                // failed:$guid and can reject this candidate/fallback to a proxy.
+                // This avoids flashing the Android VPN icon and tearing down a
+                // working WARP tunnel solely because one target service is filtered.
                 MmkvManager.encodeSettings(AppConfig.PREF_AWG_PROBE_RESULT, "failed:$guid")
-                stopVService(context.applicationContext)
+                if (!handshakeRecent) {
+                    Log.w(AppConfig.TAG, "AWG has no recent handshake; leaving tunnel state for caller-controlled fallback")
+                }
             }
         }
     }
