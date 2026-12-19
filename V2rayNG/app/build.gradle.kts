@@ -11,7 +11,12 @@ fun getVersionName(project: Project): String {
     return try {
         val process = ProcessBuilder("git", "describe", "--tags", "--abbrev=0", "--match", "v*").start()
         val version = process.inputStream.bufferedReader().readText().trim().removePrefix("v")
-        if (version.isEmpty() || version.startsWith("1.0.")) "1.3.4" else version
+        val parts = version.split(".").map { it.toIntOrNull() ?: 0 }
+        val olderThanForkBaseline = parts.size < 3 ||
+            parts[0] < 1 ||
+            (parts[0] == 1 && parts.getOrElse(1) { 0 } < 3) ||
+            (parts[0] == 1 && parts.getOrElse(1) { 0 } == 3 && parts.getOrElse(2) { 0 } < 4)
+        if (version.isEmpty() || olderThanForkBaseline) "1.3.4" else version
     } catch (e: Exception) {
         "1.3.4"
     }

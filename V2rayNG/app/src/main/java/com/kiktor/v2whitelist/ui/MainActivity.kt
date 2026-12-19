@@ -93,6 +93,8 @@ class MainActivity : HelperBaseActivity() {
 
         var previousRx = TrafficStats.getUidRxBytes(Process.myUid())
         var previousTx = TrafficStats.getUidTxBytes(Process.myUid())
+        val sessionStartRx = previousRx
+        val sessionStartTx = previousTx
         var previousSampleAt = SystemClock.elapsedRealtime()
         var lastPingAt = 0L
         var livePing = -1L
@@ -137,8 +139,10 @@ class MainActivity : HelperBaseActivity() {
 
                 binding.tvDownloadSpeed.text = formatTrafficRate(rxRate)
                 binding.tvUploadSpeed.text = formatTrafficRate(txRate)
-                binding.tvTrafficRx.text = if (rx >= 0L) formatTrafficBytes(rx) else "—"
-                binding.tvTrafficTx.text = if (tx >= 0L) formatTrafficBytes(tx) else "—"
+                val sessionRx = if (rx >= 0L && sessionStartRx >= 0L && rx >= sessionStartRx) rx - sessionStartRx else -1L
+                val sessionTx = if (tx >= 0L && sessionStartTx >= 0L && tx >= sessionStartTx) tx - sessionStartTx else -1L
+                binding.tvTrafficRx.text = if (sessionRx >= 0L) formatTrafficBytes(sessionRx) else "—"
+                binding.tvTrafficTx.text = if (sessionTx >= 0L) formatTrafficBytes(sessionTx) else "—"
                 binding.liveSpeedGraph.addSpeeds(rxRate.coerceAtLeast(0.0), txRate.coerceAtLeast(0.0))
 
                 previousRx = rx
