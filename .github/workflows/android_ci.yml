@@ -9,6 +9,11 @@ on:
       - master
   workflow_dispatch:
 
+# Keep only the newest CI run for this PR; older queued runs are obsolete.
+concurrency:
+  group: android-ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
