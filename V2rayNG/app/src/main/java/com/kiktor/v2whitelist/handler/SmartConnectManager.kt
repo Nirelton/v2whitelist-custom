@@ -678,6 +678,7 @@ object SmartConnectManager {
             val probeStartedAt = System.currentTimeMillis()
             val previousSelectedGuid = MmkvManager.getSelectServer()
             try {
+                sendStatus(context, context.getString(R.string.status_full_scan_awg, profile.remarks))
                 MmkvManager.encodeSettings(AppConfig.PREF_AWG_PROBE_RESULT, "pending:$guid")
                 V2RayServiceManager.startVService(context.applicationContext, guid)
 
