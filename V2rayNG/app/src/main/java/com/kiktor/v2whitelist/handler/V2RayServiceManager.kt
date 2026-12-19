@@ -457,7 +457,6 @@ object V2RayServiceManager {
                 check(probe.internetReachable) {
                     "AmneziaWG tunnel started but no internet response was received"
                 }
-                MmkvManager.encodeSettings(AppConfig.PREF_AWG_PROBE_RESULT, "success:$guid")
                 Log.i(AppConfig.TAG, "startCoreLoop: AmneziaWG userspace engine and connectivity probe succeeded")
             } else {
                 Log.i(AppConfig.TAG, "startCoreLoop: calling coreController.startLoop()")
@@ -494,6 +493,9 @@ object V2RayServiceManager {
         } catch (e: Exception) {
             Log.e(AppConfig.TAG, "startCoreLoop: Failed to send startup notifications", e)
             return false
+        }
+        if (isAmneziaWg) {
+            MmkvManager.encodeSettings(AppConfig.PREF_AWG_PROBE_RESULT, "success:$guid")
         }
         return true
     }
