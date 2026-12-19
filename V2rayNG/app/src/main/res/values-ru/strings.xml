@@ -1155,8 +1155,8 @@
     <string name="import_config_source_title">Импорт конфигурации</string>
     <string name="import_awg_config_file">Импортировать один или несколько файлов конфигурации (.conf)</string>
     <string name="import_from_clipboard">Вставить конфигурацию из буфера обмена</string>
-    <string name="mode_awg_fallback_title">Использовать AmneziaWG как резерв</string>
-    <string name="mode_awg_fallback_desc">После неудачи прокси попробовать импортированные профили AmneziaWG через нативный туннель.</string>
+    <string name="mode_awg_fallback_title">Учитывать профили AmneziaWG</string>
+    <string name="mode_awg_fallback_desc">Включать импортированные профили AWG/WARP в автоматический выбор маршрута и проверять их нативным туннелем.</string>
     <string name="mode_direct_disconnect_title">Отключать VPN при прямом доступе</string>
     <string name="mode_direct_disconnect_desc">В режиме «Авто» отключать VPN, только если YouTube и Telegram доступны напрямую.</string>
     <string name="status_direct_access_available">YouTube и Telegram доступны напрямую. VPN отключён.</string>
