@@ -1170,4 +1170,10 @@
     <string name="status_direct_access_available">YouTube and Telegram are available directly. VPN disconnected.</string>
     <string name="btn_import_awg">AWG / WARP</string>
     <string name="btn_ping_quick">Ping / servers</string>
+    <string name="live_stats_session">Session</string>
+    <string name="live_stats_ping">Ping</string>
+    <string name="live_stats_download">↓ Down</string>
+    <string name="live_stats_upload">↑ Up</string>
+    <string name="live_stats_received">Received</string>
+    <string name="live_stats_sent">Sent</string>
 </resources>

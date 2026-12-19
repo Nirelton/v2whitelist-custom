@@ -1163,4 +1163,10 @@
     <string name="status_direct_access_available">YouTube и Telegram доступны напрямую. VPN отключён.</string>
     <string name="btn_import_awg">Импорт AWG / WARP</string>
     <string name="btn_ping_quick">Пинг / серверы</string>
+    <string name="live_stats_session">Время</string>
+    <string name="live_stats_ping">Пинг</string>
+    <string name="live_stats_download">↓ Приём</string>
+    <string name="live_stats_upload">↑ Отдача</string>
+    <string name="live_stats_received">Получено</string>
+    <string name="live_stats_sent">Отправлено</string>
 </resources>

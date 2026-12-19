@@ -7,9 +7,12 @@ import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.net.Uri
+import android.net.TrafficStats
 import android.net.VpnService
 import android.os.Bundle
 import android.os.PowerManager
+import android.os.Process
+import android.os.SystemClock
 import android.provider.Settings
 import android.util.Log
 import android.view.KeyEvent
@@ -56,7 +59,9 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
+import java.util.Locale
 import com.kiktor.v2whitelist.handler.SubscriptionHelper
 
 class MainActivity : HelperBaseActivity() {
@@ -77,8 +82,90 @@ class MainActivity : HelperBaseActivity() {
     // true пока мы показываем сообщение об ошибке после провала SmartConnect (2.5с задержка)
     private var isShowingError = false
     private var watchdogJob: Job? = null
+    private var liveStatsJob: Job? = null
+    private var liveStatsStartedAt: Long = 0L
     private var resumeSyncJob: Job? = null
     private var pendingInstallApkFile: java.io.File? = null
+
+    private fun startLiveStats() {
+        if (liveStatsJob?.isActive == true) return
+        if (liveStatsStartedAt == 0L) liveStatsStartedAt = System.currentTimeMillis()
+
+        var previousRx = TrafficStats.getUidRxBytes(Process.myUid())
+        var previousTx = TrafficStats.getUidTxBytes(Process.myUid())
+        var previousSampleAt = SystemClock.elapsedRealtime()
+
+        liveStatsJob = lifecycleScope.launch {
+            while (isActive && V2RayServiceManager.isRunning()) {
+                val nowElapsed = SystemClock.elapsedRealtime()
+                val nowWall = System.currentTimeMillis()
+                val rx = TrafficStats.getUidRxBytes(Process.myUid())
+                val tx = TrafficStats.getUidTxBytes(Process.myUid())
+                val sampleMs = (nowElapsed - previousSampleAt).coerceAtLeast(1L)
+
+                val rxRate = if (rx >= 0L && previousRx >= 0L && rx >= previousRx) {
+                    (rx - previousRx).toDouble() * 1000.0 / sampleMs
+                } else -1.0
+                val txRate = if (tx >= 0L && previousTx >= 0L && tx >= previousTx) {
+                    (tx - previousTx).toDouble() * 1000.0 / sampleMs
+                } else -1.0
+
+                val sessionSeconds = ((nowWall - liveStatsStartedAt) / 1000L).coerceAtLeast(0L)
+                binding.tvSessionTime.text = formatSessionTime(sessionSeconds)
+
+                val selectedGuid = MmkvManager.getSelectServer()
+                val ping = selectedGuid?.let { MmkvManager.decodeServerAffiliationInfo(it)?.testDelayMillis } ?: 0L
+                binding.tvPingLive.text = if (ping > 0L) "$ping ms" else "—"
+
+                binding.tvDownloadSpeed.text = formatTrafficRate(rxRate)
+                binding.tvUploadSpeed.text = formatTrafficRate(txRate)
+                binding.tvTrafficRx.text = if (rx >= 0L) formatTrafficBytes(rx) else "—"
+                binding.tvTrafficTx.text = if (tx >= 0L) formatTrafficBytes(tx) else "—"
+                binding.liveSpeedGraph.addSpeeds(rxRate.coerceAtLeast(0.0), txRate.coerceAtLeast(0.0))
+
+                previousRx = rx
+                previousTx = tx
+                previousSampleAt = nowElapsed
+                delay(1000L)
+            }
+        }
+    }
+
+    private fun stopLiveStats() {
+        liveStatsJob?.cancel()
+        liveStatsJob = null
+        liveStatsStartedAt = 0L
+        binding.tvSessionTime.text = "00:00:00"
+        binding.tvPingLive.text = "—"
+        binding.tvDownloadSpeed.text = "—"
+        binding.tvUploadSpeed.text = "—"
+        binding.tvTrafficRx.text = "—"
+        binding.tvTrafficTx.text = "—"
+    }
+
+    private fun formatSessionTime(totalSeconds: Long): String {
+        val hours = totalSeconds / 3600L
+        val minutes = (totalSeconds % 3600L) / 60L
+        val seconds = totalSeconds % 60L
+        return String.format(Locale.ROOT, "%02d:%02d:%02d", hours, minutes, seconds)
+    }
+
+    private fun formatTrafficBytes(bytes: Long): String {
+        if (bytes < 1024L) return "$bytes B"
+        val units = arrayOf("KB", "MB", "GB", "TB")
+        var value = bytes.toDouble()
+        var unit = -1
+        do {
+            value /= 1024.0
+            unit++
+        } while (value >= 1024.0 && unit < units.lastIndex)
+        return String.format(Locale.getDefault(), "%.1f %s", value, units[unit])
+    }
+
+    private fun formatTrafficRate(bytesPerSecond: Double): String {
+        if (bytesPerSecond < 0.0) return "—"
+        return "${formatTrafficBytes(bytesPerSecond.toLong())}/s"
+    }
 
     private fun cancelWatchdog() {
         watchdogJob?.cancel()
@@ -914,6 +1001,7 @@ class MainActivity : HelperBaseActivity() {
     }
 
     private fun updateUIState(isRunning: Boolean) {
+        if (isRunning) startLiveStats() else stopLiveStats()
         if (SmartConnectManager.isScanning.get() || isSubscriptionUpdating) {
             setConnectingState(mainViewModel.uiStatus.value)
             return
@@ -1550,6 +1638,7 @@ class MainActivity : HelperBaseActivity() {
     }
 
     override fun onDestroy() {
+        liveStatsJob?.cancel()
         customEndpointCheckJob?.cancel()
         super.onDestroy()
     }
