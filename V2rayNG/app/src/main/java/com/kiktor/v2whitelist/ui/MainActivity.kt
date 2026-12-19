@@ -228,6 +228,10 @@ class MainActivity : HelperBaseActivity() {
         binding.btnShowQr.setOnClickListener { showCurrentServerQr() }
 
         // Сканирование QR для добавления сервера (когда отключён)
+        binding.btnImportAwgQuick.setOnClickListener {
+            configFileLauncher.launch(arrayOf("*/*"))
+        }
+
         binding.btnScanAdd.setOnClickListener {
             scannerLauncher.launch(Intent(this, ScannerActivity::class.java))
         }
@@ -1351,7 +1355,7 @@ class MainActivity : HelperBaseActivity() {
         } else {
             "v2whitelist_${version}_universal.apk"
         }
-        val directUrl = "https://github.com/NullCoreDeveloper/v2whitelist/releases/download/v$version/$apkName"
+        val directUrl = "https://github.com/Nirelton/v2whitelist-custom/releases/download/v$version/$apkName"
         
         val shareIntent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
             type = "text/plain"

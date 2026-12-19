@@ -11,9 +11,9 @@ fun getVersionName(project: Project): String {
     return try {
         val process = ProcessBuilder("git", "describe", "--tags", "--abbrev=0", "--match", "v*").start()
         val version = process.inputStream.bufferedReader().readText().trim().removePrefix("v")
-        if (version.isEmpty()) "1.0.4" else version
+        if (version.isEmpty()) "1.3.4" else version
     } catch (e: Exception) {
-        "1.0.4"
+        "1.3.4"
     }
 }
 
@@ -21,9 +21,9 @@ fun getVersionCodeFromGit(): Int {
     return try {
         val process = ProcessBuilder("git", "rev-list", "--count", "HEAD").start()
         val count = process.inputStream.bufferedReader().readText().trim().toIntOrNull()
-        count ?: 712
+        count ?: 713
     } catch (e: Exception) {
-        712
+        713
     }
 }
 
