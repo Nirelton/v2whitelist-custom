@@ -27,7 +27,7 @@ object AmneziaWgRuntime {
         val input = ByteArrayInputStream(rawConfig.toByteArray(Charsets.UTF_8))
         val config = Config.parse(input)
         require(config.peers.isNotEmpty()) { "AmneziaWG configuration has no [Peer] section" }
-        require(config.interface.addresses.isNotEmpty()) { "AmneziaWG configuration has no Interface Address" }
+        require(config.getInterface().getAddresses().isNotEmpty()) { "AmneziaWG configuration has no Interface Address" }
         return config
     }
 
