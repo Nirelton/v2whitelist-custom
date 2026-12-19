@@ -34,6 +34,7 @@ class ModeSettingsBottomSheet(
 ) {
     private var rootView: View? = null
     private var switchCheckServices: MaterialSwitch? = null
+    private var switchAwgFallback: MaterialSwitch? = null
     private var btnOpenServicesConfig: MaterialButton? = null
     private var tvEndpointNotice: TextView? = null
 
@@ -54,7 +55,16 @@ class ModeSettingsBottomSheet(
         val tvSpeedDesc = view.findViewById<TextView>(R.id.tv_speed_desc)
 
         switchCheckServices = view.findViewById(R.id.switch_check_services)
+        switchAwgFallback = view.findViewById(R.id.switch_awg_fallback)
         btnOpenServicesConfig = view.findViewById(R.id.btn_open_services_config)
+
+        switchAwgFallback?.apply {
+            isChecked = MmkvManager.decodeSettingsBool(AppConfig.PREF_AWG_FALLBACK_ENABLED, true)
+            setOnCheckedChangeListener { _, enabled ->
+                MmkvManager.encodeSettings(AppConfig.PREF_AWG_FALLBACK_ENABLED, enabled)
+                onStateChanged()
+            }
+        }
         tvEndpointNotice = view.findViewById(R.id.tv_services_endpoint_notice)
 
         // --- 1. Режим сети ---
@@ -305,6 +315,7 @@ class ModeSettingsBottomSheet(
     private fun clearRefs() {
         rootView = null
         switchCheckServices = null
+        switchAwgFallback = null
         btnOpenServicesConfig = null
         tvEndpointNotice = null
     }
