@@ -36,6 +36,19 @@ object WireguardFmt : FmtBase() {
         config.preSharedKey = queryParam["presharedkey"]?.nullIfBlank()
         config.mtu = Utils.parseInt(queryParam["mtu"] ?: AppConfig.WIREGUARD_LOCAL_MTU)
         config.reserved = queryParam["reserved"] ?: "0,0,0"
+        config.awgJc = queryParam["jc"]?.toIntOrNull()
+        config.awgJmin = queryParam["jmin"]?.toIntOrNull()
+        config.awgJmax = queryParam["jmax"]?.toIntOrNull()
+        config.awgS1 = queryParam["s1"]?.toIntOrNull()
+        config.awgS2 = queryParam["s2"]?.toIntOrNull()
+        config.awgS3 = queryParam["s3"]?.toIntOrNull()
+        config.awgS4 = queryParam["s4"]?.toIntOrNull()
+        config.awgH1 = queryParam["h1"]?.toLongOrNull()
+        config.awgH2 = queryParam["h2"]?.toLongOrNull()
+        config.awgH3 = queryParam["h3"]?.toLongOrNull()
+        config.awgH4 = queryParam["h4"]?.toLongOrNull()
+        config.awgI1 = queryParam["i1"]?.nullIfBlank()
+        config.awgI2 = queryParam["i2"]?.nullIfBlank()
 
         return config
     }
@@ -49,12 +62,13 @@ object WireguardFmt : FmtBase() {
     fun parseWireguardConfFile(str: String): ProfileItem? {
         val config = ProfileItem.create(EConfigType.WIREGUARD)
 
+        val normalizedConfig = str.removePrefix("\uFEFF")
         val interfaceParams: MutableMap<String, String> = mutableMapOf()
         val peerParams: MutableMap<String, String> = mutableMapOf()
 
         var currentSection: String? = null
 
-        str.lines().forEach { line ->
+        normalizedConfig.lines().forEach { line ->
             val trimmedLine = line.trim()
 
             if (trimmedLine.isEmpty() || trimmedLine.startsWith("#")) {
@@ -178,6 +192,19 @@ object WireguardFmt : FmtBase() {
         if (config.preSharedKey != null) {
             dicQuery["presharedkey"] = config.preSharedKey.removeWhiteSpace().orEmpty()
         }
+        config.awgJc?.let { dicQuery["jc"] = it.toString() }
+        config.awgJmin?.let { dicQuery["jmin"] = it.toString() }
+        config.awgJmax?.let { dicQuery["jmax"] = it.toString() }
+        config.awgS1?.let { dicQuery["s1"] = it.toString() }
+        config.awgS2?.let { dicQuery["s2"] = it.toString() }
+        config.awgS3?.let { dicQuery["s3"] = it.toString() }
+        config.awgS4?.let { dicQuery["s4"] = it.toString() }
+        config.awgH1?.let { dicQuery["h1"] = it.toString() }
+        config.awgH2?.let { dicQuery["h2"] = it.toString() }
+        config.awgH3?.let { dicQuery["h3"] = it.toString() }
+        config.awgH4?.let { dicQuery["h4"] = it.toString() }
+        config.awgI1?.let { dicQuery["i1"] = it }
+        config.awgI2?.let { dicQuery["i2"] = it }
 
         return toUri(config, config.secretKey, dicQuery)
     }
