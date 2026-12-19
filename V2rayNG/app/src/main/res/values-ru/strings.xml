@@ -1152,4 +1152,7 @@
     <string name="esap_empty_state">Данных для этого среза пока нет. Выполните полное сканирование или обычное подключение — ЭСАП соберёт статистику автоматически.</string>
     <string name="esap_empty_section">Пока недостаточно данных</string>
     <string name="esap_samples_label">Замеров</string>
+    <string name="import_config_source_title">Импорт конфигурации</string>
+    <string name="import_awg_config_file">Импортировать файл конфигурации (.conf)</string>
+    <string name="import_from_clipboard">Вставить конфигурацию из буфера обмена</string>
 </resources>
