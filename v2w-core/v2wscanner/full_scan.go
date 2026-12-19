@@ -384,7 +384,7 @@ func RunFullScanPipeline(
 				applyBindInterface(stream, opts.BindInterface)
 
 				if dest.Network == net.Network_TCP {
-					if tcpErr := precheckTCP(ctx, dest, opts.BindInterface); tcpErr != nil {
+					if tcpErr := precheckTCPWithRescue(ctx, dest, opts.BindInterface); tcpErr != nil {
 						atomic.AddInt64(&failCount, 1)
 						if onResult != nil && ctx.Err() == nil {
 							onResult(FullScanNodeResult{

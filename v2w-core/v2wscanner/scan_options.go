@@ -56,8 +56,12 @@ func applyBindInterface(stream *internet.MemoryStreamConfig, bindIface string) {
 	stream.SocketSettings.Interface = iface
 }
 
-func precheckTCP(ctx context.Context, dest net.Destination, bindIface string) error {
-	dialCtx, cancel := context.WithTimeout(ctx, 2500*time.Millisecond)
+// Only a small number of slow-network rescue attempts may run at once.
+// This prevents a weak mobile connection from being flooded by retries.
+var precheckRetrySlots = make(chan struct{}, 8)
+
+func precheckTCPWithTimeout(ctx context.Context, dest net.Destination, bindIface string, timeout time.Duration) error {
+	dialCtx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 
 	if iface := strings.TrimSpace(bindIface); iface != "" {
@@ -73,7 +77,7 @@ func precheckTCP(ctx context.Context, dest net.Destination, bindIface string) er
 	}
 
 	targetAddr := stdnet.JoinHostPort(dest.Address.String(), dest.Port.String())
-	tcpDialer := stdnet.Dialer{Timeout: 2500 * time.Millisecond}
+	tcpDialer := stdnet.Dialer{Timeout: timeout}
 	network := "tcp"
 	if dest.Address.Family().IsDomain() {
 		network = "tcp4"
@@ -84,6 +88,39 @@ func precheckTCP(ctx context.Context, dest net.Destination, bindIface string) er
 	}
 	_ = conn.Close()
 	return nil
+}
+
+func precheckTCP(ctx context.Context, dest net.Destination, bindIface string) error {
+	return precheckTCPWithTimeout(ctx, dest, bindIface, 2500*time.Millisecond)
+}
+
+// precheckTCPWithRescue gives a timed-out candidate one slower second chance.
+// Immediate hard failures (for example connection refused) are not retried.
+func precheckTCPWithRescue(ctx context.Context, dest net.Destination, bindIface string) error {
+	err := precheckTCP(ctx, dest, bindIface)
+	if err == nil {
+		return nil
+	}
+
+	var netErr stdnet.Error
+	if !errors.Is(err, context.DeadlineExceeded) && !(errors.As(err, &netErr) && netErr.Timeout()) {
+		return err
+	}
+
+	select {
+	case precheckRetrySlots <- struct{}{}:
+		defer func() { <-precheckRetrySlots }()
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+
+	select {
+	case <-time.After(250 * time.Millisecond):
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+
+	return precheckTCPWithTimeout(ctx, dest, bindIface, 5*time.Second)
 }
 
 // DefaultScanOptions возвращает стандартные настройки: 100 потоков TCP pre-check, 35 потоков проверки.
@@ -379,7 +416,7 @@ func RunScanPipeline(ctx context.Context, links []string, opts ScanOptions, cb S
 				applyBindInterface(stream, opts.BindInterface)
 
 				if dest.Network == net.Network_TCP {
-					if tcpErr := precheckTCP(ctx, dest, opts.BindInterface); tcpErr != nil {
+					if tcpErr := precheckTCPWithRescue(ctx, dest, opts.BindInterface); tcpErr != nil {
 						atomic.AddInt64(&failCount, 1)
 						if cb.OnFailed != nil {
 							cb.OnFailed(linkStr, tcpErr.Error())
