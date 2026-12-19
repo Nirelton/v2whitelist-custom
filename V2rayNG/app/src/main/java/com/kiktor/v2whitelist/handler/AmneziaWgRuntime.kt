@@ -6,6 +6,8 @@ import org.amnezia.awg.GoBackend
 import org.amnezia.awg.config.Config
 import org.amnezia.awg.util.SharedLibraryLoader
 import java.io.ByteArrayInputStream
+import java.net.HttpURLConnection
+import java.net.URL
 
 /**
  * Thin runtime adapter for the official AmneziaWG userspace engine.
@@ -61,6 +63,45 @@ object AmneziaWgRuntime {
         } catch (t: Throwable) {
             GoBackend.awgTurnOff(handle)
             throw t
+        }
+    }
+
+    data class ConnectivityProbeResult(
+        val youtubeReachable: Boolean,
+        val telegramReachable: Boolean,
+        val internetReachable: Boolean
+    )
+
+    fun probeConnectivity(): ConnectivityProbeResult {
+        val youtube = probeUrl("https://www.youtube.com/generate_204")
+        val telegram = probeUrl("https://telegram.org/")
+        val genericInternet = if (!youtube && !telegram) {
+            probeUrl("https://www.google.com/generate_204")
+        } else {
+            false
+        }
+        return ConnectivityProbeResult(
+            youtubeReachable = youtube,
+            telegramReachable = telegram,
+            internetReachable = youtube || telegram || genericInternet
+        )
+    }
+
+    private fun probeUrl(address: String): Boolean {
+        val connection = runCatching { URL(address).openConnection() as HttpURLConnection }.getOrNull()
+            ?: return false
+        return try {
+            connection.requestMethod = "GET"
+            connection.connectTimeout = 4_500
+            connection.readTimeout = 4_500
+            connection.instanceFollowRedirects = true
+            connection.useCaches = false
+            connection.setRequestProperty("User-Agent", "V2Whitelist/AmneziaWG-HealthCheck")
+            connection.responseCode in 200..399
+        } catch (_: Exception) {
+            false
+        } finally {
+            connection.disconnect()
         }
     }
 
