@@ -44,12 +44,12 @@
 
     <PreferenceCategory android:title="@string/title_premium_visuals">
         <SwitchPreference
-            android:defaultValue="false"
+            android:defaultValue="true"
             android:key="pref_premium_gradients"
             android:summary="@string/summary_pref_premium_gradients"
             android:title="@string/title_pref_premium_gradients" />
         <ListPreference
-            android:defaultValue="none"
+            android:defaultValue="breathing"
             android:entries="@array/premium_gradient_anim_entries"
             android:entryValues="@array/premium_gradient_anim_values"
             android:key="pref_premium_gradient_anim"
