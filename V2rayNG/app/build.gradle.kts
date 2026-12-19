@@ -37,7 +37,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.kiktor.v2whitelist"
+        applicationId = "com.nirelton.v2whitelist"
         minSdk = 24
         targetSdk = 36
         versionCode = getVersionCodeFromGit()

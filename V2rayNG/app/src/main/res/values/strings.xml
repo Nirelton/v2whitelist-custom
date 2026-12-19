@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">ПроБел</string>
+    <string name="app_name" translatable="false">V2Whitelist</string>
     <string name="app_display_name" translatable="false">ПроБел</string>
     <string name="app_widget_name">ПроБел</string>
     <string name="app_tile_name">ПроБел</string>
