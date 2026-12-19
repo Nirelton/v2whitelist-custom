@@ -1159,4 +1159,7 @@
     <string name="esap_empty_state">No data for this slice yet. Run a full scan or Smart Connect — ASAP collects metrics automatically.</string>
     <string name="esap_empty_section">Not enough data yet</string>
     <string name="esap_samples_label">Samples</string>
+    <string name="import_config_source_title">Import configuration</string>
+    <string name="import_awg_config_file">Import configuration file (.conf)</string>
+    <string name="import_from_clipboard">Paste configuration from clipboard</string>
 </resources>
