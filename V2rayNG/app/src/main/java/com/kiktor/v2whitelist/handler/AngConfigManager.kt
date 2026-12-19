@@ -610,6 +610,8 @@ object AngConfigManager {
         try {
             val subs = MmkvManager.decodeSubscriptions().filter {
                 it.subscription.enabled &&
+                    it.subscription.url.isNotBlank() &&
+                    !it.guid.startsWith("local_awg_") &&
                     !com.kiktor.v2whitelist.core.model.PersonalServersConfig.isPersonalServer(it.guid)
             }
             val concurrency = MmkvManager.getSubConcurrency()
