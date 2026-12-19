@@ -2,12 +2,8 @@ name: Android CI Build
 # Re-run CI on the feature branch after repository Actions were enabled.
 
 on:
-  push:
-    branches:
-      - master
-      - feature/amneziawg
-    paths-ignore:
-      - '**.md'
+  # The open pull request is the single automatic CI trigger for this feature branch.
+  # workflow_dispatch remains available for manual builds outside a pull request.
   pull_request:
     branches:
       - master
