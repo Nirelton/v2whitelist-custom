@@ -99,7 +99,15 @@ data class ProfileItem(
     var fragmentPackets: String? = null,    // "1-3" (TCP Split) или "tlshello" (TLS Record)
     var fragmentLength: String? = null,     // "50-100"
     var fragmentInterval: String? = null,   // "10-20"
-) {
+ ) {
+    val isAmneziaWg: Boolean
+        get() = configType == EConfigType.WIREGUARD && (
+            awgJc != null || awgJmin != null || awgJmax != null ||
+                awgS1 != null || awgS2 != null || awgS3 != null || awgS4 != null ||
+                awgH1 != null || awgH2 != null || awgH3 != null || awgH4 != null ||
+                awgI1 != null || awgI2 != null
+            )
+
     companion object {
         private val extraJson = Json { ignoreUnknownKeys = true; isLenient = true }
 
