@@ -390,17 +390,71 @@ object FullScanManager {
 
                 val allServers = MmkvManager.decodeServerList()
                 val filteredPairs = SmartConnectManager.filterServers(allServers, null)
-                    .filterNot { it.second.isAmneziaWg }
                     .filter { it.first !in currentVipSet }
+                val awgPairs = filteredPairs.filter { it.second.isAmneziaWg }
+                val proxyPairs = filteredPairs.filterNot { it.second.isAmneziaWg }
 
                 if (filteredPairs.isEmpty()) {
+                    return@launch
+                }
+
+                val canRunNativeAwgScan = awgPairs.isNotEmpty() &&
+                    MmkvManager.decodeSettingsBool(AppConfig.PREF_AWG_FALLBACK_ENABLED, true) &&
+                    VpnService.prepare(appContext) == null &&
+                    !V2RayServiceManager.isRunning() &&
+                    !NetworkManager.isSystemVpnTransport(appContext)
+
+                if (canRunNativeAwgScan) {
+                    _state.update {
+                        it.copy(
+                            totalCount = needed,
+                            completedCount = vipAdded + vipFailed,
+                            aliveCount = vipAdded,
+                            failedCount = vipFailed,
+                            revision = it.revision + 1
+                        )
+                    }
+                    for ((guid, _) in awgPairs) {
+                        if (!isActive || sessionSeq.get() != sessionId || vipAdded >= needed) break
+                        val info = SmartConnectManager.scanAwgProfileForFullScan(appContext, guid) {
+                            !isActive || sessionSeq.get() != sessionId
+                        } ?: continue
+                        if (!isActive || sessionSeq.get() != sessionId) break
+
+                        applyInspectionResultSync(guid, info)
+                        if (info.alive) {
+                            MmkvManager.addVipServer(guid)
+                            if (info.delayMs > 0L) ServerListStore.updatePingInMemory(guid, info.delayMs)
+                            ServerListStore.refreshVipFromMmkv()
+                            vipAdded++
+                        } else {
+                            vipFailed++
+                        }
+                        _state.update {
+                            it.copy(
+                                totalCount = needed,
+                                completedCount = vipAdded + vipFailed,
+                                aliveCount = vipAdded,
+                                failedCount = vipFailed,
+                                revision = it.revision + 1
+                            )
+                        }
+                    }
+                } else if (awgPairs.isNotEmpty()) {
+                    GeekModeLogger.log(
+                        "FullScan",
+                        "TOP_FIND deferred ${awgPairs.size} AWG profiles because a VPN is active, permission is missing, or native AWG is disabled."
+                    )
+                }
+
+                if (vipAdded >= needed || proxyPairs.isEmpty()) {
                     return@launch
                 }
 
                 val knownAlive = ArrayList<Pair<String, ProfileItem>>()
                 val unknown = ArrayList<Pair<String, ProfileItem>>()
                 val knownDead = ArrayList<Pair<String, ProfileItem>>()
-                for (pair in filteredPairs) {
+                for (pair in proxyPairs) {
                     val guid = pair.first
                     val insp = ServerListStore.getCachedInspection(guid)
                     val ping = ServerListStore.getCachedPingMs(guid)
@@ -433,9 +487,9 @@ object FullScanManager {
                         isScanning = true,
                         mode = FullScanMode.VIP_FIND,
                         totalCount = needed,
-                        completedCount = 0,
-                        aliveCount = 0,
-                        failedCount = 0,
+                        completedCount = vipAdded + vipFailed,
+                        aliveCount = vipAdded,
+                        failedCount = vipFailed,
                         endpointEnabled = endpointEffective,
                         revision = it.revision + 1
                     )
