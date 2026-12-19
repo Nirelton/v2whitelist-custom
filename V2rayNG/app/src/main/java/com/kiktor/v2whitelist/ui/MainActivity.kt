@@ -1378,7 +1378,7 @@ class MainActivity : HelperBaseActivity() {
                 output.toByteArray()
             } ?: throw IllegalStateException("Unable to read selected configuration file")
 
-            val content = bytes.toString(Charsets.UTF_8)
+            val content = String(bytes, Charsets.UTF_8)
             if (content.isBlank()) {
                 toast(R.string.toast_incorrect_protocol)
                 return
