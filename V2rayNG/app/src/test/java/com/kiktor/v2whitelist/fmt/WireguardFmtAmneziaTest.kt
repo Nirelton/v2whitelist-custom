@@ -46,7 +46,8 @@ class WireguardFmtAmneziaTest {
 
     @Test
     fun officialRuntimeParserAcceptsAmneziaConfig() {
-        val privateKey = "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE="\n        val publicKey = "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI="
+        val privateKey = "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE="
+        val publicKey = "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI="
         val raw = """
             [Interface]
             PrivateKey = $privateKey
