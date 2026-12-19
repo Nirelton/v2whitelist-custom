@@ -1,0 +1,68 @@
+package com.kiktor.v2whitelist.handler
+
+import android.content.Context
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
+import android.util.Log
+import com.kiktor.v2whitelist.AppConfig
+import java.net.HttpURLConnection
+import java.net.URL
+
+/**
+ * Checks the two target services over the physical network, explicitly bypassing
+ * the app's VPN network. This is an availability test, not an attempt to infer
+ * whether an operator whitelist is enabled.
+ */
+object DirectServiceProbe {
+    private const val TAG = "DirectServiceProbe"
+    private const val TIMEOUT_MS = 3_500
+
+    fun areYoutubeAndTelegramReachable(context: Context): Boolean {
+        val network = findPhysicalInternetNetwork(context) ?: return false
+        val youtube = probe(network, "https://www.youtube.com/generate_204")
+        val telegram = probe(network, "https://telegram.org/")
+        Log.d(TAG, "Direct probe: YouTube=$youtube Telegram=$telegram")
+        return youtube && telegram
+    }
+
+    private fun findPhysicalInternetNetwork(context: Context): Network? {
+        val manager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+            ?: return null
+        return manager.allNetworks.mapNotNull { network ->
+            val capabilities = manager.getNetworkCapabilities(network) ?: return@mapNotNull null
+            if (!capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) ||
+                capabilities.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
+            ) {
+                return@mapNotNull null
+            }
+            network
+        }.sortedBy { network ->
+            val capabilities = manager.getNetworkCapabilities(network)
+            when {
+                capabilities?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true -> 0
+                capabilities?.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) == true -> 1
+                else -> 2
+            }
+        }.firstOrNull()
+    }
+
+    private fun probe(network: Network, address: String): Boolean {
+        val connection = runCatching {
+            network.openConnection(URL(address)) as HttpURLConnection
+        }.getOrNull() ?: return false
+        return try {
+            connection.requestMethod = "GET"
+            connection.connectTimeout = TIMEOUT_MS
+            connection.readTimeout = TIMEOUT_MS
+            connection.instanceFollowRedirects = true
+            connection.useCaches = false
+            connection.setRequestProperty("User-Agent", "V2Whitelist/DirectServiceProbe")
+            connection.responseCode in 200..399
+        } catch (_: Exception) {
+            false
+        } finally {
+            connection.disconnect()
+        }
+    }
+}
