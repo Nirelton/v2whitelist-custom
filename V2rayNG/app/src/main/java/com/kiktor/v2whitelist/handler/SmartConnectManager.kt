@@ -607,7 +607,7 @@ object SmartConnectManager {
             // Keep the global scan lock while the native AWG probe is still pending.
             isScanning.set(true)
 
-            val connected = withTimeoutOrNull(45_000L) {
+            val connected = withTimeoutOrNull(30_000L) {
                 while (true) {
                     val state = MmkvManager.decodeSettingsString(AppConfig.PREF_AWG_PROBE_RESULT).orEmpty()
                     if (state == "failed:$guid") return@withTimeoutOrNull false

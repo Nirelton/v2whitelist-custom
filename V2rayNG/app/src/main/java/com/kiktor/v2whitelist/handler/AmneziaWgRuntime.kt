@@ -12,6 +12,9 @@ import org.amnezia.awg.util.SharedLibraryLoader
 import java.io.ByteArrayInputStream
 import java.net.HttpURLConnection
 import java.net.URL
+import java.util.concurrent.Callable
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 /**
  * Thin runtime adapter for the official AmneziaWG userspace engine.
@@ -23,6 +26,9 @@ import java.net.URL
 object AmneziaWgRuntime {
     private const val TAG = "AmneziaWgRuntime"
     private const val INTERFACE_NAME = "awg0"
+    private val probeExecutor = Executors.newFixedThreadPool(4) { task ->
+        Thread(task, "awg-service-probe").apply { isDaemon = true }
+    }
 
     @Volatile
     private var activeHandle: Int = -1
@@ -104,24 +110,18 @@ object AmneziaWgRuntime {
             return ConnectivityProbeResult(false, false)
         }
 
-        val youtubeLatency = probeUrl(
-            selectedVpnNetwork,
-            "https://www.youtube.com/generate_204",
-            setOf("youtube.com")
+        val checks = listOf(
+            Callable { probeUrl(selectedVpnNetwork, "https://www.youtube.com/generate_204", setOf("youtube.com")) },
+            Callable { probeUrl(selectedVpnNetwork, "https://web.telegram.org/", setOf("web.telegram.org", "telegram.org", "t.me")) },
+            Callable { probeUrl(selectedVpnNetwork, "https://telegram.org/", setOf("telegram.org", "t.me")) },
+            Callable { probeUrl(selectedVpnNetwork, "https://t.me/", setOf("t.me", "telegram.org")) }
         )
-        val telegramLatency = probeUrl(
-            selectedVpnNetwork,
-            "https://web.telegram.org/",
-            setOf("web.telegram.org", "telegram.org", "t.me")
-        ).takeIf { it >= 0L } ?: probeUrl(
-            selectedVpnNetwork,
-            "https://telegram.org/",
-            setOf("telegram.org", "t.me")
-        ).takeIf { it >= 0L } ?: probeUrl(
-            selectedVpnNetwork,
-            "https://t.me/",
-            setOf("t.me", "telegram.org")
-        )
+        val latencies = runCatching {
+            probeExecutor.invokeAll(checks, 5_500L, TimeUnit.MILLISECONDS)
+                .map { future -> runCatching { future.get() }.getOrDefault(-1L) }
+        }.getOrDefault(emptyList())
+        val youtubeLatency = latencies.getOrNull(0) ?: -1L
+        val telegramLatency = latencies.drop(1).firstOrNull { it >= 0L } ?: -1L
         return ConnectivityProbeResult(
             youtubeReachable = youtubeLatency >= 0L,
             telegramReachable = telegramLatency >= 0L,

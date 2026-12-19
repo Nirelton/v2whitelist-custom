@@ -314,13 +314,17 @@ class MainActivity : HelperBaseActivity() {
             }
         }
 
-        com.kiktor.v2whitelist.util.PremiumUiHelper.applyPremiumEffects(
-            this,
-            binding.root,
-            binding.statusCard,
-            binding.btnBigConnect,
-            binding.pulseConnectingView
-        )
+        binding.root.post {
+            if (!isFinishing && !isDestroyed) {
+                com.kiktor.v2whitelist.util.PremiumUiHelper.applyPremiumEffects(
+                    this,
+                    binding.root,
+                    binding.statusCard,
+                    binding.btnBigConnect,
+                    binding.pulseConnectingView
+                )
+            }
+        }
 
         binding.btnBigConnect.setOnClickListener { handleConnectAction() }
         binding.btnSwitchServer.setOnClickListener { handleSwitchServer() }

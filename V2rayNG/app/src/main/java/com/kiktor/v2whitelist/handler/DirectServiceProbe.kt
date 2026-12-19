@@ -8,6 +8,9 @@ import android.util.Log
 import com.kiktor.v2whitelist.AppConfig
 import java.net.HttpURLConnection
 import java.net.URL
+import java.util.concurrent.Callable
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 /**
  * Checks the two target services over the physical network, explicitly bypassing
@@ -17,6 +20,9 @@ import java.net.URL
 object DirectServiceProbe {
     private const val TAG = "DirectServiceProbe"
     private const val TIMEOUT_MS = 3_500
+    private val probeExecutor = Executors.newFixedThreadPool(4) { task ->
+        Thread(task, "v2w-direct-probe").apply { isDaemon = true }
+    }
 
     fun areYoutubeAndTelegramReachable(context: Context): Boolean {
         val manager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
@@ -34,20 +40,20 @@ object DirectServiceProbe {
         }
 
         for (network in networks) {
-            val youtube = probe(
-                network,
-                "https://www.youtube.com/generate_204",
-                setOf("youtube.com")
+            // Probe YouTube and Telegram mirrors in parallel: a blocked Telegram
+            // hostname must not serialize three full connection timeouts.
+            val checks = listOf(
+                Callable { probe(network, "https://www.youtube.com/generate_204", setOf("youtube.com")) },
+                Callable { probe(network, "https://web.telegram.org/", setOf("web.telegram.org", "telegram.org", "t.me")) },
+                Callable { probe(network, "https://telegram.org/", setOf("telegram.org", "t.me")) },
+                Callable { probe(network, "https://t.me/", setOf("t.me", "telegram.org")) }
             )
-            val telegram = probe(
-                network,
-                "https://web.telegram.org/",
-                setOf("web.telegram.org", "telegram.org", "t.me")
-            ) || probe(
-                network,
-                "https://telegram.org/",
-                setOf("telegram.org", "t.me")
-            ) || probe(network, "https://t.me/", setOf("t.me", "telegram.org"))
+            val results = runCatching {
+                probeExecutor.invokeAll(checks, TIMEOUT_MS.toLong() + 1_000L, TimeUnit.MILLISECONDS)
+                    .map { future -> runCatching { future.get() }.getOrDefault(false) }
+            }.getOrDefault(emptyList())
+            val youtube = results.getOrNull(0) == true
+            val telegram = results.drop(1).any { it }
             Log.d(TAG, "Direct probe on $network: YouTube=$youtube Telegram=$telegram")
             if (youtube && telegram) return true
         }
