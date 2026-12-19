@@ -2,6 +2,7 @@ package com.kiktor.v2whitelist.handler
 
 import android.content.Context
 import android.net.Uri
+import android.net.VpnService
 import com.kiktor.v2whitelist.AppConfig
 import com.kiktor.v2whitelist.core.domain.esap.EsapMode
 import com.kiktor.v2whitelist.core.domain.esap.EsapNetworkContext
@@ -691,17 +692,70 @@ object FullScanManager {
                 FullScanMode.VIP_FIND -> rawGuids
             }
 
-            // Native AmneziaWG profiles cannot be tested by the Xray/v2w-core proxy scanner.
-            // Keep them in the server list as untested instead of recording a false failure.
-            val guids = requestedGuids.filterNot { guid ->
+            // AWG profiles use their native tunnel tester; they must never be sent to Xray.
+            val awgGuids = requestedGuids.filter { guid ->
                 val profile = ServerListStore.getCachedProfile(guid) ?: MmkvManager.decodeServerConfig(guid)
                 profile?.isAmneziaWg == true
             }
-            val skippedAwgCount = requestedGuids.size - guids.size
-            if (skippedAwgCount > 0) {
+            val guids = requestedGuids.filterNot { it in awgGuids }
+            val awgScanResults = mutableListOf<Pair<String, ServerInspectionInfo>>()
+            val canRunNativeAwgScan = awgGuids.isNotEmpty() &&
+                MmkvManager.decodeSettingsBool(AppConfig.PREF_AWG_FALLBACK_ENABLED, true) &&
+                VpnService.prepare(appContext) == null &&
+                !V2RayServiceManager.isRunning() &&
+                !NetworkManager.isSystemVpnTransport(appContext)
+
+            if (canRunNativeAwgScan) {
+                _state.update {
+                    it.copy(
+                        totalCount = exactMap.size + awgGuids.size,
+                        completedCount = 0,
+                        aliveCount = 0,
+                        failedCount = 0,
+                        revision = it.revision + 1
+                    )
+                }
                 GeekModeLogger.log(
                     "FullScan",
-                    "Skipped $skippedAwgCount native AmneziaWG profiles in the Xray scanner; Smart Connect probes them through the native tunnel."
+                    "Starting native AWG scan for ${awgGuids.size} profiles; Xray scanner will process ${guids.size} proxy profiles."
+                )
+                for (guid in awgGuids) {
+                    if (sessionSeq.get() != sessionId) break
+                    val info = SmartConnectManager.scanAwgProfileForFullScan(appContext, guid) ?: continue
+                    applyInspectionResultSync(guid, info)
+                    awgScanResults.add(guid to info)
+
+                    if (mode == FullScanMode.FULL) {
+                        val profile = ServerListStore.getCachedProfile(guid) ?: MmkvManager.decodeServerConfig(guid)
+                        if (profile != null && !PersonalServersConfig.isPersonalServer(profile.subscriptionId)) {
+                            activeEsapSamples[guid] = AndroidEsapManager.buildSampleFromInspection(profile, info, esapRegexMap)
+                        }
+                    }
+
+                    val done = awgScanResults.size
+                    val alive = awgScanResults.count { it.second.alive }
+                    _state.update {
+                        it.copy(
+                            totalCount = exactMap.size + awgGuids.size,
+                            completedCount = done,
+                            aliveCount = alive,
+                            failedCount = done - alive,
+                            revision = it.revision + 1
+                        )
+                    }
+                }
+            } else if (awgGuids.isNotEmpty()) {
+                val reason = when {
+                    V2RayServiceManager.isRunning() || NetworkManager.isSystemVpnTransport(appContext) ->
+                        "another VPN route is active"
+                    VpnService.prepare(appContext) != null -> "VPN permission is not granted"
+                    !MmkvManager.decodeSettingsBool(AppConfig.PREF_AWG_FALLBACK_ENABLED, true) ->
+                        "native AWG profiles are disabled"
+                    else -> "native AWG scan is unavailable"
+                }
+                GeekModeLogger.log(
+                    "FullScan",
+                    "AWG native scan deferred for ${awgGuids.size} profiles: $reason; cached results are preserved."
                 )
             }
 
@@ -714,7 +768,7 @@ object FullScanManager {
                 checkServices = checkServices
             )
 
-            val totalCount = exactMap.size
+            val totalCount = exactMap.size + awgScanResults.size
             if (totalCount == 0) {
                 if (mode == FullScanMode.FULL) {
                     MmkvManager.encodeFullScanMeta(
@@ -752,9 +806,9 @@ object FullScanManager {
                     isScanning = true,
                     mode = mode,
                     totalCount = totalCount,
-                    completedCount = 0,
-                    aliveCount = 0,
-                    failedCount = 0,
+                    completedCount = awgScanResults.size,
+                    aliveCount = awgScanResults.count { it.second.alive },
+                    failedCount = awgScanResults.count { !it.second.alive },
                     networkCondition = networkCondition,
                     networkCheckEnabled = networkCheckEnabled,
                     endpointEnabled = endpointEffective,
@@ -765,11 +819,13 @@ object FullScanManager {
             lastProgressEmitAtMs.set(nowInit)
             lastListBumpAtMs.set(nowInit)
 
-            val completedCounter = AtomicInteger(0)
-            val aliveCounter = AtomicInteger(0)
-            val failedCounter = AtomicInteger(0)
+            val completedCounter = AtomicInteger(awgScanResults.size)
+            val aliveCounter = AtomicInteger(awgScanResults.count { it.second.alive })
+            val failedCounter = AtomicInteger(awgScanResults.count { !it.second.alive })
             val vipAddedCounter = AtomicInteger(0)
-            val processedGuids = ConcurrentHashMap.newKeySet<String>()
+            val processedGuids = ConcurrentHashMap.newKeySet<String>().apply {
+                awgScanResults.forEach { add(it.first) }
+            }
 
             GeekModeLogger.log(
                 "FullScan",
