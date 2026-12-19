@@ -186,6 +186,12 @@
             android:exported="false" />
 
 
+        <!-- The AWG library is driven through the existing V2RayVpnService TUN.
+             Do not merge its standalone VpnService declaration. -->
+        <service
+            android:name="org.amnezia.awg.backend.GoBackend$VpnService"
+            tools:node="remove" />
+
         <service
             android:name=".service.V2RayVpnService"
             android:enabled="true"
