@@ -1162,4 +1162,6 @@
     <string name="import_config_source_title">Import configuration</string>
     <string name="import_awg_config_file">Import configuration file (.conf)</string>
     <string name="import_from_clipboard">Paste configuration from clipboard</string>
+    <string name="mode_awg_fallback_title">Use AmneziaWG as fallback</string>
+    <string name="mode_awg_fallback_desc">Try imported AmneziaWG profiles with the native tunnel after proxy profiles fail.</string>
 </resources>
