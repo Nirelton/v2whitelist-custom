@@ -607,7 +607,7 @@ object SmartConnectManager {
             // Keep the global scan lock while the native AWG probe is still pending.
             isScanning.set(true)
 
-            val connected = withTimeoutOrNull(25_000L) {
+            val connected = withTimeoutOrNull(45_000L) {
                 while (true) {
                     val state = MmkvManager.decodeSettingsString(AppConfig.PREF_AWG_PROBE_RESULT).orEmpty()
                     if (state == "failed:$guid") return@withTimeoutOrNull false
@@ -682,7 +682,7 @@ object SmartConnectManager {
                 MmkvManager.encodeSettings(AppConfig.PREF_AWG_PROBE_RESULT, "pending:$guid")
                 V2RayServiceManager.startVService(context.applicationContext, guid)
 
-                val passed = withTimeoutOrNull(25_000L) {
+                val passed = withTimeoutOrNull(45_000L) {
                     while (true) {
                         if (shouldCancel()) return@withTimeoutOrNull false
                         val state = MmkvManager.decodeSettingsString(AppConfig.PREF_AWG_PROBE_RESULT).orEmpty()
