@@ -17,6 +17,8 @@ import android.util.Log
 import androidx.annotation.RequiresApi
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.cancel
@@ -25,7 +27,10 @@ import com.kiktor.v2whitelist.AppConfig.LOOPBACK
 import com.kiktor.v2whitelist.BuildConfig
 import com.kiktor.v2whitelist.contracts.ServiceControl
 import com.kiktor.v2whitelist.contracts.Tun2SocksControl
+import com.kiktor.v2whitelist.handler.DirectServiceProbe
 import com.kiktor.v2whitelist.handler.MmkvManager
+import com.kiktor.v2whitelist.handler.SubscriptionHelper
+import com.kiktor.v2whitelist.core.model.AppScenario
 import com.kiktor.v2whitelist.handler.NotificationManager
 import com.kiktor.v2whitelist.handler.SettingsManager
 import com.kiktor.v2whitelist.handler.V2RayServiceManager
@@ -39,6 +44,7 @@ class V2RayVpnService : VpnService(), ServiceControl {
     private var isRunning = false
     private var tun2SocksService: Tun2SocksControl? = null
     private val serviceScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+    private var awgDirectMonitorJob: Job? = null
 
     /**destroy
      * Unfortunately registerDefaultNetworkCallback is going to return our VPN interface: https://android.googlesource.com/platform/frameworks/base/+/dda156ab0c5d66ad82bdcf76cda07cbc0a9c8a2e
@@ -220,7 +226,9 @@ class V2RayVpnService : VpnService(), ServiceControl {
             // tun2socks запускается DOPO старта V2Ray core, чтобы SOCKS5 порт уже слушал
             if (V2RayServiceManager.isAmneziaWgActive()) {
                 Log.i(AppConfig.TAG, "startService: AmneziaWG owns the TUN descriptor; tun2socks is not started")
+                startAwgDirectMonitor()
             } else {
+                stopAwgDirectMonitor()
                 try {
                     runTun2socks()
                     Log.i(AppConfig.TAG, "startService: tun2socks started successfully")
@@ -591,7 +599,46 @@ class V2RayVpnService : VpnService(), ServiceControl {
         tun2SocksService?.startTun2Socks()
     }
 
+    private fun startAwgDirectMonitor() {
+        stopAwgDirectMonitor()
+        awgDirectMonitorJob = serviceScope.launch {
+            val startedAt = System.currentTimeMillis()
+            var consecutiveDirectChecks = 0
+            while (isRunning && V2RayServiceManager.isAmneziaWgActive()) {
+                delay(30_000L)
+                if (!isRunning || !V2RayServiceManager.isAmneziaWgActive()) break
+
+                val autoMode = SubscriptionHelper.getCurrentScenario() == AppScenario.AUTO
+                val enabled = MmkvManager.decodeSettingsBool(AppConfig.PREF_AUTO_DIRECT_DISCONNECT, true)
+                if (!autoMode || !enabled) {
+                    consecutiveDirectChecks = 0
+                    continue
+                }
+
+                val directAvailable = DirectServiceProbe.areYoutubeAndTelegramReachable(applicationContext)
+                consecutiveDirectChecks = if (directAvailable) consecutiveDirectChecks + 1 else 0
+                if (consecutiveDirectChecks >= 2 && System.currentTimeMillis() - startedAt >= 60_000L) {
+                    Log.i(AppConfig.TAG, "AWG auto mode: YouTube and Telegram are reachable directly; disconnecting VPN")
+                    MessageUtil.sendMsg2UI(
+                        this@V2RayVpnService,
+                        AppConfig.MSG_UI_STATUS_UPDATE,
+                        getString(com.kiktor.v2whitelist.R.string.status_direct_access_available)
+                    )
+                    stopAllService()
+                    stopSelf()
+                    break
+                }
+            }
+        }
+    }
+
+    private fun stopAwgDirectMonitor() {
+        awgDirectMonitorJob?.cancel()
+        awgDirectMonitorJob = null
+    }
+
     private fun stopAllService(isForced: Boolean = true) {
+        stopAwgDirectMonitor()
         Log.i(AppConfig.TAG, "V2RayVpnService: stopAllService(isForced=$isForced)")
         isRunning = false
         MmkvManager.encodeSettings(AppConfig.PREF_VPN_LOCKDOWN_ACTIVE, false)
