@@ -49,6 +49,13 @@ jobs:
         distribution: 'temurin'
         cache: gradle
 
+    - name: Install Android NDK and CMake for native AWG tests
+      run: |
+        yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
+        $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --install "ndk;26.1.10909125" "cmake;3.22.1"
+        echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/26.1.10909125" >> $GITHUB_ENV
+        echo "NDK_HOME=$ANDROID_HOME/ndk/26.1.10909125" >> $GITHUB_ENV
+
     - name: Run KMP, Desktop & Android Security Tests
       working-directory: V2rayNG
       run: |
@@ -76,22 +83,12 @@ jobs:
     - name: Accept Android SDK licenses
       run: yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
 
-    - name: Install NDK
+    - name: Install pinned Android NDK and CMake
       run: |
-        PREINSTALLED_NDK=$(ls -d $ANDROID_HOME/ndk/27.* $ANDROID_HOME/ndk/26.* $ANDROID_HOME/ndk/28.* 2>/dev/null | sort -V | tail -n 1)
-        if [ -n "$PREINSTALLED_NDK" ] && [ -d "$PREINSTALLED_NDK" ]; then
-          echo "Используется стабильный предустановленный NDK: $PREINSTALLED_NDK"
-          echo "ANDROID_NDK_HOME=$PREINSTALLED_NDK" >> $GITHUB_ENV
-          echo "NDK_HOME=$PREINSTALLED_NDK" >> $GITHUB_ENV
-        else
-          echo "Стабильный NDK не найден, установка NDK 27.2.12479018 через sdkmanager..."
-          NDK_VER="27.2.12479018"
-          for i in 1 2 3; do
-            echo "y" | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --channel=0 --install "ndk;$NDK_VER" && break || sleep 10
-          done
-          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$NDK_VER" >> $GITHUB_ENV
-          echo "NDK_HOME=$ANDROID_HOME/ndk/$NDK_VER" >> $GITHUB_ENV
-        fi
+        NDK_VER="26.1.10909125"
+        $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --install "ndk;$NDK_VER" "cmake;3.22.1"
+        echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$NDK_VER" >> $GITHUB_ENV
+        echo "NDK_HOME=$ANDROID_HOME/ndk/$NDK_VER" >> $GITHUB_ENV
 
     - name: Build libhevtun
       run: |
