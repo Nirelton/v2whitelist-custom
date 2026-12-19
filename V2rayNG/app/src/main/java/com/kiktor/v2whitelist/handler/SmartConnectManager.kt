@@ -722,15 +722,20 @@ object SmartConnectManager {
                 sendStatus(context, context.getString(R.string.status_no_servers))
                 return@withContext false
             }
-            // Native AWG is a first-class candidate class: test it before the Xray pool.
-            // It is accepted only after the native tunnel's real service-reachability probe.
-            if (tryConnectAwgCandidates(context, filteredServers, true, esapCtx)) {
+            // Prefer the protocol with the better fresh YouTube+Telegram measurements.
+            // When comparable data is missing, test AWG first and verify it through its native tunnel.
+            val awgFirst = shouldTryAwgBeforeProxy(filteredServers)
+            if (awgFirst && tryConnectAwgCandidates(context, filteredServers, true, esapCtx)) {
                 NotificationManager.cancelFailoverNotification()
                 return@withContext true
             }
 
             val proxyServers = filteredServers.filterNot { it.second.isAmneziaWg }
             if (proxyServers.isEmpty()) {
+                if (!awgFirst && tryConnectAwgCandidates(context, filteredServers, true, esapCtx)) {
+                    NotificationManager.cancelFailoverNotification()
+                    return@withContext true
+                }
                 sendStatus(context, context.getString(R.string.status_no_servers))
                 return@withContext false
             }
@@ -748,6 +753,10 @@ object SmartConnectManager {
                     return@withContext true
                 }
                 if (!MmkvManager.isV2wFallbackEnabled()) {
+                    if (!awgFirst && tryConnectAwgCandidates(context, filteredServers, true, esapCtx)) {
+                        NotificationManager.cancelFailoverNotification()
+                        return@withContext true
+                    }
                     return@withContext false
                 }
                 GeekModeLogger.log("SmartConnect", "v2w-core found no working servers, falling back to classic scanner")
@@ -821,6 +830,11 @@ object SmartConnectManager {
                     sendStatus(context, "⚠️ Конечный узел ($endpointName) не отвечает")
                     return@withContext false
                 }
+            }
+
+            if (!awgFirst && tryConnectAwgCandidates(context, filteredServers, true, esapCtx)) {
+                NotificationManager.cancelFailoverNotification()
+                return@withContext true
             }
 
             GeekModeLogger.log("SmartConnect", "No native AWG or Xray candidate passed target-service checks")
