@@ -658,8 +658,11 @@ object SmartConnectManager {
      * This is deliberately allowed only when no VPN is currently active, because
      * Android exposes one active VpnService/TUN route at a time.
      */
-    suspend fun scanAwgProfileForFullScan(context: Context, guid: String): com.kiktor.v2whitelist.core.model.inspection.ServerInspectionInfo? =
-        withContext(Dispatchers.IO) {
+    suspend fun scanAwgProfileForFullScan(
+        context: Context,
+        guid: String,
+        shouldCancel: () -> Boolean = { false }
+    ): com.kiktor.v2whitelist.core.model.inspection.ServerInspectionInfo? = withContext(Dispatchers.IO) {
             val profile = ServerListStore.getCachedProfile(guid) ?: MmkvManager.decodeServerConfig(guid)
                 ?: return@withContext null
             if (!profile.isAmneziaWg ||
@@ -680,6 +683,7 @@ object SmartConnectManager {
 
                 val passed = withTimeoutOrNull(25_000L) {
                     while (true) {
+                        if (shouldCancel()) return@withTimeoutOrNull false
                         val state = MmkvManager.decodeSettingsString(AppConfig.PREF_AWG_PROBE_RESULT).orEmpty()
                         if (state == "failed:$guid") return@withTimeoutOrNull false
                         if (state == "success:$guid" && V2RayServiceManager.isRunning()) {
