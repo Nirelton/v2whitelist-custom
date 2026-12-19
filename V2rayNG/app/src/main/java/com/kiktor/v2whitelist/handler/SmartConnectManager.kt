@@ -721,6 +721,8 @@ object SmartConnectManager {
                 }
                 if (previousSelectedGuid != null) {
                     MmkvManager.setSelectServer(previousSelectedGuid)
+                } else {
+                    MmkvManager.clearSelectServer()
                 }
                 isScanning.set(false)
             }
