@@ -492,6 +492,11 @@ object V2RayServiceManager {
             notifyLanSharingIfEnabled(service)
         } catch (e: Exception) {
             Log.e(AppConfig.TAG, "startCoreLoop: Failed to send startup notifications", e)
+            if (isAmneziaWg) {
+                MmkvManager.encodeSettings(AppConfig.PREF_AWG_PROBE_RESULT, "failed:$guid")
+                AmneziaWgRuntime.stop()
+                MmkvManager.encodeSettings(AppConfig.PREF_IS_SERVICE_RUNNING, false)
+            }
             return false
         }
         if (isAmneziaWg) {
