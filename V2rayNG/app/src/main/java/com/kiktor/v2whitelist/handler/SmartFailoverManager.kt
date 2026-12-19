@@ -42,6 +42,7 @@ object SmartFailoverManager {
 
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
     private var monitorJob: Job? = null
+    private var standbyScanJob: Job? = null
     private var killswitchRecoveryJob: Job? = null
 
     private val isProbing = AtomicBoolean(false)
@@ -205,8 +206,79 @@ object SmartFailoverManager {
                 runHeartbeatCheck(service)
             }
         }
+
+        // Warm a small Xray standby pool while the current Xray tunnel is healthy.
+        // Android has one VPN TUN only; native AWG candidates are excluded here.
+        startStandbyPoolScanner(service)
     }
 
+    /**
+     * Gradually verifies Xray profiles in the background and warms the VIP cache.
+     * The app process is bypassed from its own Xray VPN, so checks use the physical
+     * network without creating another VPN/TUN. AWG is never scanned here.
+     */
+    private fun startStandbyPoolScanner(service: Service) {
+        standbyScanJob?.cancel()
+        if (V2RayServiceManager.isAmneziaWgActive()) return
+        standbyScanJob = scope.launch {
+            delay(15_000L)
+            var cursor = 0
+            while (isActive && isMonitoring && V2RayServiceManager.isRunning()) {
+                val busy = SmartConnectManager.isScanning.get() ||
+                    FullScanManager.state.value.isScanning ||
+                    AndroidMultiTunnelManager.isActive() ||
+                    V2RayServiceManager.isAmneziaWgActive()
+                if (busy) { delay(12_000L); continue }
+
+                val currentGuid = MmkvManager.getSelectServer()
+                val vip = MmkvManager.getVipCache().toSet()
+                val candidates = SmartConnectManager.filterServers(
+                    MmkvManager.decodeServerList(), excludeGuid = currentGuid
+                ).filter { (guid, profile) -> !profile.isAmneziaWg && guid !in vip }
+                if (candidates.isEmpty()) { delay(60_000L); continue }
+                if (cursor >= candidates.size) cursor = 0
+                val batchSize = minOf(4, candidates.size)
+                val batch = (0 until batchSize).map { offset -> candidates[(cursor + offset) % candidates.size] }
+                cursor = (cursor + batchSize) % candidates.size
+
+                val results = withTimeoutOrNull(9_000L) {
+                    NodeTesterManager.testServers(
+                        context = service.applicationContext,
+                        servers = batch,
+                        totalTimeoutMs = 6_000L,
+                        perServerTimeoutMs = 1_800L,
+                        tcpPrecheckTimeoutMs = 900,
+                        retryOnTcpTimeout = false,
+                        maxInconclusiveTimeouts = 2,
+                        stopAfterFastServer = false
+                    )
+                }.orEmpty().filter { it.third > 0L && it.third < Long.MAX_VALUE }
+
+                for (candidate in results.sortedBy { it.third }.take(2)) {
+                    if (!isActive || !isMonitoring || !V2RayServiceManager.isRunning()) break
+                    if (SmartConnectManager.isScanning.get() || FullScanManager.state.value.isScanning ||
+                        AndroidMultiTunnelManager.isActive() || V2RayServiceManager.isAmneziaWgActive()) break
+                    val verified = if (MmkvManager.decodeSettingsBool(AppConfig.PREF_PROFILE_CHECK_ENABLED, true)) {
+                        NodeTesterManager.verifyProfile(
+                            context = service.applicationContext,
+                            guid = candidate.first,
+                            showStatus = false,
+                            customTimeoutMs = 2_500,
+                            preMeasuredLatencyMs = candidate.third
+                        )
+                    } else {
+                        MmkvManager.encodeServerTestDelayMillis(candidate.first, candidate.third)
+                        true
+                    }
+                    if (verified) {
+                        MmkvManager.addVipServer(candidate.first)
+                        GeekModeLogger.log("Failover", "Standby pool warmed: ${candidate.second.remarks} (${candidate.third}ms)")
+                    }
+                }
+                delay(if (cursor == 0) 90_000L else 35_000L)
+            }
+        }
+    }
     /**
      * Останавливает фоновый мониторинг.
      */
@@ -215,6 +287,8 @@ object SmartFailoverManager {
         activeService = null
         monitorJob?.cancel()
         monitorJob = null
+        standbyScanJob?.cancel()
+        standbyScanJob = null
         killswitchRecoveryJob?.cancel()
         killswitchRecoveryJob = null
         stallDetector?.reset()

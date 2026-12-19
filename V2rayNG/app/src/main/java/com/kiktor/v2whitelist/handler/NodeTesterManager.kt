@@ -45,7 +45,11 @@ object NodeTesterManager {
         context: Context,
         servers: List<Pair<String, ProfileItem>>,
         totalTimeoutMs: Long = 6000,
-        perServerTimeoutMs: Long = 1500
+        perServerTimeoutMs: Long = 1500,
+        tcpPrecheckTimeoutMs: Int = 2500,
+        retryOnTcpTimeout: Boolean = true,
+        maxInconclusiveTimeouts: Int = 12,
+        stopAfterFastServer: Boolean = true
     ): List<Triple<String, ProfileItem, Long>> {
         if (servers.isEmpty()) return emptyList()
 
@@ -74,24 +78,27 @@ object NodeTesterManager {
                                 try {
                                     Socket().use { socket ->
                                         socket.tcpNoDelay = true
-                                        socket.connect(InetSocketAddress(host, port), 2500)
+                                        socket.connect(InetSocketAddress(host, port), tcpPrecheckTimeoutMs.coerceIn(250, 5000))
                                     }
                                     true
                                 } catch (e: SocketTimeoutException) {
-                                    // A timeout on a congested mobile network is inconclusive.
-                                    // Give this candidate one slower retry without opening an unbounded socket burst.
-                                    try {
-                                        Socket().use { socket ->
-                                            socket.tcpNoDelay = true
-                                            socket.connect(InetSocketAddress(host, port), 5000)
+                                    if (!retryOnTcpTimeout) {
+                                        // Background sweep: keep only a tiny timeout sample for real proxy checks.
+                                        inconclusiveTimeouts.incrementAndGet() <= maxInconclusiveTimeouts.coerceAtLeast(0)
+                                    } else {
+                                        // A timeout on a congested mobile network is inconclusive.
+                                        // Give this candidate one slower retry without opening an unbounded socket burst.
+                                        try {
+                                            Socket().use { socket ->
+                                                socket.tcpNoDelay = true
+                                                socket.connect(InetSocketAddress(host, port), 5000)
+                                            }
+                                            true
+                                        } catch (_: SocketTimeoutException) {
+                                            inconclusiveTimeouts.incrementAndGet() <= maxInconclusiveTimeouts.coerceAtLeast(0)
+                                        } catch (_: Exception) {
+                                            false
                                         }
-                                        true
-                                    } catch (_: SocketTimeoutException) {
-                                        // Two timeouts do not prove that a profile is dead on a lossy mobile link.
-                                        // Let a small sample reach the real proxy test instead of discarding the whole batch.
-                                        inconclusiveTimeouts.incrementAndGet() <= 12
-                                    } catch (_: Exception) {
-                                        false
                                     }
                                 } catch (_: Exception) {
                                     false
@@ -132,7 +139,7 @@ object NodeTesterManager {
                     async {
                         testSemaphore.withPermit {
                             // Ранний выход если уже нашли хороший сервер — не через cancelChildren!
-                            if (foundFastServer.get()) return@withPermit null
+                            if (stopAfterFastServer && foundFastServer.get()) return@withPermit null
 
                             try {
                                 val randomUrl = testUrls[Random.nextInt(testUrls.size)]
@@ -154,7 +161,7 @@ object NodeTesterManager {
                                     }
                                 }
                                 
-                                if (finalDelay < 500) {
+                                if (stopAfterFastServer && finalDelay < 500) {
                                     // Атомарно помечаем — остальные корутины пропустят тест
                                     foundFastServer.set(true)
                                 }
