@@ -33,6 +33,7 @@ import com.kiktor.v2whitelist.handler.SubscriptionHelper
 import com.kiktor.v2whitelist.core.model.AppScenario
 import com.kiktor.v2whitelist.handler.NotificationManager
 import com.kiktor.v2whitelist.handler.SettingsManager
+import com.kiktor.v2whitelist.handler.SmartConnectManager
 import com.kiktor.v2whitelist.handler.V2RayServiceManager
 import com.kiktor.v2whitelist.util.MessageUtil
 import com.kiktor.v2whitelist.util.MyContextWrapper
