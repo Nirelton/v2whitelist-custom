@@ -18,6 +18,8 @@ import com.kiktor.v2whitelist.service.V2RayProxyOnlyService
 import com.kiktor.v2whitelist.service.V2RayVpnService
 import com.kiktor.v2whitelist.util.MessageUtil
 import com.kiktor.v2whitelist.util.Utils
+import com.kiktor.v2whitelist.core.model.inspection.ServerInspectionInfo
+import com.kiktor.v2whitelist.core.model.inspection.ServiceProbeStatus
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.GlobalScope
@@ -52,6 +54,36 @@ object V2RayServiceManager {
             if (!AmneziaWgRuntime.isRunning() || MmkvManager.getSelectServer() != guid) {
                 return@launch
             }
+
+            val youtubeOk = probe?.youtubeReachable == true
+            val telegramOk = probe?.telegramReachable == true
+            val inspection = ServerInspectionInfo(
+                alive = youtubeOk && telegramOk,
+                delayMs = if (youtubeOk && telegramOk) {
+                    maxOf(probe?.youtubeLatencyMs ?: -1L, probe?.telegramLatencyMs ?: -1L)
+                } else {
+                    -1L
+                },
+                services = listOf(
+                    ServiceProbeStatus(
+                        id = "youtube",
+                        name = "YouTube",
+                        success = youtubeOk,
+                        latencyMs = probe?.youtubeLatencyMs ?: -1L,
+                        error = if (youtubeOk) null else "unreachable through AWG"
+                    ),
+                    ServiceProbeStatus(
+                        id = "telegram",
+                        name = "Telegram",
+                        success = telegramOk,
+                        latencyMs = probe?.telegramLatencyMs ?: -1L,
+                        error = if (telegramOk) null else "unreachable through AWG"
+                    )
+                ),
+                error = if (youtubeOk && telegramOk) "" else "Target service check failed through AWG",
+                testedAtMs = System.currentTimeMillis()
+            )
+            FullScanManager.recordNativeInspection(guid, inspection)
 
             if (probe?.internetReachable == true) {
                 Log.i(
