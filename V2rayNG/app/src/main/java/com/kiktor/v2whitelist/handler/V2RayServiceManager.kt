@@ -47,11 +47,33 @@ object V2RayServiceManager {
         awgProbeJob?.cancel()
         MmkvManager.encodeSettings(AppConfig.PREF_AWG_PROBE_RESULT, "pending:$guid")
         awgProbeJob = awgProbeScope.launch {
-            val probe = runCatching { AmneziaWgRuntime.probeConnectivity(context.applicationContext) }
-                .onFailure { Log.e(AppConfig.TAG, "AWG service probe failed for $guid", it) }
-                .getOrNull()
+            // Android can publish the VPN Network before the TUN routes and the first
+            // WireGuard handshake are ready. A single immediate HTTP probe caused
+            // false negatives and tore down otherwise valid WARP/AWG sessions.
+            var probe: AmneziaWgRuntime.ConnectivityProbeResult? = null
+            repeat(3) { attempt ->
+                delay(if (attempt == 0) 1_800L else 2_500L)
 
-            // A disconnect or server switch may have happened while HTTP checks were running.
+                // A disconnect or server switch may have happened while waiting.
+                if (!AmneziaWgRuntime.isRunning() || MmkvManager.getSelectServer() != guid) {
+                    return@launch
+                }
+
+                probe = runCatching {
+                    AmneziaWgRuntime.probeConnectivity(context.applicationContext)
+                }.onFailure {
+                    Log.e(AppConfig.TAG, "AWG service probe attempt ${attempt + 1}/3 failed for $guid", it)
+                }.getOrNull()
+
+                Log.i(
+                    AppConfig.TAG,
+                    "AWG service probe attempt ${attempt + 1}/3 for $guid: " +
+                        "YouTube=${probe?.youtubeReachable}, Telegram=${probe?.telegramReachable}"
+                )
+                if (probe?.internetReachable == true) return@repeat
+            }
+
+            // Do not publish a result for a tunnel that was stopped or replaced.
             if (!AmneziaWgRuntime.isRunning() || MmkvManager.getSelectServer() != guid) {
                 return@launch
             }
@@ -71,17 +93,17 @@ object V2RayServiceManager {
                         name = "YouTube",
                         success = youtubeOk,
                         latencyMs = probe?.youtubeLatencyMs ?: -1L,
-                        error = if (youtubeOk) null else "unreachable through AWG"
+                        error = if (youtubeOk) null else "unreachable through AWG after 3 attempts"
                     ),
                     ServiceProbeStatus(
                         id = "telegram",
                         name = "Telegram",
                         success = telegramOk,
                         latencyMs = probe?.telegramLatencyMs ?: -1L,
-                        error = if (telegramOk) null else "unreachable through AWG"
+                        error = if (telegramOk) null else "unreachable through AWG after 3 attempts"
                     )
                 ),
-                error = if (youtubeOk && telegramOk) "" else "Target service check failed through AWG",
+                error = if (youtubeOk && telegramOk) "" else "Target service check failed through AWG after 3 attempts",
                 testedAtMs = System.currentTimeMillis()
             )
             FullScanManager.recordNativeInspection(guid, inspection)
@@ -96,8 +118,8 @@ object V2RayServiceManager {
             } else {
                 Log.w(
                     AppConfig.TAG,
-                    "AWG service probe failed for $guid: YouTube=${probe?.youtubeReachable}, " +
-                        "Telegram=${probe?.telegramReachable}; stopping unusable tunnel"
+                    "AWG service probe failed after 3 attempts for $guid: " +
+                        "YouTube=$youtubeOk, Telegram=$telegramOk"
                 )
                 MmkvManager.encodeSettings(AppConfig.PREF_AWG_PROBE_RESULT, "failed:$guid")
                 stopVService(context.applicationContext)
