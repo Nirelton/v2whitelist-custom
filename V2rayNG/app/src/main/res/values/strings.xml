@@ -1162,6 +1162,7 @@
     <string name="import_config_source_title">Import configuration</string>
     <string name="import_awg_config_file">Import one or more configuration files (.conf)</string>
     <string name="import_from_clipboard">Paste configuration from clipboard</string>
+    <string name="status_full_scan_awg">Checking AmneziaWG: %1$s</string>
     <string name="mode_awg_fallback_title">Include AmneziaWG profiles</string>
     <string name="mode_awg_fallback_desc">Allow imported AWG/WARP profiles in automatic route selection and test them with the native tunnel.</string>
     <string name="mode_direct_disconnect_title">Disconnect when services work directly</string>
