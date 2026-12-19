@@ -178,6 +178,10 @@ object WireguardFmt : FmtBase() {
      * @return the converted OutboundBean object, or null if conversion fails
      */
     fun toOutbound(profileItem: ProfileItem): OutboundBean? {
+        // Xray's WireGuard outbound does not implement the full AWG 1.x/2.x/3.x
+        // obfuscation profile. AWG profiles must use AmneziaWgRuntime instead.
+        if (profileItem.isAmneziaWg) return null
+
         val outboundBean = V2rayConfigManager.createInitOutbound(EConfigType.WIREGUARD)
 
         outboundBean?.settings?.let { wireguard ->
