@@ -4,3 +4,6 @@
 [submodule "hev-socks5-tunnel"]
 	path = hev-socks5-tunnel
 	url = https://github.com/heiher/hev-socks5-tunnel
+[submodule "V2rayNG/awg-android"]
+	path = V2rayNG/awg-android
+	url = https://github.com/amnezia-vpn/amneziawg-android
