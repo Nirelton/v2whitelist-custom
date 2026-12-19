@@ -25,6 +25,7 @@ import libv2ray.CoreController
 import java.net.ServerSocket
 import java.net.Socket
 import java.net.InetSocketAddress
+import java.net.SocketTimeoutException
 import com.kiktor.v2whitelist.enums.EConfigType
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.random.Random
@@ -32,10 +33,11 @@ import kotlin.random.Random
 object NodeTesterManager {
 
     private val testSemaphore = Semaphore(48)
+    private val tcpPrecheckSemaphore = Semaphore(24)
 
     /**
      * Тестирует серверы батча параллельно в 2 этапа и возвращает результаты, отсортированные по задержке.
-     * Этап 1: Быстрый TCP пинг (1200 мс). Если ни один сервер не ответил, чанк сразу пропускается.
+     * Этап 1: Ограниченный TCP pre-check с повтором только для таймаутов, чтобы слабая сеть не обрушивала весь чанк.
      * Этап 2: HTTP 204 проверка задержки через ядро только для живых серверов.
      */
     suspend fun testServers(
@@ -66,16 +68,28 @@ object NodeTesterManager {
                         if (host.isNullOrBlank() || port == null || port <= 0 || port > 65535) {
                             null
                         } else {
-                            val ok = try {
-                                kotlinx.coroutines.withTimeoutOrNull(1200L) {
+                            val ok = tcpPrecheckSemaphore.withPermit {
+                                try {
                                     Socket().use { socket ->
                                         socket.tcpNoDelay = true
-                                        socket.connect(InetSocketAddress(host, port), 1200)
-                                        true
+                                        socket.connect(InetSocketAddress(host, port), 2500)
                                     }
-                                } ?: false
-                            } catch (e: Exception) {
-                                false
+                                    true
+                                } catch (e: SocketTimeoutException) {
+                                    // A timeout on a congested mobile network is inconclusive.
+                                    // Give this candidate one slower retry without opening an unbounded socket burst.
+                                    try {
+                                        Socket().use { socket ->
+                                            socket.tcpNoDelay = true
+                                            socket.connect(InetSocketAddress(host, port), 5000)
+                                        }
+                                        true
+                                    } catch (_: Exception) {
+                                        false
+                                    }
+                                } catch (_: Exception) {
+                                    false
+                                }
                             }
                             if (ok) Pair(guid, profile) else null
                         }
