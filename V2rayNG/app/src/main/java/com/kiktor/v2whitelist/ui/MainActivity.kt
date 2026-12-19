@@ -1082,6 +1082,7 @@ class MainActivity : HelperBaseActivity() {
             binding.btnShowQr.isVisible = true
             binding.btnScanAdd.isVisible = false
         } else {
+            binding.pulseConnectingView.stopAnimation()
             customEndpointCheckJob?.cancel()
             customEndpointCheckJob = null
             val grayColor = ContextCompat.getColor(this, R.color.color_fab_inactive)
