@@ -94,6 +94,8 @@ class MainActivity : HelperBaseActivity() {
         var previousRx = TrafficStats.getUidRxBytes(Process.myUid())
         var previousTx = TrafficStats.getUidTxBytes(Process.myUid())
         var previousSampleAt = SystemClock.elapsedRealtime()
+        var lastPingAt = 0L
+        var livePing = -1L
 
         liveStatsJob = lifecycleScope.launch {
             while (isActive && V2RayServiceManager.isRunning()) {
@@ -113,9 +115,25 @@ class MainActivity : HelperBaseActivity() {
                 val sessionSeconds = ((nowWall - liveStatsStartedAt) / 1000L).coerceAtLeast(0L)
                 binding.tvSessionTime.text = formatSessionTime(sessionSeconds)
 
-                val selectedGuid = MmkvManager.getSelectServer()
-                val ping = selectedGuid?.let { MmkvManager.decodeServerAffiliationInfo(it)?.testDelayMillis } ?: 0L
-                binding.tvPingLive.text = if (ping > 0L) "$ping ms" else "—"
+                if (nowElapsed - lastPingAt >= 20_000L) {
+                    val measuredPing = withContext(Dispatchers.IO) {
+                        val hideTunnel = SettingsManager.isVpnMode() &&
+                            !SettingsManager.isUsingHevTun() &&
+                            SettingsManager.isHideTunnelEnabled()
+                        if (hideTunnel) {
+                            V2RayServiceManager.measureDelayCrossProcess(this@MainActivity, 3000L)
+                        } else {
+                            SpeedtestManager.testConnection(
+                                this@MainActivity,
+                                SettingsManager.getSocksPort(),
+                                3000
+                            ).first
+                        }
+                    }
+                    if (measuredPing > 0L) livePing = measuredPing
+                    lastPingAt = SystemClock.elapsedRealtime()
+                }
+                binding.tvPingLive.text = if (livePing > 0L) "$livePing ms" else "—"
 
                 binding.tvDownloadSpeed.text = formatTrafficRate(rxRate)
                 binding.tvUploadSpeed.text = formatTrafficRate(txRate)

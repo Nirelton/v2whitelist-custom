@@ -19,13 +19,13 @@ class LiveSpeedGraphView @JvmOverloads constructor(
     private val txHistory = LinkedList<Double>()
 
     private val rxPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = ContextCompat.getColor(context, R.color.color_fab_active)
+        color = ContextCompat.getColor(context, R.color.colorPing)
         strokeWidth = 4f
         style = Paint.Style.STROKE
     }
 
     private val txPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = ContextCompat.getColor(context, android.R.color.holo_blue_light)
+        color = ContextCompat.getColor(context, R.color.color_fab_active)
         strokeWidth = 4f
         style = Paint.Style.STROKE
     }
