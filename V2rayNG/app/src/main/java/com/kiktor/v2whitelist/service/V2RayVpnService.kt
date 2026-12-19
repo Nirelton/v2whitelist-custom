@@ -374,6 +374,9 @@ class V2RayVpnService : VpnService(), ServiceControl {
         config: org.amnezia.awg.config.Config,
         sessionName: String
     ) {
+        // The upstream AmneziaWG GoBackend establishes its TUN in blocking mode.
+        // Match that contract when handing our existing VpnService TUN fd to awg-go.
+        builder.setBlocking(true)
         val iface = config.getInterface()
         builder.setSession(sessionName)
         builder.setMtu(iface.getMtu().orElse(1280))
