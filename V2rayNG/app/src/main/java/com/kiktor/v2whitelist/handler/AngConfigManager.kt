@@ -151,6 +151,9 @@ object AngConfigManager {
      */
     fun shareConfig(config: ProfileItem): String {
         try {
+            if (config.isAmneziaWg && !config.awgRawConfig.isNullOrBlank()) {
+                return config.awgRawConfig.orEmpty()
+            }
             return config.configType.protocolScheme + when (config.configType) {
                 EConfigType.VMESS -> VmessFmt.toUri(config)
                 EConfigType.CUSTOM -> ""
