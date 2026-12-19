@@ -84,6 +84,9 @@ object AmneziaWgRuntime {
             setOf("youtube.com")
         )
         val telegramLatency = probeUrl(
+            "https://web.telegram.org/",
+            setOf("web.telegram.org", "telegram.org", "t.me")
+        ).takeIf { it >= 0L } ?: probeUrl(
             "https://telegram.org/",
             setOf("telegram.org", "t.me")
         ).takeIf { it >= 0L } ?: probeUrl(
