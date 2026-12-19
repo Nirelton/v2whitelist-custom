@@ -43,6 +43,18 @@ class WireguardFmtAmneziaTest {
     }
 
     @Test
+    fun reconstructsNativeConfigFromAmneziaShareUri() {
+        val config = WireguardFmt.parse(
+            "wireguard://private-key@example.org:51820?publickey=public-key&address=10.0.0.2%2F32&jc=4&jmin=40&jmax=70&s1=1&h1=1234567890&i1=abcd"
+        )
+
+        assertNotNull(config)
+        assertEquals(true, config?.isAmneziaWg)
+        assertEquals(true, config?.awgRawConfig?.contains("Jc = 4"))
+        assertEquals(true, config?.awgRawConfig?.contains("AllowedIPs = 0.0.0.0/0, ::/0"))
+    }
+
+    @Test
     fun parsesBracketedIpv6Endpoint() {
         val config = WireguardFmt.parseWireguardConfFile(
             """
