@@ -394,7 +394,7 @@ class V2RayVpnService : VpnService(), ServiceControl {
         // Match that contract when handing our existing VpnService TUN fd to awg-go.
         builder.setBlocking(true)
         val iface = config.getInterface()
-        builder.setSession(sessionName)
+        builder.setSession(getString(R.string.app_display_name))
         builder.setMtu(iface.getMtu().orElse(1280))
 
         iface.getAddresses().forEach { address ->
@@ -459,7 +459,7 @@ class V2RayVpnService : VpnService(), ServiceControl {
             }
         }
 
-        builder.setSession(V2RayServiceManager.getRunningServerName())
+        builder.setSession(getString(R.string.app_display_name))
     }
 
     /**

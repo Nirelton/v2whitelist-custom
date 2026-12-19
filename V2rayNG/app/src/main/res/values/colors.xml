@@ -1,31 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="colorPing">#00B8A9</color>
+    <color name="colorPing">#00E5D4</color>
     <color name="colorPingRed">#FF0099</color>
     <color name="colorConfigType">#FF00FF</color>
     <color name="colorWhite">#FFFFFF</color>
     <color name="color_fab_active">#FF00FF</color>
-    <color name="color_fab_inactive">#9C9C9C</color>
-    <color name="divider_color_light">#F2EAF5</color>
-    <color name="colorIndicator">@color/md_theme_primary</color>
+    <color name="color_fab_inactive">#697586</color>
+    <color name="divider_color_light">#263142</color>
+    <color name="colorIndicator">#FF00FF</color>
 
     <!-- Primary colors - main tone: black -->
-    <color name="md_theme_primary">#17121C</color>
-    <color name="md_theme_onPrimary">#FFFFFF</color>
-    <color name="md_theme_primaryContainer">#F2EAF5</color>
-    <color name="md_theme_onPrimaryContainer">#17121C</color>
+    <color name="md_theme_primary">#FF00FF</color>
+    <color name="md_theme_onPrimary">#0B0F17</color>
+    <color name="md_theme_primaryContainer">#3A163F</color>
+    <color name="md_theme_onPrimaryContainer">#FFFFFF</color>
 
     <!-- Secondary colors - accent color: orange -->
-    <color name="md_theme_secondary">#FF00FF</color>
-    <color name="md_theme_onSecondary">#FFFFFF</color>
-    <color name="md_theme_secondaryContainer">#FCE4FC</color>
-    <color name="md_theme_onSecondaryContainer">#260026</color>
+    <color name="md_theme_secondary">#00E5D4</color>
+    <color name="md_theme_onSecondary">#061312</color>
+    <color name="md_theme_secondaryContainer">#123B3A</color>
+    <color name="md_theme_onSecondaryContainer">#D8FFFB</color>
 
     <!-- Tertiary colors - accent color: green -->
-    <color name="md_theme_tertiary">#00B8A9</color>
-    <color name="md_theme_onTertiary">#FFFFFF</color>
-    <color name="md_theme_tertiaryContainer">#B8FFF8</color>
-    <color name="md_theme_onTertiaryContainer">#00201D</color>
+    <color name="md_theme_tertiary">#00E5D4</color>
+    <color name="md_theme_onTertiary">#061312</color>
+    <color name="md_theme_tertiaryContainer">#123B3A</color>
+    <color name="md_theme_onTertiaryContainer">#D8FFFB</color>
 
     <!-- Error colors -->
     <color name="md_theme_error">#BA1A1A</color>
@@ -34,31 +34,31 @@
     <color name="md_theme_onErrorContainer">#410002</color>
 
     <!-- Background colors -->
-    <color name="md_theme_background">#FFFFFF</color>
-    <color name="md_theme_onBackground">#1C1B1F</color>
+    <color name="md_theme_background">#0B0F17</color>
+    <color name="md_theme_onBackground">#F3F5FA</color>
 
     <!-- Surface colors -->
-    <color name="md_theme_surface">#FFFFFF</color>
-    <color name="md_theme_onSurface">#1C1B1F</color>
-    <color name="md_theme_surfaceVariant">#E7E0EC</color>
-    <color name="md_theme_onSurfaceVariant">#49454F</color>
-    <color name="md_theme_inverseSurface">#313033</color>
-    <color name="md_theme_inverseOnSurface">#F4EFF4</color>
+    <color name="md_theme_surface">#111722</color>
+    <color name="md_theme_onSurface">#F3F5FA</color>
+    <color name="md_theme_surfaceVariant">#202938</color>
+    <color name="md_theme_onSurfaceVariant">#B8C2D3</color>
+    <color name="md_theme_inverseSurface">#F3F5FA</color>
+    <color name="md_theme_inverseOnSurface">#0B0F17</color>
 
     <!-- Outline colors -->
-    <color name="md_theme_outline">#79747E</color>
-    <color name="md_theme_outlineVariant">#CAC4D0</color>
+    <color name="md_theme_outline">#697586</color>
+    <color name="md_theme_outlineVariant">#354052</color>
 
     <!-- AMOLED colors -->
-    <color name="color_amoled_black">#17121C</color>
-    <color name="color_amoled_surface_container">#121212</color>
-    <color name="color_amoled_surface_container_high">#1E1E1E</color>
-    <color name="color_amoled_surface_container_highest">#282828</color>
-    <color name="color_amoled_surface_variant">#1E1E1E</color>
+    <color name="color_amoled_black">#000000</color>
+    <color name="color_amoled_surface_container">#0B0F17</color>
+    <color name="color_amoled_surface_container_high">#111722</color>
+    <color name="color_amoled_surface_container_highest">#202938</color>
+    <color name="color_amoled_surface_variant">#202938</color>
 
     <!-- Other colors -->
-    <color name="md_theme_inversePrimary">#FFFFFF</color>
-    <color name="md_theme_shadow">#17121C</color>
-    <color name="md_theme_surfaceTint">#6750A4</color>
-    <color name="md_theme_scrim">#17121C</color>
+    <color name="md_theme_inversePrimary">#00E5D4</color>
+    <color name="md_theme_shadow">#000000</color>
+    <color name="md_theme_surfaceTint">#00E5D4</color>
+    <color name="md_theme_scrim">#000000</color>
 </resources>
