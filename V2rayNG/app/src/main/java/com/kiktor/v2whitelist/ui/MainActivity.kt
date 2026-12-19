@@ -121,7 +121,7 @@ class MainActivity : HelperBaseActivity() {
                     val selectedGuid = MmkvManager.getSelectServer()
                     val selectedProfile = selectedGuid?.let { MmkvManager.decodeServerConfig(it) }
                     val cachedPing = selectedGuid?.let {
-                        MmkvManager.decodeServerAffiliationInfo(it)?.testDelayMillis
+                        MmkvManager.decodeServerInspection(it)?.delayMs
                     } ?: 0L
                     val measuredPing = if (selectedProfile?.isAmneziaWg == true) {
                         // Native AWG has no Xray SOCKS listener; keep its native scan RTT.
