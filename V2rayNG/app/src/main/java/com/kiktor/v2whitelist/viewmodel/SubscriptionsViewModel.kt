@@ -32,6 +32,31 @@ class SubscriptionsViewModel : ViewModel() {
         if (idx >= 0) {
             subscriptions[idx] = SubscriptionCache(subId, item)
             MmkvManager.encodeSubscription(subId, item)
+
+            // Local AWG/WireGuard profiles have no remote URL. Mirror the normal
+            // subscription enable/disable behavior without losing the imported file.
+            if (subId.startsWith("local_awg_")) {
+                if (item.enabled) {
+                    val alreadyPresent = MmkvManager.decodeServerList().any { guid ->
+                        MmkvManager.decodeServerConfig(guid)?.subscriptionId == subId
+                    }
+                    if (!alreadyPresent) {
+                        val raw = MmkvManager.decodeServerRaw(subId)
+                        if (!raw.isNullOrBlank()) {
+                            val profile = com.kiktor.v2whitelist.fmt.WireguardFmt.parseWireguardConfFile(raw)
+                            if (profile != null) {
+                                profile.subscriptionId = subId
+                                profile.remarks = item.remarks
+                                profile.description = com.kiktor.v2whitelist.handler.AngConfigManager.generateDescription(profile)
+                                val guid = MmkvManager.encodeServerConfig("", profile)
+                                MmkvManager.encodeServerRaw(guid, raw)
+                            }
+                        }
+                    }
+                } else {
+                    MmkvManager.removeServerViaSubid(subId)
+                }
+            }
         }
     }
 
