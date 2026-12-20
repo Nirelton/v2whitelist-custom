@@ -793,7 +793,7 @@ object MmkvManager {
     }
 
     fun getSubConcurrency(): Int {
-        return decodeSettingsString(AppConfig.PREF_SUB_CONCURRENCY, "15")?.toIntOrNull()?.coerceIn(1, 20) ?: 15
+        return decodeSettingsString(AppConfig.PREF_SUB_CONCURRENCY, "8")?.toIntOrNull()?.coerceIn(1, 20) ?: 8
     }
 
     /**
@@ -1365,13 +1365,13 @@ object MmkvManager {
     }
 
     fun getV2wCoreConcurrency(): Int {
-        val concStr = decodeSettingsString(AppConfig.PREF_V2W_CORE_CONCURRENCY, "35")
-        return concStr?.toIntOrNull()?.coerceIn(1, 200) ?: 35
+        val concStr = decodeSettingsString(AppConfig.PREF_V2W_CORE_CONCURRENCY, "20")
+        return concStr?.toIntOrNull()?.coerceIn(1, 200) ?: 20
     }
 
     fun getV2wTcpConcurrency(): Int {
-        val concStr = decodeSettingsString(AppConfig.PREF_V2W_TCP_CONCURRENCY, "100")
-        return concStr?.toIntOrNull()?.coerceIn(1, 200) ?: 100
+        val concStr = decodeSettingsString(AppConfig.PREF_V2W_TCP_CONCURRENCY, "64")
+        return concStr?.toIntOrNull()?.coerceIn(1, 200) ?: 64
     }
 
     fun isV2wFullVerifyMode(): Boolean {
