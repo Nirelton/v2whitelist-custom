@@ -108,6 +108,7 @@ class CustomSubscriptionsActivity : BaseActivity() {
                         profile.description = com.kiktor.v2whitelist.handler.AngConfigManager.generateDescription(profile)
                         importedGuid = MmkvManager.encodeServerConfig("", profile)
                         MmkvManager.encodeServerRaw(importedGuid!!, normalized)
+                        MmkvManager.encodeServerRaw(newSubId, normalized)
 
                         val subscription = SubscriptionItem().apply {
                             remarks = displayName
