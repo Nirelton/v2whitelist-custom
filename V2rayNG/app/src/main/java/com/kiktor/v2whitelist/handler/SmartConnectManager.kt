@@ -866,9 +866,8 @@ object SmartConnectManager {
             )
 
             if (filteredServers.isEmpty()) {
-                GeekModeLogger.log("SmartConnect", "No servers found in hardcoded subscription")
-                sendStatus(context, context.getString(R.string.status_no_servers))
-                return@withContext false
+                GeekModeLogger.log("SmartConnect", "No eligible servers in current pool; entering subscription recovery")
+                return@withContext refreshSubscriptionsAndRetry(context, internetStatus, esapCtx, esapMode)
             }
             // Prefer the protocol with the better fresh YouTube+Telegram measurements.
             // When comparable data is missing, test AWG first and verify it through its native tunnel.
@@ -884,8 +883,7 @@ object SmartConnectManager {
                     NotificationManager.cancelFailoverNotification()
                     return@withContext true
                 }
-                sendStatus(context, context.getString(R.string.status_no_servers))
-                return@withContext false
+                return@withContext refreshSubscriptionsAndRetry(context, internetStatus, esapCtx, esapMode)
             }
 
             if (MmkvManager.isV2wCoreEnabled()) {
@@ -986,9 +984,8 @@ object SmartConnectManager {
                 return@withContext true
             }
 
-            GeekModeLogger.log("SmartConnect", "No native AWG or Xray candidate passed target-service checks")
-            sendStatus(context, context.getString(R.string.status_no_servers))
-            return@withContext false
+            GeekModeLogger.log("SmartConnect", "No native AWG or Xray candidate passed target-service checks; entering subscription recovery")
+            return@withContext refreshSubscriptionsAndRetry(context, internetStatus, esapCtx, esapMode)
         } finally {
             AndroidEsapManager.flushSmartConnectReport(context, activeEsapCtx, activeEsapMode)
             isScanning.set(false)
@@ -1370,10 +1367,73 @@ object SmartConnectManager {
     }
 
     /**
-     * Splits filtered servers into chunks based on proportional logic.
+     * Refresh subscriptions and retry the full candidate pool once after all current profiles fail.
      */
-    private fun buildProportionalChunks(servers: List<Pair<String, ProfileItem>>): List<List<Pair<String, ProfileItem>>> {
-        return ChunkingHelper.buildProportionalChunks(servers)
+    private suspend fun refreshSubscriptionsAndRetry(
+        context: Context,
+        internetStatus: Int,
+        networkContext: com.kiktor.v2whitelist.core.domain.esap.EsapNetworkContext,
+        esapMode: com.kiktor.v2whitelist.core.domain.esap.EsapMode
+    ): Boolean {
+        val onlyViaVpn = MmkvManager.decodeSettingsBool(AppConfig.PREF_UPDATE_SUB_ONLY_VIA_VPN, false)
+        val beforeUpdates = MmkvManager.decodeSubscriptions().associate { it.guid to it.subscription.lastUpdated }
+        sendStatus(context, "Рабочие серверы не найдены — обновляю подписки…")
+        GeekModeLogger.log("SmartConnect", "Recovery: refreshing subscriptions after failed server scan (network=$internetStatus)")
+        try {
+            SubscriptionHelper.updateSubscription(context, isStartup = true, sequential = false, silent = false, forceYandexOnWhitelist = true)
+        } catch (e: Exception) {
+            GeekModeLogger.log("SmartConnect", "Recovery: standard subscription refresh failed: $e")
+        }
+        val standardUpdated = MmkvManager.decodeSubscriptions().any { item ->
+            item.subscription.lastUpdated > (beforeUpdates[item.guid] ?: 0L)
+        }
+        if (!standardUpdated && !onlyViaVpn) {
+            GeekModeLogger.log("SmartConnect", "Recovery: no subscription refreshed; trying Yandex fallback")
+            try { YandexTranslateUpdater.updateAllViaYandex(context, isDebug = false, sequential = false) }
+            catch (e: Exception) { GeekModeLogger.log("SmartConnect", "Recovery: Yandex fallback failed: $e") }
+        }
+        val refreshed = AndroidEsapManager.rankCandidates(
+            context = context,
+            candidates = filterServers(MmkvManager.decodeServerList(), overrideInternetStatus = internetStatus),
+            networkContext = networkContext,
+            mode = esapMode
+        )
+        if (refreshed.isEmpty()) {
+            GeekModeLogger.log("SmartConnect", "Recovery: no eligible profiles after subscription refresh")
+            sendStatus(context, context.getString(R.string.status_no_servers))
+            return false
+        }
+        val awgFirst = shouldTryAwgBeforeProxy(refreshed)
+        if (awgFirst && tryConnectAwgCandidates(context, refreshed, true, networkContext)) return true
+        val proxyPool = refreshed.filterNot { it.second.isAmneziaWg }
+        if (proxyPool.isNotEmpty()) {
+            val batches = buildProportionalChunks(proxyPool, fastConnect = true)
+            val profileCheck = MmkvManager.decodeSettingsBool(AppConfig.PREF_PROFILE_CHECK_ENABLED, true)
+            for ((index, batch) in batches.withIndex()) {
+                GeekModeLogger.log("SmartConnect", "Recovery scan batch ${index + 1}/${batches.size}: ${batch.size} candidates")
+                val results = NodeTesterManager.testServers(
+                    context = context, servers = batch, totalTimeoutMs = 9000L, perServerTimeoutMs = 1800L,
+                    tcpPrecheckTimeoutMs = 1600, retryOnTcpTimeout = false,
+                    maxInconclusiveTimeouts = minOf(32, batch.size), stopAfterFastServer = true
+                )
+                for (candidate in results) {
+                    if (candidate.third == Long.MAX_VALUE) continue
+                    if (!profileCheck || NodeTesterManager.verifyProfile(context, candidate.first, showStatus = false)) {
+                        connectToBest(context, candidate, isStartup = true, networkContext = networkContext)
+                        NotificationManager.cancelFailoverNotification()
+                        return true
+                    }
+                }
+            }
+        }
+        if (!awgFirst && tryConnectAwgCandidates(context, refreshed, true, networkContext)) return true
+        GeekModeLogger.log("SmartConnect", "Recovery: refreshed subscriptions still contain no verified working profile")
+        sendStatus(context, context.getString(R.string.status_no_servers))
+        return false
+    }
+
+    private fun buildProportionalChunks(servers: List<Pair<String, ProfileItem>>, fastConnect: Boolean = false): List<List<Pair<String, ProfileItem>>> {
+        return ChunkingHelper.buildProportionalChunks(servers, if (fastConnect) 96 else null)
     }
 
 
