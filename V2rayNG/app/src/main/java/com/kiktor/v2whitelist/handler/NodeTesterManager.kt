@@ -340,7 +340,7 @@ object NodeTesterManager {
                 val measured = if (preMeasuredLatencyMs > 0) preMeasuredLatencyMs else 1L
                 GeekModeLogger.log("NodeTester", "verifyProfile: v2w-core verified $guid (${measured}ms) -> Xray speed-only")
                 measured to true
-            } else if (shouldCheckServices && !(hasCustomEndpoint && effectiveIgnoreCustomEndpoint)) {
+            } else if (shouldCheckServices && (forceTargetServiceCheck || !(hasCustomEndpoint && effectiveIgnoreCustomEndpoint))) {
                 if (showStatus) {
                     MessageUtil.sendMsg2UI(context, AppConfig.MSG_UI_STATUS_UPDATE, context.getString(R.string.status_verifying_services, services.size))
                 }
