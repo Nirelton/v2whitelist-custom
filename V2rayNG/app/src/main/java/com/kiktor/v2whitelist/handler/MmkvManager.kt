@@ -802,12 +802,17 @@ object MmkvManager {
      * @param subid The subscription ID.
      */
     fun removeSubscription(subid: String) {
+        // Capture profile GUIDs before removing the rows so their raw config copies
+        // can be cleaned together with the stable local-subscription recovery copy.
+        val profileGuids = findKeysForSubid(subid)
         subStorage.remove(subid)
         val subsList = decodeSubsList()
         subsList.remove(subid)
         encodeSubsList(subsList)
 
         removeServerViaSubid(subid)
+        profileGuids.forEach { serverRawStorage.remove(it) }
+        serverRawStorage.remove(subid)
     }
 
     /**
