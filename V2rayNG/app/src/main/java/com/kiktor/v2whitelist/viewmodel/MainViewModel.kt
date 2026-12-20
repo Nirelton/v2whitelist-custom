@@ -516,7 +516,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 }
                 
                 AppConfig.MSG_STATE_RELOAD_SERVER_LIST -> {
-                    reloadServerList()
+                    // Subscription migration/update broadcasts can arrive with thousands of profiles.
+                    reloadServerListAsync()
                 }
             }
         }
