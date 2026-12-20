@@ -400,19 +400,17 @@ object SmartConnectManager {
         val validResults = results.filter { it.third < Long.MAX_VALUE }
         
         if (profileCheckEnabled) {
-            for (candidate in validResults) {
-                if (NodeTesterManager.verifyProfile(context, candidate.first, forceTargetServiceCheck = true)) {
-                    vipFailCounters[candidate.first] = 0
-                    connectToBest(context, candidate, isStartup, isFromVipCache = true, networkContext = resolvedCtx)
-                    val leftovers = validResults.filter { it.first != candidate.first }
-                    if (leftovers.isNotEmpty()) {
-                        NodeTesterManager.verifyAndCacheLeftovers(context.applicationContext, leftovers)
-                    }
-                    return true
-                } else {
-                    recordVipFailure(candidate.first, candidate.second.remarks)
+            val candidate = findFirstVerifiedCandidate(context, validResults.take(3), maxCandidates = 3)
+            if (candidate != null) {
+                vipFailCounters[candidate.first] = 0
+                connectToBest(context, candidate, isStartup, isFromVipCache = true, networkContext = resolvedCtx)
+                val leftovers = validResults.filter { it.first != candidate.first }
+                if (leftovers.isNotEmpty()) {
+                    NodeTesterManager.verifyAndCacheLeftovers(context.applicationContext, leftovers)
                 }
+                return true
             }
+            validResults.take(3).forEach { recordVipFailure(it.first, it.second.remarks) }
         } else {
             val candidate = results.firstOrNull()
             if (candidate != null) {
