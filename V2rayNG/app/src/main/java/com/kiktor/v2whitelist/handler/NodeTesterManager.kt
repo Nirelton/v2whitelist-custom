@@ -336,7 +336,7 @@ object NodeTesterManager {
                     com.kiktor.v2whitelist.core.model.servicecheck.ServiceCheckItem(
                         id = "telegram",
                         name = "Telegram",
-                        url = "https://telegram.org"
+                        url = "https://web.telegram.org"
                     )
                 )
             } else {
