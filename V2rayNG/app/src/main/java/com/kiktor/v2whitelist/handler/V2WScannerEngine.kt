@@ -328,16 +328,17 @@ object V2WScannerEngine {
                     val candidateTriple = Triple(candidate.guid, candidate.profile, candidate.delay)
                     
                     if (profileCheckEnabled) {
-                        if (
+                        // A v2w_checked marker is emitted only after the native scanner
+                        // completes its full service/E2E/204 verification. Trust that result
+                        // instead of starting a second Xray instance to repeat the same checks.
+                        val candidateVerified = candidate.checkedByV2W ||
                             NodeTesterManager.verifyProfile(
                                 context = context,
                                 guid = candidate.guid,
                                 showStatus = (showInitStatus && internetStatus == 0),
-                                speedOnlyMode = candidate.checkedByV2W,
-                                preMeasuredLatencyMs = candidate.delay,
-                                forceTargetServiceCheck = !candidate.checkedByV2W
+                                forceTargetServiceCheck = true
                             )
-                        ) {
+                        if (candidateVerified) {
                             GeekModeLogger.log("v2w-core", "Connecting to verified node: ${candidate.profile.remarks}")
                             onCandidateConnected?.invoke(candidate.guid, candidate.profile)
                             scannerJob.cancel()
