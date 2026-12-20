@@ -961,9 +961,9 @@ object FullScanManager {
                             networkCondition = networkCondition,
                             networkCheckEnabled = networkCheckEnabled,
                             endpointEnabled = endpointEffective,
-                            totalScanned = awgScanResults.size,
+                            totalScanned = totalCount,
                             aliveCount = awgScanResults.count { it.second.alive },
-                            failedCount = awgScanResults.count { !it.second.alive }
+                            failedCount = totalCount - awgScanResults.count { it.second.alive }
                         )
                     )
                 }
