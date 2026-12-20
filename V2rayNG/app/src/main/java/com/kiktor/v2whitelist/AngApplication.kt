@@ -156,11 +156,6 @@ class AngApplication : Application(), Configuration.Provider {
                     // Release the UI even if local migration failed; MainActivity will then
                     // display the real stored state rather than a premature empty-state result.
                     SubscriptionHelper.completeStartupInitialization()
-                    com.kiktor.v2whitelist.util.MessageUtil.sendMsg2UI(
-                        this@AngApplication,
-                        AppConfig.MSG_STATE_RELOAD_SERVER_LIST,
-                        ""
-                    )
                 }
                 try {
                     SubscriptionHelper.syncRemoteDefaultsIfDue(this@AngApplication)
