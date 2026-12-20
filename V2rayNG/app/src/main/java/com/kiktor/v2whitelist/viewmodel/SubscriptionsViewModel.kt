@@ -56,6 +56,7 @@ class SubscriptionsViewModel : ViewModel() {
                 } else {
                     MmkvManager.removeServerViaSubid(subId)
                 }
+                SettingsChangeManager.makeSetupGroupTab()
             }
         }
     }
