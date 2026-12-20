@@ -29,6 +29,7 @@ object WarpGenerator {
         val builder = OkHttpClient.Builder()
             .connectTimeout(timeoutSeconds, TimeUnit.SECONDS)
             .readTimeout(timeoutSeconds, TimeUnit.SECONDS)
+            .callTimeout(timeoutSeconds, TimeUnit.SECONDS)
 
         val socksUser = SettingsManager.getSocksUser()
         val socksPass = SettingsManager.getSocksPass()
@@ -127,12 +128,13 @@ object WarpGenerator {
                 .build()
 
             val response = okHttpClient.newCall(request).execute()
-            if (!response.isSuccessful) {
-                GeekModeLogger.log("WarpGenerator", "WARP registration failed with HTTP code ${response.code}")
-                return null
-            }
+            response.use {
+                if (!it.isSuccessful) {
+                    GeekModeLogger.log("WarpGenerator", "WARP registration failed with HTTP code ${it.code}")
+                    return null
+                }
 
-            val bodyStr = response.body?.string() ?: return null
+                val bodyStr = it.body?.string() ?: return null
             val root = JsonUtil.parseString(bodyStr)?.asJsonObject ?: return null
             val configObj = root.getAsJsonObject("config") ?: return null
             val ifaceObj = configObj.getAsJsonObject("interface") ?: return null
@@ -148,10 +150,14 @@ object WarpGenerator {
             var peerPort = "2408"
             if (peerObj.has("endpoint")) {
                 val epObj = peerObj.getAsJsonObject("endpoint")
-                if (epObj.has("v4")) {
-                    val epV4 = epObj.get("v4")?.asString?.split(":")?.firstOrNull()
-                    if (!epV4.isNullOrBlank()) {
-                        peerEndpointIp = epV4
+                val rawV4Endpoint = epObj.get("v4")?.asString?.trim().orEmpty()
+                if (rawV4Endpoint.isNotEmpty()) {
+                    val separator = rawV4Endpoint.lastIndexOf(':')
+                    val endpointHost = if (separator > 0) rawV4Endpoint.substring(0, separator) else rawV4Endpoint
+                    val endpointPort = if (separator > 0) rawV4Endpoint.substring(separator + 1).toIntOrNull() else null
+                    if (endpointHost.isNotBlank()) peerEndpointIp = endpointHost
+                    if (endpointPort != null && endpointPort in 1..65535) {
+                        peerPort = endpointPort.toString()
                     }
                 }
             }
@@ -177,6 +183,7 @@ object WarpGenerator {
 
             GeekModeLogger.log("WarpGenerator", "Successfully generated WARP profile with IP $v4Address and endpoint $peerEndpointIp:$peerPort (Jc=$jc, Jmin=$jmin, Jmax=$jmax)")
             profile
+            }
         } catch (e: Exception) {
             GeekModeLogger.log("WarpGenerator", "Exception during WARP generation: ${e.message}")
             Log.e(AppConfig.TAG, "WarpGenerator error", e)
