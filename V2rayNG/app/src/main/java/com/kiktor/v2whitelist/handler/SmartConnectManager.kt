@@ -401,7 +401,7 @@ object SmartConnectManager {
         
         if (profileCheckEnabled) {
             for (candidate in validResults) {
-                if (NodeTesterManager.verifyProfile(context, candidate.first)) {
+                if (NodeTesterManager.verifyProfile(context, candidate.first, forceTargetServiceCheck = true)) {
                     vipFailCounters[candidate.first] = 0
                     connectToBest(context, candidate, isStartup, isFromVipCache = true, networkContext = resolvedCtx)
                     val leftovers = validResults.filter { it.first != candidate.first }
@@ -1162,7 +1162,7 @@ object SmartConnectManager {
                 // Если других доверенных серверов нет (или они не ответили), проверяем текущий доверенный сервер:
                 // если он жив, НЕ переключаемся на публичные подписки!
                 if (isCurrentPersonal && currentGuid != null && currentProfile != null) {
-                    val currentAlive = NodeTesterManager.verifyProfile(context, currentGuid, showStatus = false)
+                    val currentAlive = NodeTesterManager.verifyProfile(context, currentGuid, showStatus = false, forceTargetServiceCheck = true)
                     if (currentAlive) {
                         GeekModeLogger.log("SmartConnect", "PersonalServers: Current personal server ${currentProfile.remarks} is alive and no other personal servers available; staying on it")
                         connectToBest(context, Triple(currentGuid, currentProfile, 0L), isStartup = false)
@@ -1465,7 +1465,7 @@ object SmartConnectManager {
                 )
                 for (candidate in results) {
                     if (candidate.third == Long.MAX_VALUE) continue
-                    if (!profileCheck || NodeTesterManager.verifyProfile(context, candidate.first, showStatus = false)) {
+                    if (!profileCheck || NodeTesterManager.verifyProfile(context, candidate.first, showStatus = false, forceTargetServiceCheck = true)) {
                         connectToBest(context, candidate, isStartup = true, networkContext = networkContext)
                         NotificationManager.cancelFailoverNotification()
                         return true
