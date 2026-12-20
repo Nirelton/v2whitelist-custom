@@ -1462,31 +1462,36 @@ object SmartConnectManager {
     private suspend fun findFirstVerifiedCandidate(
         context: Context,
         candidates: List<Triple<String, ProfileItem, Long>>,
-        maxCandidates: Int = 6
+        maxCandidates: Int = 3
     ): Triple<String, ProfileItem, Long>? = coroutineScope {
-        val queue = candidates.distinctBy { it.first }.take(maxCandidates)
+        // Never fan out across a dozen TCP-live fallbacks. Probe only the three best
+        // ranked candidates in parallel, then stop as soon as one passes both target
+        // service checks. This keeps the connection path bounded on weak mobile links.
+        val queue = candidates.distinctBy { it.first }.take(maxCandidates.coerceIn(1, 3))
         if (queue.isEmpty()) return@coroutineScope null
 
-        // Verify a small group concurrently. The old fallback loop could spend 10-15 seconds
-        // on each of 12 TCP-live candidates, serially blocking Smart Connect for minutes.
-        val semaphore = Semaphore(3)
-        val checks = queue.mapIndexed { index, candidate ->
-            async(Dispatchers.IO) {
-                semaphore.withPermit {
-                    val passed = withTimeoutOrNull(7_000L) {
-                        NodeTesterManager.verifyProfile(
-                            context = context,
-                            guid = candidate.first,
-                            showStatus = false,
-                            forceTargetServiceCheck = true,
-                            skipSpeedTest = true
-                        )
-                    } ?: false
-                    if (passed) index to candidate else null
-                }
+        val winner = kotlinx.coroutines.CompletableDeferred<Triple<String, ProfileItem, Long>?>()
+        val completed = java.util.concurrent.atomic.AtomicInteger(0)
+        val jobs = queue.map { candidate ->
+            launch(Dispatchers.IO) {
+                val passed = withTimeoutOrNull(4_500L) {
+                    NodeTesterManager.verifyProfile(
+                        context = context,
+                        guid = candidate.first,
+                        showStatus = false,
+                        forceTargetServiceCheck = true,
+                        skipSpeedTest = true
+                    )
+                } ?: false
+                if (passed) winner.complete(candidate)
+                if (completed.incrementAndGet() == queue.size) winner.complete(null)
             }
         }
-        checks.awaitAll().filterNotNull().minByOrNull { it.first }?.second
+        try {
+            winner.await()
+        } finally {
+            jobs.forEach { it.cancel() }
+        }
     }
 
     private fun buildProportionalChunks(servers: List<Pair<String, ProfileItem>>, fastConnect: Boolean = false): List<List<Pair<String, ProfileItem>>> {
