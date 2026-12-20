@@ -953,7 +953,19 @@ object SmartConnectManager {
                 )
 
                 if (profileCheckEnabled) {
-                    for (candidate in results.filter { it.third < Long.MAX_VALUE }) {
+                    val measuredCandidates = results.filter { it.third < Long.MAX_VALUE }
+                    // If generic HTTP 204 latency probes fail, still test a small ranked
+                    // sample through the actual service verifier instead of reporting 0 servers.
+                    val serviceFallbackCandidates = results.asSequence()
+                        .filter { it.third == Long.MAX_VALUE }
+                        .take(12)
+                        .toList()
+                    val candidatesToVerify = measuredCandidates + serviceFallbackCandidates
+                    GeekModeLogger.log(
+                        "SmartConnect",
+                        "Verification queue: measured=${measuredCandidates.size}, service-fallback=${serviceFallbackCandidates.size}"
+                    )
+                    for (candidate in candidatesToVerify) {
                         if (NodeTesterManager.verifyProfile(context, candidate.first, showStatus = (internetStatus == 0))) {
                             best = candidate
                             break
