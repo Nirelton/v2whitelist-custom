@@ -933,6 +933,7 @@ object SmartConnectManager {
 
             val chunkedServers = buildProportionalChunks(proxyServers, fastConnect = true)
             var best: Triple<String, ProfileItem, Long>? = null
+            var deferredCacheCandidates: List<Triple<String, ProfileItem, Long>> = emptyList()
             val profileCheckEnabled = MmkvManager.decodeSettingsBool(AppConfig.PREF_PROFILE_CHECK_ENABLED, true)
 
             for ((index, chunk) in chunkedServers.withIndex()) {
@@ -994,10 +995,7 @@ object SmartConnectManager {
                 }
 
                 if (best != null) {
-                    val leftovers = results.filter { it.first != best.first && it.third < Long.MAX_VALUE }
-                    if (leftovers.isNotEmpty()) {
-                        NodeTesterManager.verifyAndCacheLeftovers(context.applicationContext, leftovers)
-                    }
+                    deferredCacheCandidates = results.filter { it.first != best.first && it.third < Long.MAX_VALUE }
                     break // Found a working server, stop testing other chunks
                 }
                 GeekModeLogger.log("SmartConnect", "No working server found in chunk ${index + 1}, moving to next chunk...")
@@ -1005,6 +1003,9 @@ object SmartConnectManager {
 
             if (best != null) {
                 connectToBest(context, best, isStartup = true, networkContext = esapCtx)
+                if (deferredCacheCandidates.isNotEmpty()) {
+                    NodeTesterManager.verifyAndCacheLeftovers(context.applicationContext, deferredCacheCandidates)
+                }
                 NotificationManager.cancelFailoverNotification()
                 return@withContext true
             }
@@ -1299,6 +1300,7 @@ object SmartConnectManager {
 
                 val chunkedServers = buildProportionalChunks(pool)
                 var nextBest: Triple<String, ProfileItem, Long>? = null
+                var deferredCacheCandidates: List<Triple<String, ProfileItem, Long>> = emptyList()
                 val profileCheckEnabled = MmkvManager.decodeSettingsBool(AppConfig.PREF_PROFILE_CHECK_ENABLED, true)
 
                 for ((index, chunk) in chunkedServers.withIndex()) {
@@ -1333,10 +1335,7 @@ object SmartConnectManager {
                     }
 
                     if (nextBest != null) {
-                        val leftovers = results.filter { it.first != nextBest.first && it.third < Long.MAX_VALUE }
-                        if (leftovers.isNotEmpty()) {
-                            NodeTesterManager.verifyAndCacheLeftovers(context.applicationContext, leftovers)
-                        }
+                        deferredCacheCandidates = results.filter { it.first != nextBest.first && it.third < Long.MAX_VALUE }
                         break
                     }
                     GeekModeLogger.log("SmartConnect", "No working server found in chunk ${index + 1}, moving to next chunk...")
@@ -1344,6 +1343,9 @@ object SmartConnectManager {
 
                 if (nextBest != null) {
                     connectToBest(context, nextBest, isStartup = false, networkContext = esapCtx)
+                    if (deferredCacheCandidates.isNotEmpty()) {
+                        NodeTesterManager.verifyAndCacheLeftovers(context.applicationContext, deferredCacheCandidates)
+                    }
                     NotificationManager.cancelFailoverNotification()
                     return@withContext true
                 }
