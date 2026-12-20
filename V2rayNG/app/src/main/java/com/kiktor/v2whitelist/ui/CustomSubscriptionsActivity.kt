@@ -76,22 +76,39 @@ class CustomSubscriptionsActivity : BaseActivity() {
                 var imported = 0
                 var rejected = 0
                 for (uri in uris) {
+                    var importedGuid: String? = null
                     var localSubId: String? = null
                     try {
-                        val content = contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
+                        val normalized = contentResolver.openInputStream(uri)
+                            ?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
+                            ?.removePrefix("\uFEFF")?.trim()
                             ?: throw IllegalStateException("Cannot read selected config")
-                        val normalized = content.removePrefix("\uFEFF").trim()
-                        if (!normalized.contains("[Interface]", ignoreCase = true) ||
-                            !normalized.contains("[Peer]", ignoreCase = true)
-                        ) {
-                            rejected++
-                            continue
-                        }
-                        val displayName = contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+                        val displayName = contentResolver.query(
+                            uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null
+                        )?.use { cursor ->
                             if (cursor.moveToFirst()) cursor.getString(0) else null
                         }?.substringBeforeLast('.')?.takeIf { it.isNotBlank() } ?: "WARP"
+
+                        val profile = com.kiktor.v2whitelist.fmt.WireguardFmt.parseWireguardConfFile(normalized)
+                            ?: throw IllegalArgumentException("Invalid WireGuard/AmneziaWG file")
+                        val port = profile.serverPort?.toIntOrNull()
+                        if (profile.secretKey.isNullOrBlank() ||
+                            profile.publicKey.isNullOrBlank() ||
+                            profile.server.isNullOrBlank() ||
+                            port == null || port !in 1..65535 ||
+                            profile.localAddress.isNullOrBlank()
+                        ) {
+                            throw IllegalArgumentException("Missing required WireGuard fields")
+                        }
+
                         val newSubId = "local_awg_${UUID.randomUUID().toString().replace("-", "")}"
                         localSubId = newSubId
+                        profile.remarks = displayName
+                        profile.subscriptionId = newSubId
+                        profile.description = com.kiktor.v2whitelist.handler.AngConfigManager.generateDescription(profile)
+                        importedGuid = MmkvManager.encodeServerConfig("", profile)
+                        MmkvManager.encodeServerRaw(importedGuid!!, normalized)
+
                         val subscription = SubscriptionItem().apply {
                             remarks = displayName
                             url = ""
@@ -99,12 +116,9 @@ class CustomSubscriptionsActivity : BaseActivity() {
                             autoUpdate = false
                         }
                         MmkvManager.encodeSubscription(newSubId, subscription)
-                        val (count, _) = com.kiktor.v2whitelist.handler.AngConfigManager.importBatchConfig(normalized, newSubId, false)
-                        if (count > 0) imported += count else {
-                            MmkvManager.removeSubscription(localSubId)
-                            rejected++
-                        }
+                        imported++
                     } catch (_: Exception) {
+                        importedGuid?.let { MmkvManager.removeServer(it) }
                         localSubId?.let { MmkvManager.removeSubscription(it) }
                         rejected++
                     }
