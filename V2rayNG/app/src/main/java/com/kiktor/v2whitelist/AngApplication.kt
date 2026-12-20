@@ -148,8 +148,25 @@ class AngApplication : Application(), Configuration.Provider {
                 .apply()
 
             CoroutineScope(Dispatchers.IO).launch {
-                SubscriptionHelper.checkAndSetupSubscription(this@AngApplication)
-                SubscriptionHelper.syncRemoteDefaultsIfDue(this@AngApplication)
+                try {
+                    SubscriptionHelper.checkAndSetupSubscription(this@AngApplication)
+                } catch (e: Exception) {
+                    Log.e(AppConfig.TAG, "Startup subscription initialization failed", e)
+                } finally {
+                    // Release the UI even if local migration failed; MainActivity will then
+                    // display the real stored state rather than a premature empty-state result.
+                    SubscriptionHelper.completeStartupInitialization()
+                    com.kiktor.v2whitelist.util.MessageUtil.sendMsg2UI(
+                        this@AngApplication,
+                        AppConfig.MSG_STATE_RELOAD_SERVER_LIST,
+                        ""
+                    )
+                }
+                try {
+                    SubscriptionHelper.syncRemoteDefaultsIfDue(this@AngApplication)
+                } catch (e: Exception) {
+                    Log.w(AppConfig.TAG, "Remote default-subscription sync failed", e)
+                }
             }
 
             // Регистрируем фоновое обновление подписки раз в час
