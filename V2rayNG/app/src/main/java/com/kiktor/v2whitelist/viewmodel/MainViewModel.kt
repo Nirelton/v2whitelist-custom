@@ -74,6 +74,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
      * Reloads the server list.
      */
     fun reloadServerList() {
+        // A synchronous reload is newer than any background load already in flight.
+        // Invalidate those jobs so they cannot overwrite this fresh list when they finish.
+        serverListLoadGeneration.incrementAndGet()
         serverList = MmkvManager.decodeServerList()
         updateCache()
         updateListAction.value = -1
