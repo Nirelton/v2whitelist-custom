@@ -959,7 +959,9 @@ object SmartConnectManager {
                         .filter { it.third == Long.MAX_VALUE }
                         .take(3)
                         .toList()
-                    val candidatesToVerify = (measuredCandidates + serviceFallbackCandidates).take(6)
+                    // Reserve one verification slot for a TCP-inconclusive profile:
+                    // a generic 204 probe can fail even when YouTube/Telegram work.
+                    val candidatesToVerify = measuredCandidates.take(2) + serviceFallbackCandidates.take(1)
                     GeekModeLogger.log(
                         "SmartConnect",
                         "Verification queue: measured=${measuredCandidates.size}, service-fallback=${serviceFallbackCandidates.size}"
@@ -1288,7 +1290,7 @@ object SmartConnectManager {
                             .filter { it.third == Long.MAX_VALUE }
                             .take(3)
                             .toList()
-                        nextBest = findFirstVerifiedCandidate(context, (measured + fallback).take(6))
+                        nextBest = findFirstVerifiedCandidate(context, measured.take(2) + fallback.take(1))
                     } else {
                         nextBest = results.firstOrNull()
                     }
@@ -1442,7 +1444,7 @@ object SmartConnectManager {
                     emptyList()
                 }
                 val candidate = if (profileCheck) {
-                    findFirstVerifiedCandidate(context, (measured + fallback).take(6))
+                    findFirstVerifiedCandidate(context, measured.take(2) + fallback.take(1))
                 } else {
                     results.firstOrNull()
                 }
