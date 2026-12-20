@@ -258,7 +258,7 @@ class MainActivity : HelperBaseActivity() {
             val (count, _) = com.kiktor.v2whitelist.handler.AngConfigManager.importBatchConfig(scanResult, "", true)
             if (count > 0) {
                 toast(getString(R.string.title_import_config_count, count))
-                mainViewModel.reloadServerList()
+                mainViewModel.reloadServerListAsync()
                 
                 // Авто-подключение после сканирования
                 val newServers = MmkvManager.decodeServerList()

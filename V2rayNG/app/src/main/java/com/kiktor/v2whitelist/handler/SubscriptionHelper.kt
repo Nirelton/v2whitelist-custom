@@ -724,14 +724,11 @@ object SubscriptionHelper {
                     return@withSubscriptionProxy false
                 }
 
-                val isBs = NetworkManager.checkInternetStatus() == 1
-
                 // Route policy: use the active VPN when it is available. Without a VPN,
-                // try Yandex first (especially useful on whitelist networks), then fall
-                // through to the regular mirrors/direct transports if Yandex returns zero.
-                val updateViaYandexFirst = !onlyViaVpn && !isVpnActive &&
-                    (forceYandexOnWhitelist || isBs ||
-                        MmkvManager.decodeSettingsBool(AppConfig.PREF_UPDATE_VIA_YANDEX_ON_BS, false))
+                // try Yandex first, then fall through to regular mirrors/direct transports
+                // if Yandex returns no configs. Avoid a blocking network-classification pass
+                // here: it delayed every subscription refresh and was redundant for routing.
+                val updateViaYandexFirst = !onlyViaVpn && !isVpnActive
                 if (updateViaYandexFirst) {
                     Log.i(AppConfig.TAG, "updateSubscription: Whitelist (БС) mode active and VPN is off, trying Yandex Translate transport first (sequential=$sequential)")
                     val count = YandexTranslateUpdater.updateAllViaYandex(context, isDebug = false, sequential = sequential)

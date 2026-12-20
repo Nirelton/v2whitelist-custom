@@ -79,6 +79,37 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /**
+     * Loads a potentially very large server pool away from the UI thread.
+     * Subscription-heavy installs can contain thousands of profiles; decoding each
+     * MMKV record synchronously during MainActivity.onCreate made first launch sluggish.
+     */
+    fun reloadServerListAsync() {
+        viewModelScope.launch(Dispatchers.Default) {
+            val ids = withContext(Dispatchers.IO) { MmkvManager.decodeServerList() }
+            val filterSubscriptionId = subscriptionId
+            val filterKeyword = keywordFilter
+            val loaded = withContext(Dispatchers.IO) {
+                ids.mapNotNull { guid ->
+                    val profile = MmkvManager.decodeServerConfig(guid) ?: return@mapNotNull null
+                    if (filterSubscriptionId.isNotEmpty() && filterSubscriptionId != profile.subscriptionId) {
+                        return@mapNotNull null
+                    }
+                    if (filterKeyword.isNotEmpty() &&
+                        !profile.remarks.contains(filterKeyword, ignoreCase = true)
+                    ) return@mapNotNull null
+                    ServersCache(guid, profile)
+                }
+            }
+            withContext(Dispatchers.Main) {
+                serverList = ids
+                serversCache.clear()
+                serversCache.addAll(loaded)
+                updateListAction.value = -1
+            }
+        }
+    }
+
+    /**
      * Removes a server by its GUID.
      * @param guid The GUID of the server to remove.
      */
