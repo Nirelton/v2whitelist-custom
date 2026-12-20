@@ -29,7 +29,6 @@ import java.net.SocketTimeoutException
 import com.kiktor.v2whitelist.enums.EConfigType
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
-import kotlin.random.Random
 
 object NodeTesterManager {
 
@@ -129,6 +128,9 @@ object NodeTesterManager {
         // AtomicBoolean вместо cancelChildren() — не ломает awaitAll() CancellationException-ом
         val foundFastServer = AtomicBoolean(false)
         val resultsList = mutableListOf<Triple<String, ProfileItem, Long>>()
+        val configBuildFailures = AtomicInteger(0)
+        val outboundProbeFailures = AtomicInteger(0)
+        val outboundProbeSuccesses = AtomicInteger(0)
 
         val hasHysteria = tcpAliveServers.any { it.second.configType == EConfigType.HYSTERIA2 }
         val effectiveTotalTimeout = if (hasHysteria) maxOf(totalTimeoutMs, 8000L) else totalTimeoutMs
@@ -142,16 +144,28 @@ object NodeTesterManager {
                             if (stopAfterFastServer && foundFastServer.get()) return@withPermit null
 
                             try {
-                                val randomUrl = testUrls[Random.nextInt(testUrls.size)]
+                                // Keep the latency probe deterministic. A random single URL made the
+                                // same server pass or fail depending on which unrelated endpoint was picked.
+                                val probeUrl = testUrls.first()
                                 val config = V2rayConfigManager.getV2rayConfig4Speedtest(context, guid)
                                 val serverTimeout = if (profile.configType == EConfigType.HYSTERIA2) 3000L else perServerTimeoutMs
-                                val delay = if (config.status) {
+                                if (!config.status || config.content.isBlank()) {
+                                    configBuildFailures.incrementAndGet()
+                                    GeekModeLogger.log("NodeTester", "Phase 2 config build failed for $guid (${profile.configType})")
+                                }
+                                val delay = if (config.status && config.content.isNotBlank()) {
                                     withTimeoutOrNull(serverTimeout) {
-                                        V2RayNativeManager.measureOutboundDelay(config.content, randomUrl)
+                                        V2RayNativeManager.measureOutboundDelay(config.content, probeUrl)
                                     } ?: -1L
                                 } else -1L
 
-                                val finalDelay = if (delay <= 0) Long.MAX_VALUE else delay
+                                val finalDelay = if (delay <= 0) {
+                                    outboundProbeFailures.incrementAndGet()
+                                    Long.MAX_VALUE
+                                } else {
+                                    outboundProbeSuccesses.incrementAndGet()
+                                    delay
+                                }
                                 val result = Triple(guid, profile, finalDelay)
                                 
                                 // Добавляем результат сразу, чтобы не потерять при таймауте чанка
@@ -187,7 +201,30 @@ object NodeTesterManager {
             throw kotlinx.coroutines.CancellationException("Scan cancelled")
         }
 
-        return resultsList.sortedBy { it.third }
+        // Phase 2 is a latency ranking pass, not an authority to discard a TCP-reachable
+        // profile. If the single HTTP probe times out (or the chunk watchdog fires), retain
+        // candidates so the service-aware verifier can test YouTube/Telegram through them.
+        synchronized(resultsList) {
+            val completed = resultsList.map { it.first }.toHashSet()
+            tcpAliveServers.forEach { (guid, profile) ->
+                if (guid !in completed) {
+                    resultsList.add(Triple(guid, profile, Long.MAX_VALUE))
+                }
+            }
+        }
+
+        GeekModeLogger.log(
+            "NodeTester",
+            "Phase 2 summary: tcp=${tcpAliveServers.size}, latencyOk=${outboundProbeSuccesses.get()}, " +
+                "latencyNoResponse=${outboundProbeFailures.get()}, configErrors=${configBuildFailures.get()}, " +
+                "retainedForServiceCheck=${resultsList.count { it.third == Long.MAX_VALUE }}"
+        )
+
+        val inputOrder = servers.mapIndexed { index, item -> item.first to index }.toMap()
+        return resultsList.sortedWith(
+            compareBy<Triple<String, ProfileItem, Long>> { it.third == Long.MAX_VALUE }
+                .thenBy { if (it.third == Long.MAX_VALUE) inputOrder[it.first] ?: Int.MAX_VALUE else it.third.toInt() }
+        )
     }
 
     /**
