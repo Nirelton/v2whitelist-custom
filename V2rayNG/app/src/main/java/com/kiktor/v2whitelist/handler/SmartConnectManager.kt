@@ -881,7 +881,7 @@ object SmartConnectManager {
             val lastSuccessfulGuid = MmkvManager.getValidLastServer()
             val recentSubscriptionOrder = MmkvManager.getRecentSuccessfulSubscriptions()
                 .withIndex().associate { it.value to it.index }
-            val prioritizedServers = filteredServers.sortedBy { (guid, profile, _) ->
+            val prioritizedServers = filteredServers.sortedBy { (guid, profile) ->
                 when {
                     guid == lastSuccessfulGuid -> -2
                     recentSubscriptionOrder.containsKey(profile.subscriptionId) ->

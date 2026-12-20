@@ -74,10 +74,10 @@ object NetworkManager {
             val domesticUrl = if (url2.startsWith("http://", true) || url2.startsWith("https://", true)) url2 else "https://$url2"
             val (foreignHttpOk, domesticHttpOk) = kotlinx.coroutines.runBlocking {
                 kotlinx.coroutines.coroutineScope {
-                    val foreign = kotlinx.coroutines.async(kotlinx.coroutines.Dispatchers.IO) {
+                    val foreign = async(kotlinx.coroutines.Dispatchers.IO) {
                         checkHttpAccess(foreignUrl, 1100)
                     }
-                    val domestic = kotlinx.coroutines.async(kotlinx.coroutines.Dispatchers.IO) {
+                    val domestic = async(kotlinx.coroutines.Dispatchers.IO) {
                         checkHttpAccess(domesticUrl, 1100)
                     }
                     foreign.await() to domestic.await()
