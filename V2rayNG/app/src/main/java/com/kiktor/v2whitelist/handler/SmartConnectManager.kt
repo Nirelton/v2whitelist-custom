@@ -946,9 +946,9 @@ object SmartConnectManager {
                 val results = NodeTesterManager.testServers(
                     context = context,
                     servers = chunk,
-                    tcpPrecheckTimeoutMs = 1600,
+                    tcpPrecheckTimeoutMs = 1200,
                     retryOnTcpTimeout = false,
-                    maxInconclusiveTimeouts = minOf(32, chunk.size)
+                    maxInconclusiveTimeouts = minOf(3, chunk.size)
                 )
 
                 if (profileCheckEnabled) {
@@ -1432,8 +1432,8 @@ object SmartConnectManager {
                 GeekModeLogger.log("SmartConnect", "Recovery scan batch ${index + 1}/${batches.size}: ${batch.size} candidates")
                 val results = NodeTesterManager.testServers(
                     context = context, servers = batch, totalTimeoutMs = 9000L, perServerTimeoutMs = 1800L,
-                    tcpPrecheckTimeoutMs = 1600, retryOnTcpTimeout = false,
-                    maxInconclusiveTimeouts = minOf(32, batch.size), stopAfterFastServer = true
+                    tcpPrecheckTimeoutMs = 1200, retryOnTcpTimeout = false,
+                    maxInconclusiveTimeouts = minOf(3, batch.size), stopAfterFastServer = true
                 )
                 val measured = results.filter { it.third < Long.MAX_VALUE }
                 val fallback = if (profileCheck) {
@@ -1474,7 +1474,7 @@ object SmartConnectManager {
         val completed = java.util.concurrent.atomic.AtomicInteger(0)
         val jobs = queue.map { candidate ->
             launch(Dispatchers.IO) {
-                val passed = withTimeoutOrNull(4_500L) {
+                val passed = withTimeoutOrNull(6_500L) {
                     NodeTesterManager.verifyProfile(
                         context = context,
                         guid = candidate.first,

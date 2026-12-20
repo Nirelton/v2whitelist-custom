@@ -46,14 +46,15 @@ object NodeTesterManager {
         servers: List<Pair<String, ProfileItem>>,
         totalTimeoutMs: Long = 6000,
         perServerTimeoutMs: Long = 1500,
-        tcpPrecheckTimeoutMs: Int = 2500,
-        retryOnTcpTimeout: Boolean = true,
-        maxInconclusiveTimeouts: Int = 12,
+        tcpPrecheckTimeoutMs: Int = 1200,
+        retryOnTcpTimeout: Boolean = false,
+        maxInconclusiveTimeouts: Int = 3,
         stopAfterFastServer: Boolean = true
     ): List<Triple<String, ProfileItem, Long>> {
         if (servers.isEmpty()) return emptyList()
 
-        GeekModeLogger.log("NodeTester", "testServers: Phase 1: TCP pre-check (2500ms + timeout retry up to 5000ms) for chunk of ${servers.size} servers")
+        val tcpPhaseStartedAt = System.currentTimeMillis()
+        GeekModeLogger.log("NodeTester", "testServers: Phase 1: TCP pre-check (${tcpPrecheckTimeoutMs}ms, retry=${retryOnTcpTimeout}) for chunk of ${servers.size} servers")
 
         // ── Этап 1: Быстрый параллельный TCP pre-check (1200 мс) ──────────────────
         val inconclusiveTimeouts = AtomicInteger(0)
@@ -117,7 +118,13 @@ object NodeTesterManager {
             return emptyList()
         }
 
-        GeekModeLogger.log("NodeTester", "testServers: Phase 2: ${tcpAliveServers.size}/${servers.size} candidates passed TCP or had inconclusive timeouts, checking HTTP 204 delay")
+        GeekModeLogger.log(
+            "NodeTester",
+            "Phase 1 complete in ${System.currentTimeMillis() - tcpPhaseStartedAt}ms: " +
+                "${tcpAliveServers.size}/${servers.size} candidates (including ${inconclusiveTimeouts.get()} inconclusive TCP timeouts)"
+        )
+        val latencyPhaseStartedAt = System.currentTimeMillis()
+        GeekModeLogger.log("NodeTester", "testServers: Phase 2: ${tcpAliveServers.size}/${servers.size} candidates checking HTTP 204 delay")
 
         val testUrls = listOf(
             AppConfig.DELAY_TEST_URL,
@@ -218,7 +225,8 @@ object NodeTesterManager {
             "NodeTester",
             "Phase 2 summary: tcp=${tcpAliveServers.size}, latencyOk=${outboundProbeSuccesses.get()}, " +
                 "latencyNoResponse=${outboundProbeFailures.get()}, configErrors=${configBuildFailures.get()}, " +
-                "retainedForServiceCheck=${resultsList.count { it.third == Long.MAX_VALUE }}"
+                "retainedForServiceCheck=${resultsList.count { it.third == Long.MAX_VALUE }}, " +
+                "latencyPhaseMs=${System.currentTimeMillis() - latencyPhaseStartedAt}"
         )
 
         val inputOrder = servers.mapIndexed { index, item -> item.first to index }.toMap()

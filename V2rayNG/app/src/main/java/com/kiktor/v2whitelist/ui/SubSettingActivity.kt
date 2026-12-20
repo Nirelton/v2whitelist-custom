@@ -9,6 +9,7 @@ import android.util.Log
 import android.view.LayoutInflater
 import android.view.Menu
 import android.view.MenuItem
+import android.widget.EditText
 import androidx.activity.viewModels
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
@@ -85,11 +86,6 @@ class SubSettingActivity : BaseActivity() {
             true
         }
 
-        R.id.import_awg_config -> {
-            importAwgFiles.launch(arrayOf("*/*"))
-            true
-        }
-
         R.id.sub_update -> {
             showLoading()
 
@@ -120,22 +116,41 @@ class SubSettingActivity : BaseActivity() {
             var imported = 0
             var rejected = 0
             for (uri in uris) {
+                var importedGuid: String? = null
                 var subId: String? = null
                 try {
-                    val content = contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
+                    val normalized = contentResolver.openInputStream(uri)
+                        ?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
+                        ?.removePrefix("\uFEFF")?.trim()
                         ?: throw IllegalStateException("Cannot read selected config")
-                    val normalized = content.removePrefix("\uFEFF").trim()
-                    if (!normalized.contains("[Interface]", ignoreCase = true) ||
-                        !normalized.contains("[Peer]", ignoreCase = true)
-                    ) {
-                        rejected++
-                        continue
-                    }
-                    val displayName = contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+                    val displayName = contentResolver.query(
+                        uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null
+                    )?.use { cursor ->
                         if (cursor.moveToFirst()) cursor.getString(0) else null
                     }?.substringBeforeLast('.')?.takeIf { it.isNotBlank() } ?: "WARP"
+
+                    // Parse and validate the complete file before creating either the
+                    // subscription row or its server profile. This avoids ghost entries.
+                    val profile = com.kiktor.v2whitelist.fmt.WireguardFmt.parseWireguardConfFile(normalized)
+                        ?: throw IllegalArgumentException("Invalid WireGuard/AmneziaWG file")
+                    val port = profile.serverPort?.toIntOrNull()
+                    if (profile.secretKey.isNullOrBlank() ||
+                        profile.publicKey.isNullOrBlank() ||
+                        profile.server.isNullOrBlank() ||
+                        port == null || port !in 1..65535 ||
+                        profile.localAddress.isNullOrBlank()
+                    ) {
+                        throw IllegalArgumentException("Missing required WireGuard fields")
+                    }
+
                     val localSubId = "local_awg_${UUID.randomUUID().toString().replace("-", "")}"
                     subId = localSubId
+                    profile.remarks = displayName
+                    profile.subscriptionId = localSubId
+                    profile.description = AngConfigManager.generateDescription(profile)
+                    importedGuid = MmkvManager.encodeServerConfig("", profile)
+                    MmkvManager.encodeServerRaw(importedGuid!!, normalized)
+
                     val subscription = SubscriptionItem().apply {
                         remarks = displayName
                         url = ""
@@ -143,12 +158,9 @@ class SubSettingActivity : BaseActivity() {
                         autoUpdate = false
                     }
                     MmkvManager.encodeSubscription(localSubId, subscription)
-                    val (count, _) = AngConfigManager.importBatchConfig(normalized, localSubId, false)
-                    if (count > 0) imported += count else {
-                        MmkvManager.removeSubscription(localSubId)
-                        rejected++
-                    }
+                    imported++
                 } catch (e: Exception) {
+                    importedGuid?.let { MmkvManager.removeServer(it) }
                     subId?.let { MmkvManager.removeSubscription(it) }
                     rejected++
                     Log.e(AppConfig.TAG, "Failed to import local WireGuard/WARP config", e)
@@ -163,6 +175,30 @@ class SubSettingActivity : BaseActivity() {
         }
     }
 
+    private fun showRenameLocalAwgDialog(guid: String) {
+        val subscription = MmkvManager.decodeSubscription(guid) ?: return
+        val input = EditText(this).apply {
+            setSingleLine(true)
+            setText(subscription.remarks)
+            setSelection(text.length)
+        }
+        AlertDialog.Builder(this)
+            .setTitle(R.string.sub_setting_remarks)
+            .setView(input)
+            .setPositiveButton(android.R.string.ok) { _, _ ->
+                val newName = input.text.toString().trim()
+                if (newName.isBlank()) {
+                    toast(R.string.sub_setting_remarks)
+                    return@setPositiveButton
+                }
+                subscription.remarks = newName
+                MmkvManager.encodeSubscription(guid, subscription)
+                refreshData()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
     @SuppressLint("NotifyDataSetChanged")
     fun refreshData() {
         viewModel.reload()
@@ -171,10 +207,14 @@ class SubSettingActivity : BaseActivity() {
 
     private inner class ActivityAdapterListener : BaseAdapterListener {
         override fun onEdit(guid: String, position: Int) {
-            startActivity(
-                Intent(ownerActivity, SubEditActivity::class.java)
-                    .putExtra("subId", guid)
-            )
+            if (guid.startsWith("local_awg_")) {
+                showRenameLocalAwgDialog(guid)
+            } else {
+                startActivity(
+                    Intent(ownerActivity, SubEditActivity::class.java)
+                        .putExtra("subId", guid)
+                )
+            }
         }
 
         override fun onRemove(guid: String, position: Int) {

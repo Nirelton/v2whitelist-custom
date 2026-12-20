@@ -24,11 +24,11 @@ object V2WScannerEngine {
         val checkedByV2W: Boolean
     )
 
-    // The native scanner must always yield control to the classic verifier.
-    // 8-16s is enough for its configured 6s per-node probe window without
-    // allowing a stalled JNI callback to freeze Smart Connect indefinitely.
+    // The native scanner must yield promptly to the classic verifier. Its own
+    // per-node timeout is 6s; cap the fast-connect watchdog so a stalled JNI
+    // callback cannot add another 16 seconds before the fallback starts.
     internal fun scanWatchdogTimeoutMs(candidateCount: Int): Long =
-        (candidateCount.coerceAtLeast(1).toLong() * 60L).coerceIn(8_000L, 16_000L)
+        (candidateCount.coerceAtLeast(1).toLong() * 45L).coerceIn(7_000L, 12_000L)
 
     private fun stripQueryParam(url: String, key: String): String {
         return url.replace(Regex("""([?&])${Regex.escape(key)}=[^&#]+(&?)""")) { match ->
