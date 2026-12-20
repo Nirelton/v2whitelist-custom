@@ -156,6 +156,26 @@ class SmartServerSelectorTest {
     }
 
     @Test
+    fun testAutoWhitelistDoesNotFallbackToAllServersWhenNoWhitelistMetadataMatches() {
+        val candidates = listOf(
+            "vpn_node" to createProfile("VPN Node", "sub_vpn"),
+            "youtube_node" to createProfile("YouTube Node", "sub_yt")
+        )
+        val scenariosMap = mapOf(
+            "sub_vpn" to setOf(CustomSubData.SCENARIO_BLACKLIST),
+            "sub_yt" to setOf(CustomSubData.SCENARIO_YOUTUBE)
+        )
+        val config = SmartServerFilterConfig(
+            locationFilterMode = LocationFilterMode.DISABLED,
+            appScenario = AppScenario.AUTO,
+            internetStatus = NetworkStatusChecker.STATUS_WHITELIST_ONLY,
+            subscriptionScenariosMap = scenariosMap,
+            filterByScenario = true
+        )
+        assertTrue(SmartServerSelector.filterServerPairs(candidates, config).isEmpty())
+    }
+
+    @Test
     fun testRankServersWithVipPreference() {
         val candidates = listOf(
             "reg1" to createProfile("Server 1", "sub1"),
