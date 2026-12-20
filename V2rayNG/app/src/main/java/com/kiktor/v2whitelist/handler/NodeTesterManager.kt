@@ -242,12 +242,13 @@ object NodeTesterManager {
         ignoreCustomEndpoint: Boolean = true,
         speedOnlyMode: Boolean = false,
         preMeasuredLatencyMs: Long = 0L,
-        forceTargetServiceCheck: Boolean = false
+        forceTargetServiceCheck: Boolean = false,
+        skipSpeedTest: Boolean = false
     ): Boolean {
         if (!currentCoroutineContext().isActive) return false
         AndroidEsapManager.recordVerifyOutcome(guid, false, null)
 
-        val speedCheckEnabled = customMinMbps != null || MmkvManager.decodeSettingsBool(AppConfig.PREF_PROFILE_SPEED_CHECK_ENABLED, true)
+        val speedCheckEnabled = !skipSpeedTest && (customMinMbps != null || MmkvManager.decodeSettingsBool(AppConfig.PREF_PROFILE_SPEED_CHECK_ENABLED, true))
         if (speedOnlyMode && !speedCheckEnabled) {
             if (preMeasuredLatencyMs > 0) {
                 MmkvManager.encodeServerTestDelayMillis(guid, preMeasuredLatencyMs)
