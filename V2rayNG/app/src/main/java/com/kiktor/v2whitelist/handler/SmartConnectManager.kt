@@ -920,7 +920,13 @@ object SmartConnectManager {
                     sendStatus(context, context.getString(R.string.status_testing_servers))
                 }
 
-                val results = NodeTesterManager.testServers(context, chunk)
+                val results = NodeTesterManager.testServers(
+                    context = context,
+                    servers = chunk,
+                    tcpPrecheckTimeoutMs = 1600,
+                    retryOnTcpTimeout = false,
+                    maxInconclusiveTimeouts = minOf(32, chunk.size)
+                )
 
                 if (profileCheckEnabled) {
                     for (candidate in results.filter { it.third < Long.MAX_VALUE }) {

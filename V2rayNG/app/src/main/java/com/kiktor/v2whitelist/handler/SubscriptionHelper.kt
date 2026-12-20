@@ -650,7 +650,8 @@ object SubscriptionHelper {
         context: Context,
         isStartup: Boolean = false,
         sequential: Boolean = false,
-        silent: Boolean = false
+        silent: Boolean = false,
+        forceYandexOnWhitelist: Boolean = false
     ) = withContext(Dispatchers.IO) {
         if (silent) {
             if (!updateMutex.tryLock()) {
@@ -723,7 +724,7 @@ object SubscriptionHelper {
                     return@withSubscriptionProxy false
                 }
 
-                val updateViaYandexOnBs = !onlyViaVpn && MmkvManager.decodeSettingsBool(AppConfig.PREF_UPDATE_VIA_YANDEX_ON_BS, false)
+                val updateViaYandexOnBs = !onlyViaVpn && (forceYandexOnWhitelist || MmkvManager.decodeSettingsBool(AppConfig.PREF_UPDATE_VIA_YANDEX_ON_BS, false))
                 val isBs = NetworkManager.checkInternetStatus() == 1
 
                 // Яндекс-обход работает ТОЛЬКО если:

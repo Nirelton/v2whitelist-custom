@@ -8,11 +8,11 @@ import com.kiktor.v2whitelist.dto.ProfileItem
  * Извлекает настройки из MMKV и вызывает общий алгоритм из :core:subscription.
  */
 object ChunkingHelper {
-    fun buildProportionalChunks(servers: List<Pair<String, ProfileItem>>): List<List<Pair<String, ProfileItem>>> {
+    fun buildProportionalChunks(servers: List<Pair<String, ProfileItem>>, chunkSizeOverride: Int? = null): List<List<Pair<String, ProfileItem>>> {
         if (servers.isEmpty()) return emptyList()
 
         val chunkSizeStr = MmkvManager.decodeSettingsString(AppConfig.PREF_CHUNK_SIZE) ?: "20"
-        val chunkSize = chunkSizeStr.toIntOrNull()?.takeIf { it > 0 } ?: 20
+        val chunkSize = chunkSizeOverride?.coerceIn(32, 128) ?: (chunkSizeStr.toIntOrNull()?.takeIf { it > 0 } ?: 20)
         val preset = MmkvManager.decodeSettingsString(AppConfig.PREF_CHUNK_PRESET) ?: "equal"
 
         val allSubs = MmkvManager.decodeSubscriptions().associate { it.guid to it.subscription }

@@ -34,7 +34,7 @@ import kotlin.random.Random
 object NodeTesterManager {
 
     private val testSemaphore = Semaphore(48)
-    private val tcpPrecheckSemaphore = Semaphore(24)
+    private val tcpPrecheckSemaphore = Semaphore(48)
 
     /**
      * Тестирует серверы батча параллельно в 2 этапа и возвращает результаты, отсортированные по задержке.
