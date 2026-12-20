@@ -53,7 +53,15 @@ object V2WScannerEngine {
             ""
         }
         val endpointE2e = MmkvManager.decodeSettingsBool(AppConfig.PREF_ENDPOINT_E2E_CHECK_ENABLED, true)
-        val services = ServiceCheckManager.loadServices().toMutableList()
+        val serviceCheckEnabled = ServiceCheckManager.isServiceCheckEnabled()
+        val services = ServiceCheckManager.loadServices().map { service ->
+            // The global service-check toggle controls optional services only.
+            // YouTube and Telegram remain mandatory for Smart Connect.
+            if (service.id.equals("youtube", ignoreCase = true) ||
+                service.id.equals("telegram", ignoreCase = true)
+            ) service.copy(enabled = true)
+            else service.copy(enabled = service.enabled && serviceCheckEnabled)
+        }.toMutableList()
         // Smart Connect must always verify the two services that define whether
         // a whitelist bypass is useful. User-disabled generic checks must not
         // let the native scanner accept a node that cannot reach YouTube/Telegram.
