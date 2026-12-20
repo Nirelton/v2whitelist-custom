@@ -430,7 +430,14 @@ class MainActivity : HelperBaseActivity() {
         }
 
         setupViewModel()
-        mainViewModel.reloadServerList()
+        // Load cached profiles without blocking the first frame. Reload once more after
+        // Application finishes migrating/creating the default subscription records.
+        mainViewModel.reloadServerListAsync()
+        lifecycleScope.launch {
+            SubscriptionHelper.awaitStartupInitialization()
+            mainViewModel.reloadServerListAsync()
+            updateSubscriptionStatusUI()
+        }
 
         SubscriptionHelper.migrateLegacyModeIfNeeded()
         updateModeButtonUI()
@@ -1345,6 +1352,8 @@ class MainActivity : HelperBaseActivity() {
             return
         }
         if (isSubscriptionUpdating) return
+        // Do not report NO_SUBS while Application is still creating/migrating defaults.
+        if (!SubscriptionHelper.isStartupInitializationComplete()) return
         layoutLastUpdate?.visibility = android.view.View.VISIBLE
 
         val subs = MmkvManager.decodeSubscriptions()
