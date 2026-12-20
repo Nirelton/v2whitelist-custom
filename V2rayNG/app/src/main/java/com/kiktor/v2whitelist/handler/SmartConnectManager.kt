@@ -959,36 +959,16 @@ object SmartConnectManager {
                     // sample through the actual service verifier instead of reporting 0 servers.
                     val serviceFallbackCandidates = results.asSequence()
                         .filter { it.third == Long.MAX_VALUE }
-                        .take(12)
+                        .take(3)
                         .toList()
-                    val candidatesToVerify = measuredCandidates + serviceFallbackCandidates
+                    val candidatesToVerify = (measuredCandidates + serviceFallbackCandidates).take(6)
                     GeekModeLogger.log(
                         "SmartConnect",
                         "Verification queue: measured=${measuredCandidates.size}, service-fallback=${serviceFallbackCandidates.size}"
                     )
-                    for (candidate in candidatesToVerify) {
-                        if (NodeTesterManager.verifyProfile(
-                                context,
-                                candidate.first,
-                                showStatus = (internetStatus == 0),
-                                forceTargetServiceCheck = true
-                            )
-                        ) {
-                            best = candidate
-                            break
-                        } else {
-                            val outcome = AndroidEsapManager.consumeVerifyOutcome(candidate.first)
-                            AndroidEsapManager.recordSmartConnectCandidate(
-                                guid = candidate.first,
-                                profile = candidate.second,
-                                alive = outcome?.first ?: false,
-                                latencyMs = outcome?.second ?: candidate.third.takeIf { it < Long.MAX_VALUE },
-                                isExitNode = esapMode == com.kiktor.v2whitelist.core.domain.esap.EsapMode.EXIT_NODE
-                            )
-                            if (internetStatus == 0) {
-                                sendStatus(context, context.getString(R.string.status_profile_check_failed))
-                            }
-                        }
+                    best = findFirstVerifiedCandidate(context, candidatesToVerify)
+                    if (best == null && internetStatus == 0) {
+                        sendStatus(context, context.getString(R.string.status_profile_check_failed))
                     }
                 } else {
                     best = results.firstOrNull()
@@ -1145,14 +1125,9 @@ object SmartConnectManager {
                         // verify a bounded TCP-live fallback sample against YouTube/Telegram.
                         val fallback = results.asSequence()
                             .filter { it.third == Long.MAX_VALUE }
-                            .take(8)
+                            .take(3)
                             .toList()
-                        for (candidate in valid + fallback) {
-                            if (NodeTesterManager.verifyProfile(context, candidate.first, forceTargetServiceCheck = true)) {
-                                bestPersonal = candidate
-                                break
-                            }
-                        }
+                        bestPersonal = findFirstVerifiedCandidate(context, (valid + fallback).take(6))
                     } else {
                         bestPersonal = results.firstOrNull()
                     }
@@ -1313,23 +1288,9 @@ object SmartConnectManager {
                         val measured = results.filter { it.third < Long.MAX_VALUE }
                         val fallback = results.asSequence()
                             .filter { it.third == Long.MAX_VALUE }
-                            .take(8)
+                            .take(3)
                             .toList()
-                        for (candidate in measured + fallback) {
-                            if (NodeTesterManager.verifyProfile(context, candidate.first, forceTargetServiceCheck = true)) {
-                                nextBest = candidate
-                                break
-                            } else {
-                                val outcome = AndroidEsapManager.consumeVerifyOutcome(candidate.first)
-                                AndroidEsapManager.recordSmartConnectCandidate(
-                                    guid = candidate.first,
-                                    profile = candidate.second,
-                                    alive = outcome?.first ?: false,
-                                    latencyMs = outcome?.second ?: candidate.third.takeIf { it < Long.MAX_VALUE },
-                                    isExitNode = esapMode == com.kiktor.v2whitelist.core.domain.esap.EsapMode.EXIT_NODE
-                                )
-                            }
-                        }
+                        nextBest = findFirstVerifiedCandidate(context, (measured + fallback).take(6))
                     } else {
                         nextBest = results.firstOrNull()
                     }
@@ -1478,17 +1439,19 @@ object SmartConnectManager {
                 )
                 val measured = results.filter { it.third < Long.MAX_VALUE }
                 val fallback = if (profileCheck) {
-                    results.asSequence().filter { it.third == Long.MAX_VALUE }.take(12).toList()
+                    results.asSequence().filter { it.third == Long.MAX_VALUE }.take(3).toList()
                 } else {
                     emptyList()
                 }
-                val candidatesToVerify = if (profileCheck) measured + fallback else results
-                for (candidate in candidatesToVerify) {
-                    if (!profileCheck || NodeTesterManager.verifyProfile(context, candidate.first, showStatus = false, forceTargetServiceCheck = true)) {
-                        connectToBest(context, candidate, isStartup = true, networkContext = networkContext)
-                        NotificationManager.cancelFailoverNotification()
-                        return true
-                    }
+                val candidate = if (profileCheck) {
+                    findFirstVerifiedCandidate(context, (measured + fallback).take(6))
+                } else {
+                    results.firstOrNull()
+                }
+                if (candidate != null) {
+                    connectToBest(context, candidate, isStartup = true, networkContext = networkContext)
+                    NotificationManager.cancelFailoverNotification()
+                    return true
                 }
             }
         }
@@ -1496,6 +1459,36 @@ object SmartConnectManager {
         GeekModeLogger.log("SmartConnect", "Recovery: refreshed subscriptions still contain no verified working profile")
         sendStatus(context, context.getString(R.string.status_no_servers))
         return false
+    }
+
+    private suspend fun findFirstVerifiedCandidate(
+        context: Context,
+        candidates: List<Triple<String, ProfileItem, Long>>,
+        maxCandidates: Int = 6
+    ): Triple<String, ProfileItem, Long>? = coroutineScope {
+        val queue = candidates.distinctBy { it.first }.take(maxCandidates)
+        if (queue.isEmpty()) return@coroutineScope null
+
+        // Verify a small group concurrently. The old fallback loop could spend 10-15 seconds
+        // on each of 12 TCP-live candidates, serially blocking Smart Connect for minutes.
+        val semaphore = Semaphore(3)
+        val checks = queue.mapIndexed { index, candidate ->
+            async(Dispatchers.IO) {
+                semaphore.withPermit {
+                    val passed = withTimeoutOrNull(7_000L) {
+                        NodeTesterManager.verifyProfile(
+                            context = context,
+                            guid = candidate.first,
+                            showStatus = false,
+                            forceTargetServiceCheck = true,
+                            skipSpeedTest = true
+                        )
+                    } ?: false
+                    if (passed) index to candidate else null
+                }
+            }
+        }
+        checks.awaitAll().filterNotNull().minByOrNull { it.first }?.second
     }
 
     private fun buildProportionalChunks(servers: List<Pair<String, ProfileItem>>, fastConnect: Boolean = false): List<List<Pair<String, ProfileItem>>> {
