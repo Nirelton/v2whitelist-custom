@@ -515,6 +515,9 @@ object NodeTesterManager {
     ) {
         val limitedCandidates = candidates.take(3)
         CoroutineScope(Dispatchers.IO).launch {
+            // This is background cache warm-up, never part of the active connection path.
+            // Let the selected profile finish connecting before spending sockets/CPU on leftovers.
+            delay(12_000L)
             kotlinx.coroutines.withTimeoutOrNull(30_000L) {
                 val profileCheckEnabled = MmkvManager.decodeSettingsBool(AppConfig.PREF_PROFILE_CHECK_ENABLED, true)
                 for (candidate in limitedCandidates) {
