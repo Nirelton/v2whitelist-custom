@@ -81,7 +81,12 @@ class SubscriptionUpdaterWorker(
             // sequential=true: перебираем зеркала по одному, без параллельных GlobalScope-корутин.
             // Ограничиваем таймаутом 2 минуты, чтобы воркер не зависал в фоне бесконечно
             val completed = kotlinx.coroutines.withTimeoutOrNull(120_000L) {
-                SubscriptionHelper.updateSubscription(applicationContext, sequential = true, silent = true)
+                SubscriptionHelper.updateSubscription(
+                    applicationContext,
+                    sequential = true,
+                    silent = true,
+                    forceYandexOnWhitelist = true
+                )
                 true
             }
             if (completed == true) {
