@@ -56,6 +56,20 @@ object SubscriptionHelper {
     private val updateMutex = Mutex()
     private val isSyncingRemoteDefaults = java.util.concurrent.atomic.AtomicBoolean(false)
 
+    // Application performs default-subscription migration asynchronously. MainActivity
+    // must not display "no subscriptions" until that one-time initialization has finished.
+    private val startupInitialization = kotlinx.coroutines.CompletableDeferred<Unit>()
+
+    fun isStartupInitializationComplete(): Boolean = startupInitialization.isCompleted
+
+    suspend fun awaitStartupInitialization() {
+        startupInitialization.await()
+    }
+
+    fun completeStartupInitialization() {
+        startupInitialization.complete(Unit)
+    }
+
     internal fun shouldAllowDirect(onlyViaVpn: Boolean, allowDirectViaSystemVpn: Boolean): Boolean =
         !onlyViaVpn || allowDirectViaSystemVpn
 
