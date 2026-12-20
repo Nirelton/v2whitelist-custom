@@ -53,8 +53,28 @@ object V2WScannerEngine {
             ""
         }
         val endpointE2e = MmkvManager.decodeSettingsBool(AppConfig.PREF_ENDPOINT_E2E_CHECK_ENABLED, true)
-        val serviceCheckEnabled = ServiceCheckManager.isServiceCheckEnabled()
-        val services = ServiceCheckManager.loadServices()
+        val services = ServiceCheckManager.loadServices().toMutableList()
+        // Smart Connect must always verify the two services that define whether
+        // a whitelist bypass is useful. User-disabled generic checks must not
+        // let the native scanner accept a node that cannot reach YouTube/Telegram.
+        val mandatoryTargets = listOf(
+            com.kiktor.v2whitelist.core.model.servicecheck.ServiceCheckItem(
+                id = "youtube",
+                name = "YouTube",
+                url = "https://www.youtube.com/generate_204",
+                enabled = true
+            ),
+            com.kiktor.v2whitelist.core.model.servicecheck.ServiceCheckItem(
+                id = "telegram",
+                name = "Telegram",
+                url = "https://web.telegram.org",
+                enabled = true
+            )
+        )
+        mandatoryTargets.forEach { required ->
+            val index = services.indexOfFirst { it.id.equals(required.id, ignoreCase = true) }
+            if (index >= 0) services[index] = required else services.add(required)
+        }
         val destUrl = MmkvManager.decodeSettingsString(AppConfig.PREF_DELAY_TEST_URL)
             ?.trim()
             ?.takeIf { it.startsWith("http://") || it.startsWith("https://") }
@@ -80,7 +100,7 @@ object V2WScannerEngine {
             put("dest_url", destUrl)
             put("endpoint_url", endpointUrl)
             put("endpoint_e2e", endpointE2e)
-            put("service_check", serviceCheckEnabled && endpointUrl.isBlank())
+            put("service_check", true)
             put("services", servicesArray)
         }
         return "#v2w-opts:${root}"
@@ -306,7 +326,8 @@ object V2WScannerEngine {
                                 guid = candidate.guid,
                                 showStatus = (showInitStatus && internetStatus == 0),
                                 speedOnlyMode = candidate.checkedByV2W,
-                                preMeasuredLatencyMs = candidate.delay
+                                preMeasuredLatencyMs = candidate.delay,
+                                forceTargetServiceCheck = !candidate.checkedByV2W
                             )
                         ) {
                             GeekModeLogger.log("v2w-core", "Connecting to verified node: ${candidate.profile.remarks}")
