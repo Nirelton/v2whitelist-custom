@@ -296,9 +296,20 @@ object SmartConnectManager {
             excludeGuid = excludeGuid,
             overrideInternetStatus = resolvedNetStatus
         )
+        val lastSuccessfulGuid = MmkvManager.getValidLastServer()
+        val recentSubscriptionOrder = MmkvManager.getRecentSuccessfulSubscriptions()
+            .withIndex().associate { it.value to it.index }
+        val orderedVipCandidates = rawFilteredVip.sortedBy { (guid, profile) ->
+            when {
+                guid == lastSuccessfulGuid -> -2
+                recentSubscriptionOrder.containsKey(profile.subscriptionId) ->
+                    recentSubscriptionOrder[profile.subscriptionId]!! - 1
+                else -> Int.MAX_VALUE
+            }
+        }
         val filteredVipCandidates = if (useSwitchCooldown) {
             val (freshVip, cooledVip) = switchCooldown.partitionWithFallback(
-                candidates = rawFilteredVip,
+                candidates = orderedVipCandidates,
                 guidSelector = { it.first },
                 hardExcludeGuids = setOfNotNull(excludeGuid)
             )
@@ -308,7 +319,7 @@ object SmartConnectManager {
                 else -> emptyList()
             }
         } else {
-            rawFilteredVip
+            orderedVipCandidates
         }
         val (awgVipCandidates, proxyVipCandidates) = filteredVipCandidates.partition { it.second.isAmneziaWg }
         val awgFirst = shouldTryAwgBeforeProxy(filteredVipCandidates)
@@ -467,6 +478,7 @@ object SmartConnectManager {
 
         MmkvManager.addVipServer(best.first)
         MmkvManager.saveLastConnectedServer(best.first)
+        MmkvManager.recordSuccessfulSubscription(subId)
         GeekModeLogger.log("SmartConnect", "SmartConnect: server ${best.second.remarks} saved to top cache")
 
         // Завершаем фазу сканирования до запуска/переключения сервиса, чтобы MSG_STATE_START_SUCCESS
@@ -864,6 +876,20 @@ object SmartConnectManager {
                 networkContext = esapCtx,
                 mode = esapMode
             )
+            // Preserve the ESAP ranking inside each history tier while trying the
+            // latest successful subscription before older successful subscriptions.
+            val lastSuccessfulGuid = MmkvManager.getValidLastServer()
+            val recentSubscriptionOrder = MmkvManager.getRecentSuccessfulSubscriptions()
+                .withIndex().associate { it.value to it.index }
+            val prioritizedServers = filteredServers.sortedBy { (guid, profile, _) ->
+                when {
+                    guid == lastSuccessfulGuid -> -2
+                    recentSubscriptionOrder.containsKey(profile.subscriptionId) ->
+                        recentSubscriptionOrder[profile.subscriptionId]!! - 1
+                    else -> Int.MAX_VALUE
+                }
+            }
+
 
             if (filteredServers.isEmpty()) {
                 GeekModeLogger.log("SmartConnect", "No eligible servers in current pool; entering subscription recovery")
@@ -871,15 +897,15 @@ object SmartConnectManager {
             }
             // Prefer the protocol with the better fresh YouTube+Telegram measurements.
             // When comparable data is missing, test AWG first and verify it through its native tunnel.
-            val awgFirst = shouldTryAwgBeforeProxy(filteredServers)
-            if (awgFirst && tryConnectAwgCandidates(context, filteredServers, true, esapCtx)) {
+            val awgFirst = shouldTryAwgBeforeProxy(prioritizedServers)
+            if (awgFirst && tryConnectAwgCandidates(context, prioritizedServers, true, esapCtx)) {
                 NotificationManager.cancelFailoverNotification()
                 return@withContext true
             }
 
-            val proxyServers = filteredServers.filterNot { it.second.isAmneziaWg }
+            val proxyServers = prioritizedServers.filterNot { it.second.isAmneziaWg }
             if (proxyServers.isEmpty()) {
-                if (!awgFirst && tryConnectAwgCandidates(context, filteredServers, true, esapCtx)) {
+                if (!awgFirst && tryConnectAwgCandidates(context, prioritizedServers, true, esapCtx)) {
                     NotificationManager.cancelFailoverNotification()
                     return@withContext true
                 }

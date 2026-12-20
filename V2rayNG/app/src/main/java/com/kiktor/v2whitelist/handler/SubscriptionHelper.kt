@@ -724,15 +724,15 @@ object SubscriptionHelper {
                     return@withSubscriptionProxy false
                 }
 
-                val updateViaYandexOnBs = !onlyViaVpn && (forceYandexOnWhitelist || MmkvManager.decodeSettingsBool(AppConfig.PREF_UPDATE_VIA_YANDEX_ON_BS, false))
                 val isBs = NetworkManager.checkInternetStatus() == 1
 
-                // Яндекс-обход работает ТОЛЬКО если:
-                // 1. Включен в настройках (updateViaYandexOnBs == true)
-                // 2. Пользователь под БС (isBs == true)
-                // 3. VPN ВЫКЛЮЧЕН (нет ни tun интерфейса, ни запущенного ядра/VPN транспорта: !isVpnActive)
-                // Если же VPN включен (или есть tun) — обновление всегда идет стандартно через VPN!
-                if (updateViaYandexOnBs && isBs && !isVpnActive) {
+                // Route policy: use the active VPN when it is available. Without a VPN,
+                // try Yandex first (especially useful on whitelist networks), then fall
+                // through to the regular mirrors/direct transports if Yandex returns zero.
+                val updateViaYandexFirst = !onlyViaVpn && !isVpnActive &&
+                    (forceYandexOnWhitelist || isBs ||
+                        MmkvManager.decodeSettingsBool(AppConfig.PREF_UPDATE_VIA_YANDEX_ON_BS, false))
+                if (updateViaYandexFirst) {
                     Log.i(AppConfig.TAG, "updateSubscription: Whitelist (БС) mode active and VPN is off, trying Yandex Translate transport first (sequential=$sequential)")
                     val count = YandexTranslateUpdater.updateAllViaYandex(context, isDebug = false, sequential = sequential)
                     Log.i(AppConfig.TAG, "updateSubscription: Yandex Translate transport finished, imported configs: $count")

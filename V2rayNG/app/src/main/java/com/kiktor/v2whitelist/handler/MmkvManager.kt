@@ -39,6 +39,7 @@ object MmkvManager {
     private const val KEY_WEBDAV_CONFIG = "WEBDAV_CONFIG"
     private const val KEY_FULL_SCAN_META = "FULL_SCAN_META"
     private const val KEY_LAST_REMOVED_DUPLICATES = "LAST_REMOVED_DUPLICATES"
+    private const val KEY_RECENT_SUCCESSFUL_SUBSCRIPTIONS = "RECENT_SUCCESSFUL_SUBSCRIPTIONS"
     const val KEY_BATTERY_ASKED = "BATTERY_ASKED"
 
     //private val profileStorage by lazy { MMKV.mmkvWithID(ID_PROFILE_CONFIG, MMKV.MULTI_PROCESS_MODE) }
@@ -1526,6 +1527,23 @@ object MmkvManager {
     fun remapLastConnectedServer(newGuid: String) {
         settingsStorage.encode(com.kiktor.v2whitelist.AppConfig.PREF_LAST_CONNECTED_SERVER, newGuid)
         // НЕ трогаем PREF_LAST_CONNECT_TIME — таймстамп от реального подключения
+    }
+
+    /** Stores subscription recency independently from server GUIDs, which can change on refresh. */
+    fun recordSuccessfulSubscription(subscriptionId: String?) {
+        if (subscriptionId.isNullOrBlank() ||
+            com.kiktor.v2whitelist.core.model.PersonalServersConfig.isPersonalServer(subscriptionId)
+        ) return
+        val recent = getRecentSuccessfulSubscriptions().toMutableList()
+        recent.remove(subscriptionId)
+        recent.add(0, subscriptionId)
+        settingsStorage.encode(KEY_RECENT_SUCCESSFUL_SUBSCRIPTIONS, recent.take(12).joinToString(","))
+    }
+
+    /** Most-recently successful subscription IDs, newest first. */
+    fun getRecentSuccessfulSubscriptions(): List<String> {
+        val raw = settingsStorage.decodeString(KEY_RECENT_SUCCESSFUL_SUBSCRIPTIONS) ?: return emptyList()
+        return raw.split(",").filter { it.isNotBlank() }.distinct().take(12)
     }
 
     //endregion
