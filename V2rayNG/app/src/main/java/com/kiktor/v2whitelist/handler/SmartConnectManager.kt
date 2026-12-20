@@ -1387,8 +1387,11 @@ object SmartConnectManager {
         val standardUpdated = MmkvManager.decodeSubscriptions().any { item ->
             item.subscription.lastUpdated > (beforeUpdates[item.guid] ?: 0L)
         }
-        if (!standardUpdated && !onlyViaVpn) {
-            GeekModeLogger.log("SmartConnect", "Recovery: no subscription refreshed; trying Yandex fallback")
+        // On ordinary/no-internet routes, run Yandex as a second independent transport
+        // even when a standard mirror returned data: those imported nodes may still be dead.
+        // On whitelist-only networks the forced Yandex pass above already ran.
+        if (!onlyViaVpn && internetStatus != 1) {
+            GeekModeLogger.log("SmartConnect", "Recovery: running independent Yandex subscription pass (standardUpdated=$standardUpdated)")
             try { YandexTranslateUpdater.updateAllViaYandex(context, isDebug = false, sequential = false) }
             catch (e: Exception) { GeekModeLogger.log("SmartConnect", "Recovery: Yandex fallback failed: $e") }
         }
