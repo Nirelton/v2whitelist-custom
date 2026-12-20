@@ -966,7 +966,13 @@ object SmartConnectManager {
                         "Verification queue: measured=${measuredCandidates.size}, service-fallback=${serviceFallbackCandidates.size}"
                     )
                     for (candidate in candidatesToVerify) {
-                        if (NodeTesterManager.verifyProfile(context, candidate.first, showStatus = (internetStatus == 0))) {
+                        if (NodeTesterManager.verifyProfile(
+                                context,
+                                candidate.first,
+                                showStatus = (internetStatus == 0),
+                                forceTargetServiceCheck = true
+                            )
+                        ) {
                             best = candidate
                             break
                         } else {
