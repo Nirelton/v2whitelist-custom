@@ -40,6 +40,17 @@ class SubscriptionUpdaterWorker(
 
     @SuppressLint("MissingPermission")
     override suspend fun doWork(): Result {
+        // WorkManager may start while Application is still migrating the stored subscription
+        // records. Wait briefly so a valid subscription is not mistaken for an empty list.
+        val startupReady = kotlinx.coroutines.withTimeoutOrNull(30_000L) {
+            SubscriptionHelper.awaitStartupInitialization()
+            true
+        } == true
+        if (!startupReady) {
+            Log.w(AppConfig.TAG, "SubscriptionUpdaterWorker: startup initialization timed out; deferring to next schedule")
+            return Result.success()
+        }
+
         val isManual = inputData.getBoolean(KEY_IS_MANUAL, false)
         if (!isManual && !MmkvManager.decodeSettingsBool(AppConfig.SUBSCRIPTION_AUTO_UPDATE, true)) {
             Log.i(AppConfig.TAG, "SubscriptionUpdaterWorker: skipped (auto-update disabled in settings)")
