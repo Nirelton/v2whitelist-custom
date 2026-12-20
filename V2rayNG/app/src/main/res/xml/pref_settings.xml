@@ -78,7 +78,7 @@
         <EditTextPreference
             android:inputType="number"
             android:key="pref_v2w_tcp_concurrency"
-            android:defaultValue="100"
+            android:defaultValue="64"
             android:dependency="pref_v2w_core_enabled"
             android:summary="@string/summary_pref_v2w_tcp_concurrency"
             android:title="@string/title_pref_v2w_tcp_concurrency" />
@@ -86,7 +86,7 @@
         <EditTextPreference
             android:inputType="number"
             android:key="pref_v2w_core_concurrency"
-            android:defaultValue="35"
+            android:defaultValue="20"
             android:summary="@string/summary_pref_v2w_core_concurrency"
             android:title="@string/title_pref_v2w_core_concurrency" />
         </PreferenceScreen>
@@ -248,7 +248,7 @@
         <EditTextPreference
             android:inputType="number"
             android:key="pref_sub_concurrency"
-            android:defaultValue="15"
+            android:defaultValue="8"
             android:summary="@string/summary_pref_sub_concurrency"
             android:title="@string/title_pref_sub_concurrency" />
 
