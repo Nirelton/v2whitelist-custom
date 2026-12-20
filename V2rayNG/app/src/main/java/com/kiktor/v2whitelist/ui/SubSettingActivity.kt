@@ -149,7 +149,11 @@ class SubSettingActivity : BaseActivity() {
                     profile.subscriptionId = localSubId
                     profile.description = AngConfigManager.generateDescription(profile)
                     importedGuid = MmkvManager.encodeServerConfig("", profile)
+                    // Store a recovery copy under the stable subscription ID as well:
+                    // disabling a local subscription removes its server row, but must not
+                    // destroy the imported config needed when the user enables it again.
                     MmkvManager.encodeServerRaw(importedGuid!!, normalized)
+                    MmkvManager.encodeServerRaw(localSubId, normalized)
 
                     val subscription = SubscriptionItem().apply {
                         remarks = displayName
