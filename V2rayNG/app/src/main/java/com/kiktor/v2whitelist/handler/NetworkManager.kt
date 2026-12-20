@@ -7,6 +7,7 @@ import com.kiktor.v2whitelist.AppConfig
 import com.kiktor.v2whitelist.R
 import com.kiktor.v2whitelist.util.MessageUtil
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.async
 import java.net.InetSocketAddress
 import java.net.Socket
 
