@@ -32,7 +32,8 @@ import java.util.concurrent.atomic.AtomicInteger
 
 object NodeTesterManager {
 
-    private val testSemaphore = Semaphore(48)
+    // Native Xray delay probes each start core work; keep this much lower than TCP concurrency.
+    private val testSemaphore = Semaphore(12)
     private val tcpPrecheckSemaphore = Semaphore(48)
 
     /**
