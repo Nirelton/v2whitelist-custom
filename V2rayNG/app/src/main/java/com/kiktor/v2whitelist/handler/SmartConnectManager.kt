@@ -1141,7 +1141,7 @@ object SmartConnectManager {
                     var bestPersonal: Triple<String, ProfileItem, Long>? = null
                     if (profileCheckEnabled) {
                         for (candidate in valid) {
-                            if (NodeTesterManager.verifyProfile(context, candidate.first)) {
+                            if (NodeTesterManager.verifyProfile(context, candidate.first, forceTargetServiceCheck = true)) {
                                 bestPersonal = candidate
                                 break
                             }
@@ -1303,7 +1303,7 @@ object SmartConnectManager {
 
                     if (profileCheckEnabled) {
                         for (candidate in results.filter { it.third < Long.MAX_VALUE }) {
-                            if (NodeTesterManager.verifyProfile(context, candidate.first)) {
+                            if (NodeTesterManager.verifyProfile(context, candidate.first, forceTargetServiceCheck = true)) {
                                 nextBest = candidate
                                 break
                             } else {
