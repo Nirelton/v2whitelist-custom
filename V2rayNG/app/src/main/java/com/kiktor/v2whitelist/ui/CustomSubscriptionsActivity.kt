@@ -2,12 +2,15 @@ package com.kiktor.v2whitelist.ui
 
 import android.content.Intent
 import android.os.Bundle
+import android.net.Uri
+import android.provider.OpenableColumns
 import android.view.LayoutInflater
 import android.view.View
 import android.widget.TextView
 import android.widget.EditText
 import android.widget.ImageView
 import androidx.appcompat.app.AlertDialog
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -28,6 +31,7 @@ import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.util.UUID
 
 class CustomSubscriptionsActivity : BaseActivity() {
 
@@ -37,6 +41,10 @@ class CustomSubscriptionsActivity : BaseActivity() {
 
     private var customSubs = mutableListOf<CustomSubItem>()
 
+    private val importAwgFiles = registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        if (uris.isNotEmpty()) importLocalAwgProfiles(uris)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentViewWithToolbar(R.layout.activity_custom_subscriptions, showHomeAsUp = true, title = getString(R.string.title_custom_subscriptions))
@@ -45,6 +53,7 @@ class CustomSubscriptionsActivity : BaseActivity() {
         rvSubscriptions = findViewById(R.id.rv_subscriptions)
 
         setupAddButton()
+        setupImportButton()
         loadCustomSubs()
         setupRecyclerView()
     }
@@ -52,6 +61,59 @@ class CustomSubscriptionsActivity : BaseActivity() {
     private fun setupAddButton() {
         findViewById<View>(R.id.btn_add_sub).setOnClickListener {
             showAddDialog()
+        }
+    }
+
+    private fun setupImportButton() {
+        findViewById<View>(R.id.btn_import_awg_config).setOnClickListener {
+            importAwgFiles.launch(arrayOf("*/*"))
+        }
+    }
+
+    private fun importLocalAwgProfiles(uris: List<Uri>) {
+        lifecycleScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                var imported = 0
+                var rejected = 0
+                for (uri in uris) {
+                    var localSubId: String? = null
+                    try {
+                        val content = contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
+                            ?: throw IllegalStateException("Cannot read selected config")
+                        val normalized = content.removePrefix("\uFEFF").trim()
+                        if (!normalized.contains("[Interface]", ignoreCase = true) ||
+                            !normalized.contains("[Peer]", ignoreCase = true)
+                        ) {
+                            rejected++
+                            continue
+                        }
+                        val displayName = contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+                            if (cursor.moveToFirst()) cursor.getString(0) else null
+                        }?.substringBeforeLast('.')?.takeIf { it.isNotBlank() } ?: "WARP"
+                        localSubId = "local_awg_${UUID.randomUUID().toString().replace("-", "")}"
+                        val subscription = SubscriptionItem().apply {
+                            remarks = displayName
+                            url = ""
+                            enabled = true
+                            autoUpdate = false
+                        }
+                        MmkvManager.encodeSubscription(localSubId, subscription)
+                        val (count, _) = com.kiktor.v2whitelist.handler.AngConfigManager.importBatchConfig(normalized, localSubId, false)
+                        if (count > 0) imported += count else {
+                            MmkvManager.removeSubscription(localSubId)
+                            rejected++
+                        }
+                    } catch (_: Exception) {
+                        localSubId?.let { MmkvManager.removeSubscription(it) }
+                        rejected++
+                    }
+                }
+                imported to rejected
+            }
+            MessageUtil.sendMsg2UI(this@CustomSubscriptionsActivity, AppConfig.MSG_STATE_RELOAD_SERVER_LIST, "")
+            val (imported, rejected) = result
+            if (imported > 0) toast(getString(R.string.local_awg_import_success, imported))
+            if (rejected > 0) toast(getString(R.string.local_awg_import_rejected, rejected))
         }
     }
 
