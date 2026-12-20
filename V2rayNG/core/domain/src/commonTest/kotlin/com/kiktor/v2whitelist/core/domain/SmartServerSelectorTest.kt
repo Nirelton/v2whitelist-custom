@@ -176,6 +176,23 @@ class SmartServerSelectorTest {
     }
 
     @Test
+    fun testAutoWhitelistRejectsUnclassifiedSubscriptions() {
+        val candidates = listOf(
+            "unclassified" to createProfile("Unknown subscription", "legacy_sub"),
+            "manual" to createProfile("Manual node", "")
+        )
+        val config = SmartServerFilterConfig(
+            locationFilterMode = LocationFilterMode.DISABLED,
+            appScenario = AppScenario.AUTO,
+            internetStatus = NetworkStatusChecker.STATUS_WHITELIST_ONLY,
+            subscriptionScenariosMap = emptyMap(),
+            filterByScenario = true
+        )
+        val result = SmartServerSelector.filterServerPairs(candidates, config)
+        assertEquals(listOf("manual"), result.map { it.first })
+    }
+
+    @Test
     fun testRankServersWithVipPreference() {
         val candidates = listOf(
             "reg1" to createProfile("Server 1", "sub1"),

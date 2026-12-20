@@ -103,8 +103,16 @@ object SmartServerSelector {
             if (sid.isNotBlank() && config.subscriptionScenariosMap.isNotEmpty()) {
                 val subScenarios = config.subscriptionScenariosMap[sid]
                 subScenarios?.any { targetScenarios.contains(it) } ?: false
+            } else if (sid.isNotBlank() &&
+                config.appScenario == AppScenario.AUTO &&
+                config.internetStatus == NetworkStatusChecker.STATUS_WHITELIST_ONLY) {
+                // In AUTO whitelist mode, an unclassified subscription is not assumed
+                // to be a whitelist subscription. Manual profiles (blank subscriptionId)
+                // remain eligible, but unknown subscription pools must not trigger a
+                // full scan of thousands of unrelated servers.
+                false
             } else {
-                // Ручной узел без подписки или карта сценариев не задана
+                // Manual node without a subscription, or non-whitelist legacy mode.
                 true
             }
         }
