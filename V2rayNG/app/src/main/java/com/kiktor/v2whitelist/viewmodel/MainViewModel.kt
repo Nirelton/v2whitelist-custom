@@ -36,6 +36,7 @@ import java.util.Collections
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
     private var serverList = mutableListOf<String>()
+    private val serverListLoadGeneration = java.util.concurrent.atomic.AtomicInteger(0)
     var subscriptionId: String = MmkvManager.decodeSettingsString(AppConfig.CACHE_SUBSCRIPTION_ID, "").orEmpty()
 
     //var keywordFilter: String = MmkvManager.MmkvManager.decodeSettingsString(AppConfig.CACHE_KEYWORD_FILTER, "")?:""
@@ -84,6 +85,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
      * MMKV record synchronously during MainActivity.onCreate made first launch sluggish.
      */
     fun reloadServerListAsync() {
+        val loadGeneration = serverListLoadGeneration.incrementAndGet()
         viewModelScope.launch(Dispatchers.Default) {
             val ids = withContext(Dispatchers.IO) { MmkvManager.decodeServerList() }
             val filterSubscriptionId = subscriptionId
@@ -101,6 +103,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 }
             }
             withContext(Dispatchers.Main) {
+                // Ignore an older load that finished after a newer post-initialization reload.
+                if (loadGeneration != serverListLoadGeneration.get()) return@withContext
                 serverList = ids
                 serversCache.clear()
                 serversCache.addAll(loaded)
