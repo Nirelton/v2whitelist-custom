@@ -429,7 +429,7 @@ object NodeTesterManager {
                 }
 
                 // --- Тест скорости (если включён) ---
-                val speedCheckEnabled = customMinMbps != null || MmkvManager.decodeSettingsBool(AppConfig.PREF_PROFILE_SPEED_CHECK_ENABLED, true)
+                val speedCheckEnabled = !skipSpeedTest && (customMinMbps != null || MmkvManager.decodeSettingsBool(AppConfig.PREF_PROFILE_SPEED_CHECK_ENABLED, true))
                 if (speedCheckEnabled) {
                     val bytes = customBytes ?: (MmkvManager.decodeSettingsString(AppConfig.PREF_PROFILE_SPEED_CHECK_BYTES, "2000000")
                                        ?.toLongOrNull()?.takeIf { it > 0 } ?: 2_000_000L)
