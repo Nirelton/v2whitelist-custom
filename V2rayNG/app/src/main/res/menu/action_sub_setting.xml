@@ -10,7 +10,7 @@
         android:id="@+id/import_awg_config"
         android:icon="@drawable/ic_file_24dp"
         android:title="@string/menu_import_awg_config"
-        app:showAsAction="ifRoom" />
+        app:showAsAction="always" />
     <item
         android:id="@+id/sub_update"
         android:icon="@drawable/ic_restore_24dp"
