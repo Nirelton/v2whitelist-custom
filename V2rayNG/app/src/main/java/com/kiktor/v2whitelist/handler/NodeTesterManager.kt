@@ -342,7 +342,11 @@ object NodeTesterManager {
             } else {
                 ServiceCheckManager.loadServices().filter { it.enabled }
             }
-            val shouldCheckServices = (serviceCheckEnabled || forceTargetServiceCheck) && services.isNotEmpty()
+            // v2w-core's checkedByV2W marker means the native engine already
+            // completed its service/E2E/204 verification. Repeating the same
+            // YouTube/Telegram probes here added several seconds per candidate.
+            val shouldCheckServices = !speedOnlyMode &&
+                (serviceCheckEnabled || forceTargetServiceCheck) && services.isNotEmpty()
             val effectiveTimeout = if (shouldCheckServices) maxOf(timeout, 5000) else timeout
 
             // В режиме speedOnlyMode (v2w-core уже проверил сервисы / E2E / 204) сразу переходим к скорости
