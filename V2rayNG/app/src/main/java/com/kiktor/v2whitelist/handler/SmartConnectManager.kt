@@ -905,7 +905,7 @@ object SmartConnectManager {
                 sendStatus(context, context.getString(R.string.status_v2w_fallback_to_classic))
             }
 
-            val chunkedServers = buildProportionalChunks(proxyServers)
+            val chunkedServers = buildProportionalChunks(proxyServers, fastConnect = true)
             var best: Triple<String, ProfileItem, Long>? = null
             val profileCheckEnabled = MmkvManager.decodeSettingsBool(AppConfig.PREF_PROFILE_CHECK_ENABLED, true)
 
