@@ -414,7 +414,7 @@ object SmartConnectManager {
                 }
             }
         } else {
-            val candidate = validResults.firstOrNull()
+            val candidate = results.firstOrNull()
             if (candidate != null) {
                 vipFailCounters[candidate.first] = 0
                 connectToBest(context, candidate, isStartup, isFromVipCache = true, networkContext = resolvedCtx)
@@ -797,7 +797,7 @@ object SmartConnectManager {
                             perServerTimeoutMs = 4000L
                         )
                         val valid = results.filter { it.third < Long.MAX_VALUE }
-                        val bestPersonal = valid.firstOrNull()
+                        val bestPersonal = results.firstOrNull()
                         if (bestPersonal != null) {
                             GeekModeLogger.log("SmartConnect", "PersonalServers: Found working personal server: ${bestPersonal.second.remarks}")
                             connectToBest(context, bestPersonal, isStartup = true)
@@ -990,7 +990,7 @@ object SmartConnectManager {
                         }
                     }
                 } else {
-                    best = results.firstOrNull { it.third < Long.MAX_VALUE }
+                    best = results.firstOrNull()
                 }
 
                 if (best != null) {
@@ -1147,7 +1147,7 @@ object SmartConnectManager {
                             }
                         }
                     } else {
-                        bestPersonal = valid.firstOrNull()
+                        bestPersonal = results.firstOrNull()
                     }
 
                     if (bestPersonal != null) {
@@ -1318,7 +1318,7 @@ object SmartConnectManager {
                             }
                         }
                     } else {
-                        nextBest = results.firstOrNull { it.third < Long.MAX_VALUE }
+                        nextBest = results.firstOrNull()
                     }
 
                     if (nextBest != null) {
