@@ -910,7 +910,33 @@ object FullScanManager {
                 checkServices = checkServices
             )
 
-            val totalCount = exactMap.size + awgScanResults.size
+            // Count the complete requested inventory, not only configs that made it into the
+            // native payload. Unserializable profiles and deferred AWG profiles remain visible.
+            val totalCount = requestedGuids.size
+
+            fun persistInconclusive(guid: String, reason: String) {
+                val info = ServerInspectionInfo(
+                    alive = false,
+                    delayMs = -1L,
+                    error = "INCONCLUSIVE: $reason",
+                    testedAtMs = System.currentTimeMillis()
+                )
+                applyInspectionResultSync(guid, info)
+            }
+
+            val payloadGuids = exactMap.values.toSet()
+            val payloadMissingGuids = guids.filterNot { it in payloadGuids }
+            payloadMissingGuids.forEach { persistInconclusive(it, "profile could not be serialized for scanner") }
+            val deferredAwgGuids = awgGuids.filterNot { guid -> awgScanResults.any { it.first == guid } }
+            deferredAwgGuids.forEach { guid ->
+                val reason = when {
+                    !canRunNativeAwgScan && externalVpnActive -> "native AWG scan blocked by external VPN"
+                    !canRunNativeAwgScan && VpnService.prepare(appContext) != null -> "native AWG scan requires VPN permission"
+                    !canRunNativeAwgScan -> "native AWG scan unavailable"
+                    else -> "native AWG scan did not return a result"
+                }
+                persistInconclusive(guid, reason)
+            }
             if (exactMap.isEmpty()) {
                 if (mode == FullScanMode.FULL) {
                     val nativeSamples = activeEsapSamples.values.toList()
@@ -942,9 +968,9 @@ object FullScanManager {
                         isScanning = false,
                         mode = mode,
                         totalCount = totalCount,
-                        completedCount = awgScanResults.size,
+                        completedCount = totalCount,
                         aliveCount = awgScanResults.count { it.second.alive },
-                        failedCount = awgScanResults.count { !it.second.alive },
+                        failedCount = totalCount - awgScanResults.count { it.second.alive },
                         networkCondition = networkCondition,
                         networkCheckEnabled = networkCheckEnabled,
                         endpointEnabled = endpointEffective,
@@ -1100,6 +1126,28 @@ object FullScanManager {
                             pendingEp.joinAll()
                         }
                         if (sessionSeq.get() != sessionId) return@launch
+
+                        // Reconcile omissions from the native callback stream. Malformed JSON,
+                        // unmatched links, and native-side omissions must not silently vanish.
+                        val missingGuids = requestedGuids.filterNot { processedGuids.contains(it) }
+                        if (missingGuids.isNotEmpty()) {
+                            GeekModeLogger.log(
+                                "FullScan",
+                                "Reconciling ${missingGuids.size} profiles without native callbacks as INCONCLUSIVE"
+                            )
+                            for (guid in missingGuids) {
+                                if (processedGuids.add(guid)) {
+                                    val reason = when {
+                                        guid in deferredAwgGuids -> "native AWG scan was deferred or produced no result"
+                                        guid in payloadMissingGuids -> "profile could not be serialized for scanner"
+                                        else -> "native scanner did not return a result"
+                                    }
+                                    persistInconclusive(guid, reason)
+                                    completedCounter.incrementAndGet()
+                                    failedCounter.incrementAndGet()
+                                }
+                            }
+                        }
 
                         flushLoopJob?.cancel()
                         flushPendingToMmkv()
