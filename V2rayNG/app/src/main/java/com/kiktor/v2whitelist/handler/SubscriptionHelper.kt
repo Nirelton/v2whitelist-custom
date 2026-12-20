@@ -733,10 +733,15 @@ object SubscriptionHelper {
                 // 3. VPN ВЫКЛЮЧЕН (нет ни tun интерфейса, ни запущенного ядра/VPN транспорта: !isVpnActive)
                 // Если же VPN включен (или есть tun) — обновление всегда идет стандартно через VPN!
                 if (updateViaYandexOnBs && isBs && !isVpnActive) {
-                    Log.i(AppConfig.TAG, "updateSubscription: Whitelist (БС) mode active and VPN is off, updating via Yandex Translate proxy (sequential=$sequential)")
+                    Log.i(AppConfig.TAG, "updateSubscription: Whitelist (БС) mode active and VPN is off, trying Yandex Translate transport first (sequential=$sequential)")
                     val count = YandexTranslateUpdater.updateAllViaYandex(context, isDebug = false, sequential = sequential)
-                    Log.i(AppConfig.TAG, "updateSubscription: Yandex Translate update finished, total configs: $count")
-                    return@withSubscriptionProxy false
+                    Log.i(AppConfig.TAG, "updateSubscription: Yandex Translate transport finished, imported configs: $count")
+                    if (count > 0) {
+                        return@withSubscriptionProxy false
+                    }
+                    // Yandex transport may itself be unavailable or return an empty set.
+                    // Do not stop here: continue to the normal mirror/direct fallback below.
+                    Log.w(AppConfig.TAG, "updateSubscription: Yandex returned no configs; continuing with standard subscription mirrors")
                 }
 
                 // Ensure base subscriptions are initialized if this is the first launch
