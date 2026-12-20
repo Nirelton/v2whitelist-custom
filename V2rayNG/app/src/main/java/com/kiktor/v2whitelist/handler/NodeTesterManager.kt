@@ -240,7 +240,8 @@ object NodeTesterManager {
         customTimeoutMs: Int? = null,
         ignoreCustomEndpoint: Boolean = true,
         speedOnlyMode: Boolean = false,
-        preMeasuredLatencyMs: Long = 0L
+        preMeasuredLatencyMs: Long = 0L,
+        forceTargetServiceCheck: Boolean = false
     ): Boolean {
         if (!currentCoroutineContext().isActive) return false
         AndroidEsapManager.recordVerifyOutcome(guid, false, null)
@@ -315,8 +316,23 @@ object NodeTesterManager {
             val timeout = if (isHysteria) maxOf(baseTimeout, 4000) else baseTimeout
 
             val serviceCheckEnabled = ServiceCheckManager.isServiceCheckEnabled()
-            val services = ServiceCheckManager.loadServices().filter { it.enabled }
-            val shouldCheckServices = serviceCheckEnabled && services.isNotEmpty()
+            val services = if (forceTargetServiceCheck) {
+                listOf(
+                    com.kiktor.v2whitelist.core.model.servicecheck.ServiceCheckItem(
+                        id = "youtube",
+                        name = "YouTube",
+                        url = "https://www.youtube.com/generate_204"
+                    ),
+                    com.kiktor.v2whitelist.core.model.servicecheck.ServiceCheckItem(
+                        id = "telegram",
+                        name = "Telegram",
+                        url = "https://telegram.org"
+                    )
+                )
+            } else {
+                ServiceCheckManager.loadServices().filter { it.enabled }
+            }
+            val shouldCheckServices = (serviceCheckEnabled || forceTargetServiceCheck) && services.isNotEmpty()
             val effectiveTimeout = if (shouldCheckServices) maxOf(timeout, 5000) else timeout
 
             // В режиме speedOnlyMode (v2w-core уже проверил сервисы / E2E / 204) сразу переходим к скорости
