@@ -61,9 +61,27 @@ object NetworkManager {
         if (url1.isBlank()) url1 = "google.com"
         if (url2.isBlank()) url2 = "ya.ru"
 
-        val status = kotlinx.coroutines.runBlocking {
+        val tcpStatus = kotlinx.coroutines.runBlocking {
             com.kiktor.v2whitelist.core.domain.network.NetworkStatusChecker.checkTcpInternetStatus(url1, url2, 800L)
         }
+
+        // TCP/443 alone is not proof that a service is usable: some operators leave
+        // the handshake reachable while filtering HTTPS/SNI or the response path.
+        // Confirm the foreign route with a short HTTPS request before selecting the
+        // BLACKLIST pool. On ambiguous networks, Yandex is the domestic control.
+        val status = if (tcpStatus == 0) {
+            val foreignUrl = if (url1.startsWith("http://", true) || url1.startsWith("https://", true)) url1 else "https://$url1"
+            val domesticUrl = if (url2.startsWith("http://", true) || url2.startsWith("https://", true)) url2 else "https://$url2"
+            val foreignHttpOk = checkHttpAccess(foreignUrl, 1100)
+            if (foreignHttpOk) {
+                0
+            } else {
+                val domesticHttpOk = checkHttpAccess(domesticUrl, 1100)
+                if (domesticHttpOk) 1 else 2
+            }
+        } else tcpStatus
+
+        GeekModeLogger.log("Network", "classification: tcp=$tcpStatus, resolved=$status")
         if (status == 2) {
             // Если быстрый TCP-пинг показал NO_INTERNET из-за заблокированного DoT/DNS на белых списках,
             // запускаем резервную проверку белого списка (UDP DNS оператора + hardcoded IP Яндекса)

@@ -111,8 +111,19 @@ object SmartServerSelector {
 
         return if (scenarioFiltered.isNotEmpty()) {
             scenarioFiltered
+        } else if (config.appScenario == AppScenario.AUTO &&
+            config.internetStatus == NetworkStatusChecker.STATUS_WHITELIST_ONLY) {
+            // Never leak into the full-internet pool on a confirmed whitelist network.
+            // A zero-match whitelist pool is a real empty result; Smart Connect will
+            // refresh subscription metadata and retry rather than testing every node.
+            GeekModeLogger.log(
+                "SmartConnect",
+                "Whitelist-only context: 0 servers matched $targetScenarios; refusing unsafe fallback to all ${basicFiltered.size} enabled servers"
+            )
+            emptyList()
         } else {
-            // Graceful Fallback: если в целевом пуле 0 серверов, сохраняем все доступные базовые
+            // For non-whitelist contexts retain the broad fallback to avoid stranding
+            // users when legacy/custom subscriptions have no scenario metadata.
             GeekModeLogger.log(
                 "SmartConnect",
                 "Scenario filtering: 0 servers matched $targetScenarios. Fallback to all ${basicFiltered.size} enabled servers"
