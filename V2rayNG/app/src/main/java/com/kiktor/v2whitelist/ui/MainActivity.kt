@@ -286,7 +286,7 @@ class MainActivity : HelperBaseActivity() {
                         delay(5000) // Ждем 5 сек, пока VPN поднимется
                         if (mainViewModel.isRunning.value == true) {
                             com.kiktor.v2whitelist.handler.SubscriptionHelper.updateSubscription(this@MainActivity)
-                            mainViewModel.reloadServerList()
+                            mainViewModel.reloadServerListAsync()
                         }
                     }
                 }
@@ -630,7 +630,7 @@ class MainActivity : HelperBaseActivity() {
             }
             try {
                 SubscriptionHelper.updateSubscription(this@MainActivity)
-                mainViewModel.reloadServerList()
+                mainViewModel.reloadServerListAsync()
             } finally {
                 withContext(NonCancellable) {
                     isSubscriptionUpdating = false
@@ -666,7 +666,7 @@ class MainActivity : HelperBaseActivity() {
                     isDebug = true,
                     sequential = false
                 )
-                mainViewModel.reloadServerList()
+                mainViewModel.reloadServerListAsync()
                 if (count > 0) {
                     toast(getString(R.string.msg_yandex_update_success, count))
                 } else {
@@ -1537,7 +1537,7 @@ class MainActivity : HelperBaseActivity() {
         }
 
         toast(getString(R.string.title_import_config_count, importedCount))
-        mainViewModel.reloadServerList()
+        mainViewModel.reloadServerListAsync()
         val newServers = MmkvManager.decodeServerList()
         val addedGuid = newServers.firstOrNull { !oldServers.contains(it) }
         if (addedGuid != null) {
@@ -1566,7 +1566,7 @@ class MainActivity : HelperBaseActivity() {
             val (count, _) = com.kiktor.v2whitelist.handler.AngConfigManager.importBatchConfig(content, "", true)
             if (count > 0) {
                 toast(getString(R.string.title_import_config_count, count))
-                mainViewModel.reloadServerList()
+                mainViewModel.reloadServerListAsync()
                 
                 // Авто-подключение
                 val newServers = MmkvManager.decodeServerList()
