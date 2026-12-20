@@ -921,7 +921,9 @@ object FullScanManager {
                     error = "INCONCLUSIVE: $reason",
                     testedAtMs = System.currentTimeMillis()
                 )
-                applyInspectionResultSync(guid, info)
+                ServerListStore.putInspectionInMemory(guid, info)
+                pendingMmkvWrites[guid] = info
+                MmkvManager.encodeServerTestDelayMillis(guid, -1L)
             }
 
             val payloadGuids = exactMap.values.toSet()
@@ -938,6 +940,8 @@ object FullScanManager {
                 persistInconclusive(guid, reason)
             }
             if (exactMap.isEmpty()) {
+                flushPendingToMmkv()
+                ServerListStore.bumpRevision()
                 if (mode == FullScanMode.FULL) {
                     val nativeSamples = activeEsapSamples.values.toList()
                     activeEsapSamples.clear()
