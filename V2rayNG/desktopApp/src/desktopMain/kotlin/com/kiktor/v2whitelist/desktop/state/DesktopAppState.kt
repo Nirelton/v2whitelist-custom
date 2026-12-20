@@ -176,7 +176,7 @@ class DesktopAppState(
     // Keep this as a cold combined Flow. Wrapping it in stateIn introduced a second
     // asynchronous state layer, so subscriptionStatus could briefly evaluate stale
     // display settings immediately after a user changed the timeout/mode.
-    private val subStatusDisplayConfig: Flow<SubStatusDisplayConfig> = combine(
+    private val subStatusDisplayConfig = combine(
         subShowStalenessStatus,
         subStaleMode,
         subStaleTimeoutMinutes,
