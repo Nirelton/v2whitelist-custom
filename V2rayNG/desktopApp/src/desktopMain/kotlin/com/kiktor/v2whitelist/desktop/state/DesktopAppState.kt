@@ -993,7 +993,7 @@ class DesktopAppState(
     private fun calculateSubscriptionStatus(
         subs: List<CustomSubData>,
         isUpdating: Boolean,
-        config: SubStatusDisplayConfig = subStatusDisplayConfig.value
+        config: SubStatusDisplayConfig
     ): SubscriptionStatusInfo {
         val enabledSubs = subs.filter {
             it.enabled && !com.kiktor.v2whitelist.core.model.PersonalServersConfig.isPersonalServer(it.id)
