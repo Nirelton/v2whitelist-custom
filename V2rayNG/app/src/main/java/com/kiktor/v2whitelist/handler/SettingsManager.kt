@@ -586,7 +586,7 @@ object SettingsManager {
             MmkvManager.encodeSettings(AppConfig.PREF_VIP_CACHE_LIMIT, "5")
         }
 
-        // 5. Потоки TCP pre-check (дефолт: 100, если не задано или некорректно)
+        // 5. Потоки TCP pre-check (дефолт: 64 для мобильной сети)
         val tcpConc = MmkvManager.decodeSettingsString(AppConfig.PREF_V2W_TCP_CONCURRENCY)?.toIntOrNull()
         if (tcpConc == null || tcpConc <= 0 || tcpConc > 200) {
             MmkvManager.encodeSettings(AppConfig.PREF_V2W_TCP_CONCURRENCY, "64")
@@ -615,11 +615,13 @@ object SettingsManager {
     }
 
     fun migrateV2wTcpConcurrencyDefault() {
-        val migrationKey = "v2w_tcp_concurrency_100_migrated"
+        val migrationKey = "v2w_tcp_concurrency_mobile_64_migrated"
         if (!MmkvManager.decodeSettingsBool(migrationKey, false)) {
             val currentVal = MmkvManager.decodeSettingsString(AppConfig.PREF_V2W_TCP_CONCURRENCY)
-            if (currentVal.isNullOrBlank() || currentVal == "50") {
-                MmkvManager.encodeSettings(AppConfig.PREF_V2W_TCP_CONCURRENCY, "100")
+            // 50 and 100 were previous stock defaults. Replace those only;
+            // preserve any other value as an explicit user choice.
+            if (currentVal.isNullOrBlank() || currentVal == "50" || currentVal == "100") {
+                MmkvManager.encodeSettings(AppConfig.PREF_V2W_TCP_CONCURRENCY, "64")
             }
             MmkvManager.encodeSettings(migrationKey, true)
         }
