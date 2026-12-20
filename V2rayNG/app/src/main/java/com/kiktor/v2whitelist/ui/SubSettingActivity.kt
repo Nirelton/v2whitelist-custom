@@ -193,6 +193,14 @@ class SubSettingActivity : BaseActivity() {
                 }
                 subscription.remarks = newName
                 MmkvManager.encodeSubscription(guid, subscription)
+                // Keep the subscription label and its imported server entries in sync.
+                MmkvManager.decodeServerList().forEach { serverGuid ->
+                    val profile = MmkvManager.decodeServerConfig(serverGuid) ?: return@forEach
+                    if (profile.subscriptionId == guid && profile.remarks != newName) {
+                        profile.remarks = newName
+                        MmkvManager.encodeServerConfig(serverGuid, profile)
+                    }
+                }
                 refreshData()
             }
             .setNegativeButton(android.R.string.cancel, null)
