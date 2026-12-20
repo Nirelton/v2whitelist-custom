@@ -21,6 +21,14 @@
             android:textAppearance="@style/TextAppearance.Material3.TitleSmall" />
 
         <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_import_awg_config"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/btn_import_awg"
+            app:icon="@drawable/ic_file_24dp" />
+
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_add_sub"
             style="@style/Widget.Material3.Button.TextButton"
             android:layout_width="wrap_content"
