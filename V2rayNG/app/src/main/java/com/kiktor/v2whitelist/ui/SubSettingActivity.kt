@@ -55,6 +55,9 @@ class SubSettingActivity : BaseActivity() {
         //setContentView(binding.root)
         setContentViewWithToolbar(binding.root, showHomeAsUp = true, title = getString(R.string.title_sub_setting))
 
+        findViewById<com.google.android.material.button.MaterialButton>(R.id.btn_import_awg_config)
+            .setOnClickListener { importAwgFiles.launch(arrayOf("*/*")) }
+
         adapter = SubSettingRecyclerAdapter(viewModel, ActivityAdapterListener())
 
         binding.recyclerView.setHasFixedSize(true)
