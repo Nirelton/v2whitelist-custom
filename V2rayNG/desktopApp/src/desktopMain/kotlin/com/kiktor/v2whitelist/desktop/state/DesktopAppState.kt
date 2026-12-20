@@ -173,7 +173,10 @@ class DesktopAppState(
     val subShowFailedStatus = MutableStateFlow(settingsRepo.getBoolean("pref_sub_show_failed", true))
     val subShowElapsedTime = MutableStateFlow(settingsRepo.getBoolean("pref_sub_show_elapsed", true))
 
-    private val subStatusDisplayConfig: StateFlow<SubStatusDisplayConfig> = combine(
+    // Keep this as a cold combined Flow. Wrapping it in stateIn introduced a second
+    // asynchronous state layer, so subscriptionStatus could briefly evaluate stale
+    // display settings immediately after a user changed the timeout/mode.
+    private val subStatusDisplayConfig: Flow<SubStatusDisplayConfig> = combine(
         subShowStalenessStatus,
         subStaleMode,
         subStaleTimeoutMinutes,
@@ -187,7 +190,7 @@ class DesktopAppState(
             showFailedStatus = showFailed,
             showElapsedTime = showElapsed
         )
-    }.stateIn(internalStateScope, SharingStarted.Eagerly, SubStatusDisplayConfig())
+    }
 
     // Счётчик сохранений/сбросов для синхронизации локального состояния экрана настроек
     val settingsRevision = MutableStateFlow(0L)
