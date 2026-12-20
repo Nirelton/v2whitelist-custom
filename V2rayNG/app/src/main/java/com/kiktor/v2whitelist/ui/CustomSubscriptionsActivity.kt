@@ -90,15 +90,16 @@ class CustomSubscriptionsActivity : BaseActivity() {
                         val displayName = contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
                             if (cursor.moveToFirst()) cursor.getString(0) else null
                         }?.substringBeforeLast('.')?.takeIf { it.isNotBlank() } ?: "WARP"
-                        localSubId = "local_awg_${UUID.randomUUID().toString().replace("-", "")}"
+                        val newSubId = "local_awg_${UUID.randomUUID().toString().replace("-", "")}"
+                        localSubId = newSubId
                         val subscription = SubscriptionItem().apply {
                             remarks = displayName
                             url = ""
                             enabled = true
                             autoUpdate = false
                         }
-                        MmkvManager.encodeSubscription(localSubId, subscription)
-                        val (count, _) = com.kiktor.v2whitelist.handler.AngConfigManager.importBatchConfig(normalized, localSubId, false)
+                        MmkvManager.encodeSubscription(newSubId, subscription)
+                        val (count, _) = com.kiktor.v2whitelist.handler.AngConfigManager.importBatchConfig(normalized, newSubId, false)
                         if (count > 0) imported += count else {
                             MmkvManager.removeSubscription(localSubId)
                             rejected++
