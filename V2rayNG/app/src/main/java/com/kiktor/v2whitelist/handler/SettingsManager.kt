@@ -531,7 +531,23 @@ object SettingsManager {
         ensureDefaultValue(AppConfig.PREF_V2W_CORE_ENABLED, true)
         ensureDefaultValue(AppConfig.PREF_V2W_FULL_VERIFY_MODE, true)
         ensureDefaultValue(AppConfig.PREF_V2W_CORE_FALLBACK, true)
-        ensureDefaultValue(AppConfig.PREF_V2W_TCP_CONCURRENCY, "100")
+        ensureDefaultValue(AppConfig.PREF_V2W_TCP_CONCURRENCY, "64")
+        ensureDefaultValue(AppConfig.PREF_V2W_CORE_CONCURRENCY, "20")
+        ensureDefaultValue(AppConfig.PREF_SUB_CONCURRENCY, "8")
+        // One-time mobile-network tuning: replace only untouched stock values.
+        // Preserve any values explicitly configured by the user.
+        if (!MmkvManager.decodeSettingsBool("mobile_scan_defaults_v1_migrated", false)) {
+            if (MmkvManager.decodeSettingsString(AppConfig.PREF_V2W_TCP_CONCURRENCY) == "100") {
+                MmkvManager.encodeSettings(AppConfig.PREF_V2W_TCP_CONCURRENCY, "64")
+            }
+            if (MmkvManager.decodeSettingsString(AppConfig.PREF_V2W_CORE_CONCURRENCY) == "35") {
+                MmkvManager.encodeSettings(AppConfig.PREF_V2W_CORE_CONCURRENCY, "20")
+            }
+            if (MmkvManager.decodeSettingsString(AppConfig.PREF_SUB_CONCURRENCY) == "15") {
+                MmkvManager.encodeSettings(AppConfig.PREF_SUB_CONCURRENCY, "8")
+            }
+            MmkvManager.encodeSettings("mobile_scan_defaults_v1_migrated", true)
+        }
         ensureDefaultValue(AppConfig.PREF_FILTER_INSECURE_PROFILES, true)
         ensureDefaultValue(AppConfig.PREF_HIDE_TUNNEL, true)
         ensureDefaultValue(AppConfig.PREF_LOCAL_DNS_ENABLED, true)
@@ -573,7 +589,7 @@ object SettingsManager {
         // 5. Потоки TCP pre-check (дефолт: 100, если не задано или некорректно)
         val tcpConc = MmkvManager.decodeSettingsString(AppConfig.PREF_V2W_TCP_CONCURRENCY)?.toIntOrNull()
         if (tcpConc == null || tcpConc <= 0 || tcpConc > 200) {
-            MmkvManager.encodeSettings(AppConfig.PREF_V2W_TCP_CONCURRENCY, "100")
+            MmkvManager.encodeSettings(AppConfig.PREF_V2W_TCP_CONCURRENCY, "64")
         }
     }
 
