@@ -1140,7 +1140,13 @@ object SmartConnectManager {
 
                     var bestPersonal: Triple<String, ProfileItem, Long>? = null
                     if (profileCheckEnabled) {
-                        for (candidate in valid) {
+                        // A failed generic HTTP probe does not mean the proxy is dead:
+                        // verify a bounded TCP-live fallback sample against YouTube/Telegram.
+                        val fallback = results.asSequence()
+                            .filter { it.third == Long.MAX_VALUE }
+                            .take(8)
+                            .toList()
+                        for (candidate in valid + fallback) {
                             if (NodeTesterManager.verifyProfile(context, candidate.first, forceTargetServiceCheck = true)) {
                                 bestPersonal = candidate
                                 break
@@ -1302,7 +1308,12 @@ object SmartConnectManager {
                     val results = NodeTesterManager.testServers(context, chunk)
 
                     if (profileCheckEnabled) {
-                        for (candidate in results.filter { it.third < Long.MAX_VALUE }) {
+                        val measured = results.filter { it.third < Long.MAX_VALUE }
+                        val fallback = results.asSequence()
+                            .filter { it.third == Long.MAX_VALUE }
+                            .take(8)
+                            .toList()
+                        for (candidate in measured + fallback) {
                             if (NodeTesterManager.verifyProfile(context, candidate.first, forceTargetServiceCheck = true)) {
                                 nextBest = candidate
                                 break
@@ -1463,8 +1474,14 @@ object SmartConnectManager {
                     tcpPrecheckTimeoutMs = 1600, retryOnTcpTimeout = false,
                     maxInconclusiveTimeouts = minOf(32, batch.size), stopAfterFastServer = true
                 )
-                for (candidate in results) {
-                    if (candidate.third == Long.MAX_VALUE) continue
+                val measured = results.filter { it.third < Long.MAX_VALUE }
+                val fallback = if (profileCheck) {
+                    results.asSequence().filter { it.third == Long.MAX_VALUE }.take(12).toList()
+                } else {
+                    emptyList()
+                }
+                val candidatesToVerify = if (profileCheck) measured + fallback else results
+                for (candidate in candidatesToVerify) {
                     if (!profileCheck || NodeTesterManager.verifyProfile(context, candidate.first, showStatus = false, forceTargetServiceCheck = true)) {
                         connectToBest(context, candidate, isStartup = true, networkContext = networkContext)
                         NotificationManager.cancelFailoverNotification()
