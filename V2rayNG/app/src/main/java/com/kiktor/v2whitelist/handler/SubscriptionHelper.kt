@@ -54,6 +54,8 @@ object SubscriptionHelper {
     private const val PREF_REMOTE_DEFAULTS_LAST_SYNC = "pref_remote_defaults_last_sync_ms"
 
     private val updateMutex = Mutex()
+    // Startup migration can also be requested by Smart Connect; serialize both callers.
+    private val startupSetupMutex = Mutex()
     private val isSyncingRemoteDefaults = java.util.concurrent.atomic.AtomicBoolean(false)
 
     // Application performs default-subscription migration asynchronously. MainActivity
@@ -198,6 +200,7 @@ object SubscriptionHelper {
      * and sets up all custom subscriptions.
      */
     suspend fun checkAndSetupSubscription(context: Context) = withContext(Dispatchers.IO) {
+        startupSetupMutex.withLock {
         // Мигрируем серверы из старой хардкод-подписки (матрешки), чтобы не оставить пользователя без связи
         val subscriptions = MmkvManager.decodeSubscriptions()
         if (subscriptions.any { it.guid == SUBSCRIPTION_ID }) {
@@ -315,6 +318,7 @@ object SubscriptionHelper {
 
         // Обработка кастомных подписок (zieng2/wl теперь обычная кастомная подписка)
         setupCustomSubscriptions(context)
+        }
     }
 
     /**
