@@ -94,6 +94,10 @@ func precheckTCP(ctx context.Context, dest net.Destination, bindIface string) er
 	return precheckTCPWithTimeout(ctx, dest, bindIface, 2500*time.Millisecond)
 }
 
+func consumeRetryBudget(retryBudget *int64) bool {
+	return retryBudget != nil && atomic.AddInt64(retryBudget, -1) >= 0
+}
+
 // precheckTCPWithRescue gives a timed-out candidate one slower second chance.
 // Immediate hard failures (for example connection refused) are not retried.
 func precheckTCPWithRescue(ctx context.Context, dest net.Destination, bindIface string, retryBudget *int64) error {
@@ -110,7 +114,7 @@ func precheckTCPWithRescue(ctx context.Context, dest net.Destination, bindIface 
 	// A full inventory scan may rescue a small sample of mobile-network timeouts.
 	// Never retry every filtered/unreachable host: on a large subscription that
 	// turns a scan into thousands of sequential 5-second waits.
-	if retryBudget == nil || atomic.AddInt64(retryBudget, -1) < 0 {
+	if !consumeRetryBudget(retryBudget) {
 		return err
 	}
 
