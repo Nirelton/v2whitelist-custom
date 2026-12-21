@@ -376,6 +376,28 @@ class V2RayVpnService : VpnService(), ServiceControl {
                 return false
             }
             mInterface = vpnInterface
+            if (awgConfig != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                // Capture and bind the actual physical underlay immediately. Waiting
+                // for the asynchronous callback can let the first AWG UDP handshake
+                // race against the newly-created VPN default route.
+                val physicalNetwork = (listOfNotNull(connectivity.activeNetwork) + connectivity.allNetworks.toList())
+                    .distinct()
+                    .firstOrNull { network ->
+                        connectivity.getNetworkCapabilities(network)?.let { caps ->
+                            caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN) &&
+                                caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+                                !caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
+                        } == true
+                    }
+                if (physicalNetwork != null) {
+                    underlyingNetworkForProbe = physicalNetwork
+                    setUnderlyingNetworks(arrayOf(physicalNetwork))
+                    Log.i(AppConfig.TAG, "configureVpnService: AWG bound to physical underlay $physicalNetwork")
+                } else {
+                    Log.w(AppConfig.TAG, "configureVpnService: no explicit physical underlay yet; awaiting network callback")
+                    setUnderlyingNetworks(null)
+                }
+            }
             isRunning = true
             val isLockdown = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) isLockdownEnabled else false
             MmkvManager.encodeSettings(AppConfig.PREF_VPN_LOCKDOWN_ACTIVE, isLockdown)
