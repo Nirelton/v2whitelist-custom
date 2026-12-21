@@ -524,7 +524,7 @@ object NodeTesterManager {
     fun verifyAndCacheLeftovers(
         context: Context,
         candidates: List<Triple<String, ProfileItem, Long>>,
-        speedOnlyMode: Boolean = false
+        v2wVerifiedGuids: Set<String> = emptySet()
     ) {
         val limitedCandidates = candidates.take(3)
         CoroutineScope(Dispatchers.IO).launch {
@@ -542,7 +542,7 @@ object NodeTesterManager {
                                 context = context,
                                 guid = candidate.first,
                                 showStatus = false,
-                                speedOnlyMode = speedOnlyMode,
+                                speedOnlyMode = candidate.first in v2wVerifiedGuids,
                                 preMeasuredLatencyMs = candidate.third
                             )
                         ) {
