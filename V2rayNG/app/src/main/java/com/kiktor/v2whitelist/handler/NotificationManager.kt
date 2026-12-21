@@ -72,6 +72,8 @@ object NotificationManager {
 
         lastQueryTime = System.currentTimeMillis()
         var lastZeroSpeed = false
+        var lastAwgRxBytes = 0L
+        var lastAwgTxBytes = 0L
         val outboundTags = currentConfig?.getAllOutboundTags()
         outboundTags?.remove(AppConfig.TAG_DIRECT)
         var tickCount = 0
@@ -84,6 +86,28 @@ object NotificationManager {
                 var proxyUpSum = 0L
                 var proxyDownSum = 0L
                 val text = StringBuilder()
+
+                // AWG does not expose Xray outbound counters. Read native UAPI counters
+                // directly and publish deltas through the same flow used by the UI.
+                if (V2RayServiceManager.isAmneziaWgActive()) {
+                    val native = AmneziaWgRuntime.trafficStats()
+                    val rxDelta = (native.rxBytes - lastAwgRxBytes).coerceAtLeast(0L)
+                    val txDelta = (native.txBytes - lastAwgTxBytes).coerceAtLeast(0L)
+                    val rxRate = rxDelta / sinceLastQueryInSeconds
+                    val txRate = txDelta / sinceLastQueryInSeconds
+                    lastAwgRxBytes = native.rxBytes
+                    lastAwgTxBytes = native.txBytes
+                    SmartFailoverManager.onTrafficSample(getService(), txRate, rxRate)
+                    speedFlow.tryEmit(Pair(rxRate, txRate))
+                    if (showSpeedNotification && !isNetworkOffline) {
+                        appendSpeedString(text, currentConfig?.remarks, txRate, rxRate)
+                        updateNotification(text.toString(), native.rxBytes + native.txBytes, 0L)
+                    }
+                    lastQueryTime = queryTime
+                    delay(loopIntervalMs)
+                    continue
+                }
+
                 val activeTags = LinkedHashSet<String>()
                 outboundTags?.let { activeTags.addAll(it) }
                 activeTags.addAll(AndroidMultiTunnelManager.activeChainTags())
