@@ -177,13 +177,14 @@ object SmartFailoverManager {
         updatePhysicalOfflineState(false)
         startPhysicalNetworkObserver(service.applicationContext)
 
-        if (!MmkvManager.decodeSettingsBool(AppConfig.PREF_AUTO_FAILOVER, true)) {
-            Log.d(AppConfig.TAG, "Failover: disabled in preferences")
-            return
-        }
-
         isMonitoring = true
         isProbing.set(false)
+
+        if (!MmkvManager.decodeSettingsBool(AppConfig.PREF_AUTO_FAILOVER, true)) {
+            Log.d(AppConfig.TAG, "Automatic failover disabled; passive server-pool scanning remains active")
+            startStandbyPoolScanner(service)
+            return
+        }
 
         val thresholdKbps = MmkvManager.decodeSettingsString(AppConfig.PREF_SMART_FAILOVER_THRESHOLD_KBPS, "3")?.toDoubleOrNull() ?: 3.0
         val stallSec = MmkvManager.decodeSettingsString(AppConfig.PREF_SMART_FAILOVER_STALL_SEC, "3")?.toIntOrNull() ?: 3
