@@ -35,7 +35,7 @@ class SubscriptionsViewModel : ViewModel() {
 
             // Local AWG/WireGuard profiles have no remote URL. Mirror the normal
             // subscription enable/disable behavior without losing the imported file.
-            if (subId.startsWith("local_awg_")) {
+            if (subId.startsWith("local_awg_") || subId == com.kiktor.v2whitelist.handler.WarpManager.WARP_SUB_ID) {
                 if (item.enabled) {
                     // If the profile was retained because it was the active tunnel
                     // during disable, restore that same GUID instead of importing a
