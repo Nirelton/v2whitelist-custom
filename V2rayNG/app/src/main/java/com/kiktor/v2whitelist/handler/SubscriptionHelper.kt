@@ -99,6 +99,16 @@ object SubscriptionHelper {
         block: suspend (SubscriptionProxySession) -> T
     ): T {
         val isVpnRunning = V2RayServiceManager.isRunning()
+        val selectedProfile = MmkvManager.getSelectServer()?.let { MmkvManager.decodeServerConfig(it) }
+
+        // Native AWG is a full-device VPN and intentionally has no local Xray SOCKS
+        // port. Treating its configured SOCKS port as live makes "VPN-only" refreshes
+        // repeatedly hit a dead local proxy and never use the already-active AWG route.
+        if (isVpnRunning && selectedProfile?.isAmneziaWg == true) {
+            Log.i(AppConfig.TAG, "withSubscriptionProxy: native AWG is active; using the system VPN route directly")
+            return block(SubscriptionProxySession(0, 0, allowDirectViaSystemVpn = true))
+        }
+
         val useEphemeral = shouldUseEphemeralProxy(
             isVpnRunning = isVpnRunning,
             isVpnMode = SettingsManager.isVpnMode(),
