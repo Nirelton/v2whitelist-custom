@@ -513,6 +513,15 @@ object SubscriptionHelper {
             }
         }
 
+        // Imported .conf files and generated WARP profiles are independent local
+        // subscriptions. They belong to blacklist/full-internet mode only and must
+        // not be treated as unclassified subscriptions when scenario metadata exists.
+        for (sub in MmkvManager.decodeSubscriptions()) {
+            if (sub.guid.startsWith("local_awg_") || sub.guid == WarpManager.WARP_SUB_ID) {
+                map[sub.guid] = setOf(SCENARIO_BLACKLIST)
+            }
+        }
+
         return map
     }
 
