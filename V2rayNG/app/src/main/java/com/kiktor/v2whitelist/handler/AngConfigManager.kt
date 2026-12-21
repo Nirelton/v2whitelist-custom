@@ -652,7 +652,8 @@ object AngConfigManager {
         sequential: Boolean = false,
         deduplicate: Boolean = true,
         httpPort: Int = if (socksPort > 0) SettingsManager.getHttpPort() else 0,
-        allowDirectViaSystemVpn: Boolean = false
+        allowDirectViaSystemVpn: Boolean = false,
+        allowYandexFallback: Boolean = false
     ): Int {
         try {
             if (TextUtils.isEmpty(it.guid) || TextUtils.isEmpty(it.subscription.remarks) || TextUtils.isEmpty(it.subscription.url)) {
@@ -761,9 +762,7 @@ object AngConfigManager {
                                         } catch (e: Exception) {
                                             Log.d(AppConfig.TAG, "Parallel direct failed for $singleUrl: ${e.message}")
                                         }
-                                        if (result.isEmpty() && !onlyViaVpn && MmkvManager.decodeSettingsBool(AppConfig.PREF_UPDATE_VIA_YANDEX_ON_BS, false)) {
-                                            try { result = YandexTranslateUpdater.fetchContentViaYandex(singleUrl, 8000).orEmpty() } catch (_: Exception) {}
-                                        }
+
                                     }
                                 }
 
@@ -790,8 +789,25 @@ object AngConfigManager {
                 }
             }
 
+            if (configText.isEmpty() && !onlyViaVpn && allowYandexFallback) {
+                // One bounded secondary route after all normal mirrors/transports fail.
+                // Try at most two distinct subscription URLs through Yandex; never loop
+                // indefinitely or bypass an explicit "VPN only" update policy.
+                for (singleUrl in urls.distinct().take(2)) {
+                    if (Thread.currentThread().isInterrupted) break
+                    val fallback = runCatching {
+                        YandexTranslateUpdater.fetchContentViaYandex(singleUrl, 8_000).orEmpty()
+                    }.getOrDefault("")
+                    if (fallback.isNotBlank()) {
+                        configText = fallback
+                        Log.i(AppConfig.TAG, "Subscription Yandex fallback succeeded for ${it.subscription.remarks}")
+                        break
+                    }
+                }
+            }
+
             if (configText.isEmpty()) {
-                Log.w(AppConfig.TAG, "Update subscription: all mirrors failed for ${it.subscription.remarks}")
+                Log.w(AppConfig.TAG, "Update subscription: all mirrors and Yandex fallback failed for ${it.subscription.remarks}")
                 it.subscription.lastUpdateFailed = NetworkManager.shouldReportSubscriptionFailure()
                 MmkvManager.encodeSubscription(it.guid, it.subscription)
                 return 0
