@@ -44,6 +44,7 @@ object SmartFailoverManager {
     private var monitorJob: Job? = null
     private var standbyScanJob: Job? = null
     private var killswitchRecoveryJob: Job? = null
+    private val standbyFailureCounts = java.util.concurrent.ConcurrentHashMap<String, Int>()
 
     private val isProbing = AtomicBoolean(false)
     private val isSwitching = AtomicBoolean(false)
@@ -219,66 +220,89 @@ object SmartFailoverManager {
      */
     private fun startStandbyPoolScanner(service: Service) {
         standbyScanJob?.cancel()
-        if (V2RayServiceManager.isAmneziaWgActive()) return
         standbyScanJob = scope.launch {
             delay(15_000L)
             var cursor = 0
             while (isActive && isMonitoring && V2RayServiceManager.isRunning()) {
                 val busy = SmartConnectManager.isScanning.get() ||
                     FullScanManager.state.value.isScanning ||
-                    AndroidMultiTunnelManager.isActive() ||
-                    V2RayServiceManager.isAmneziaWgActive()
-                if (busy) { delay(12_000L); continue }
+                    AndroidMultiTunnelManager.isActive()
+                if (busy) { delay(8_000L); continue }
 
                 val currentGuid = MmkvManager.getSelectServer()
                 val vip = MmkvManager.getVipCache().toSet()
+                // Recheck VIP entries too. Otherwise a server that failed after the
+                // initial full scan remains in Top forever and can never recover.
+                // Xray candidates are tested without replacing the active tunnel;
+                // AWG candidates need exclusive ownership of Android's single TUN.
                 val candidates = SmartConnectManager.filterServers(
                     MmkvManager.decodeServerList(), excludeGuid = currentGuid
-                ).filter { (guid, profile) -> !profile.isAmneziaWg && guid !in vip }
+                ).filter { (_, profile) -> !profile.isAmneziaWg }
                 if (candidates.isEmpty()) { delay(60_000L); continue }
                 if (cursor >= candidates.size) cursor = 0
-                val batchSize = minOf(4, candidates.size)
+                val batchSize = minOf(12, candidates.size)
                 val batch = (0 until batchSize).map { offset -> candidates[(cursor + offset) % candidates.size] }
                 cursor = (cursor + batchSize) % candidates.size
 
-                val results = withTimeoutOrNull(9_000L) {
+                val results = withTimeoutOrNull(12_000L) {
                     NodeTesterManager.testServers(
                         context = service.applicationContext,
                         servers = batch,
-                        totalTimeoutMs = 6_000L,
-                        perServerTimeoutMs = 1_800L,
-                        tcpPrecheckTimeoutMs = 900,
+                        totalTimeoutMs = 8_000L,
+                        perServerTimeoutMs = 2_200L,
+                        tcpPrecheckTimeoutMs = 1_000,
                         retryOnTcpTimeout = false,
-                        maxInconclusiveTimeouts = 2,
+                        maxInconclusiveTimeouts = 4,
                         stopAfterFastServer = false
                     )
-                }.orEmpty().filter { it.third > 0L && it.third < Long.MAX_VALUE }
+                }.orEmpty()
+                val measured = results
+                    .filter { it.third > 0L && it.third < Long.MAX_VALUE }
+                    .associateBy { it.first }
 
-                for (candidate in results.sortedBy { it.third }.take(2)) {
+                for ((guid, profile) in batch) {
                     if (!isActive || !isMonitoring || !V2RayServiceManager.isRunning()) break
                     if (SmartConnectManager.isScanning.get() || FullScanManager.state.value.isScanning ||
-                        AndroidMultiTunnelManager.isActive() || V2RayServiceManager.isAmneziaWgActive()) break
-                    val verified = if (MmkvManager.decodeSettingsBool(AppConfig.PREF_PROFILE_CHECK_ENABLED, true)) {
-                        NodeTesterManager.verifyProfile(
-                            context = service.applicationContext,
-                            guid = candidate.first,
-                            showStatus = false,
-                            customTimeoutMs = 2_500,
-                            preMeasuredLatencyMs = candidate.third
-                        )
+                        AndroidMultiTunnelManager.isActive()) break
+
+                    val candidate = measured[guid]
+                    val verified = if (candidate != null) {
+                        if (MmkvManager.decodeSettingsBool(AppConfig.PREF_PROFILE_CHECK_ENABLED, true)) {
+                            NodeTesterManager.verifyProfile(
+                                context = service.applicationContext,
+                                guid = guid,
+                                showStatus = false,
+                                customTimeoutMs = 2_500,
+                                preMeasuredLatencyMs = candidate.third
+                            )
+                        } else {
+                            MmkvManager.encodeServerTestDelayMillis(guid, candidate.third)
+                            true
+                        }
                     } else {
-                        MmkvManager.encodeServerTestDelayMillis(candidate.first, candidate.third)
-                        true
+                        false
                     }
-                    if (verified) {
-                        MmkvManager.addVipServer(candidate.first)
-                        GeekModeLogger.log("Failover", "Standby pool warmed: ${candidate.second.remarks} (${candidate.third}ms)")
+
+                    if (verified && candidate != null) {
+                        standbyFailureCounts.remove(guid)
+                        MmkvManager.addVipServer(guid)
+                        GeekModeLogger.log("Failover", "Standby pool verified: ${profile.remarks} (${candidate.third}ms)")
+                    } else if (guid in vip) {
+                        val misses = (standbyFailureCounts[guid] ?: 0) + 1
+                        if (misses >= 2) {
+                            standbyFailureCounts.remove(guid)
+                            MmkvManager.removeVipServer(guid)
+                            GeekModeLogger.log("Failover", "Removed stale Top entry after $misses failed background checks: ${profile.remarks}")
+                        } else {
+                            standbyFailureCounts[guid] = misses
+                        }
                     }
                 }
-                delay(if (cursor == 0) 90_000L else 35_000L)
+                delay(if (cursor == 0) 60_000L else 8_000L)
             }
         }
     }
+
     /**
      * Останавливает фоновый мониторинг.
      */
