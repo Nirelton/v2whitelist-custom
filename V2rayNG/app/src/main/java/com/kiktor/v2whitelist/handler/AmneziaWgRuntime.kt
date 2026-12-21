@@ -188,6 +188,24 @@ object AmneziaWgRuntime {
         }
     }
 
+    data class TrafficStats(val rxBytes: Long, val txBytes: Long)
+
+    /** Reads native WireGuard counters without depending on the Xray core. */
+    fun trafficStats(): TrafficStats {
+        val handle = activeHandle
+        if (handle < 0) return TrafficStats(0L, 0L)
+        val config = GoBackend.awgGetConfig(handle) ?: return TrafficStats(0L, 0L)
+        var rx = 0L
+        var tx = 0L
+        for (line in config.lineSequence()) {
+            when {
+                line.startsWith("rx_bytes=") -> rx += line.substringAfter('=').toLongOrNull() ?: 0L
+                line.startsWith("tx_bytes=") -> tx += line.substringAfter('=').toLongOrNull() ?: 0L
+            }
+        }
+        return TrafficStats(rx, tx)
+    }
+
     fun isRunning(): Boolean = activeHandle >= 0
 
     fun lastHandshakeSeconds(): Long {
