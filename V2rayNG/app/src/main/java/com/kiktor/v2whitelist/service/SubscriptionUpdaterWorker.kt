@@ -77,7 +77,7 @@ class SubscriptionUpdaterWorker(
             } == true
             if (!scanFinished) {
                 Log.i(AppConfig.TAG, "SubscriptionUpdaterWorker: scan remained busy; deferring this refresh")
-                return Result.retry()
+                return Result.success()
             }
         }
 
