@@ -381,12 +381,12 @@ object V2WScannerEngine {
             if (cacheLeftovers) {
                 // Drain the channel for any extra servers that succeeded before we stopped the scanner
                 val leftovers = mutableListOf<Triple<String, ProfileItem, Long>>()
-                var leftoverSpeedOnly = false
+                val v2wVerifiedLeftoverGuids = mutableSetOf<String>()
                 while (true) {
                     val item = channel.tryReceive().getOrNull() ?: break
                     leftovers.add(Triple(item.guid, item.profile, item.delay))
                     if (item.checkedByV2W) {
-                        leftoverSpeedOnly = true
+                        v2wVerifiedLeftoverGuids.add(item.guid)
                     }
                 }
                 if (leftovers.isNotEmpty()) {
@@ -394,7 +394,7 @@ object V2WScannerEngine {
                     NodeTesterManager.verifyAndCacheLeftovers(
                         context = context.applicationContext,
                         candidates = leftovers,
-                        speedOnlyMode = leftoverSpeedOnly
+                        v2wVerifiedGuids = v2wVerifiedLeftoverGuids
                     )
                 }
             }
