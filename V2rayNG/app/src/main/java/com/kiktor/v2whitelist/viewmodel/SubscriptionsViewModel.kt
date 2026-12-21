@@ -21,7 +21,12 @@ class SubscriptionsViewModel : ViewModel() {
     fun remove(subId: String): Boolean {
         val changed = subscriptions.removeAll { it.guid == subId }
         if (changed) {
-            MmkvManager.removeSubscription(subId)
+            if (subId == com.kiktor.v2whitelist.handler.WarpManager.WARP_SUB_ID) {
+                // Keep the WARP profile pointer and its subscription row in sync.
+                com.kiktor.v2whitelist.handler.WarpManager.clearWarpProfile()
+            } else {
+                MmkvManager.removeSubscription(subId)
+            }
             SettingsChangeManager.makeSetupGroupTab()
         }
         return changed
