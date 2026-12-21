@@ -149,7 +149,12 @@ object V2WScannerEngine {
     ): V2WScanCandidate? {
         val cleanUrl = configUrl.trim()
         if (cleanUrl.isEmpty()) return null
-        val checkedByV2W = fullVerifyMode && Regex("""[?&]v2w_checked=[^&#]+""").containsMatchIn(cleanUrl)
+        // Only the native "services" mode verifies the mandatory YouTube + Telegram
+        // targets configured in buildV2wOptionsHeader. "204" checks only a generic
+        // connectivity endpoint, while "endpoint" checks the custom exit endpoint;
+        // neither is sufficient to skip the independent target-service verification.
+        val checkedByV2W = fullVerifyMode &&
+            Regex("""[?&]v2w_checked=services(?:[&#]|$)""", RegexOption.IGNORE_CASE).containsMatchIn(cleanUrl)
         val cleanWithoutChecked = stripQueryParam(cleanUrl, "v2w_checked")
         val isFragTcp = cleanWithoutChecked.contains("v2w_fragment=tcp") || cleanWithoutChecked.contains("⚡[FRAG:TCP]") || cleanWithoutChecked.contains("[FRAG:TCP]")
         val isFragRecord = cleanWithoutChecked.contains("v2w_fragment=record") || cleanWithoutChecked.contains("⚡[FRAG:RECORD]") || cleanWithoutChecked.contains("[FRAG:RECORD]")
