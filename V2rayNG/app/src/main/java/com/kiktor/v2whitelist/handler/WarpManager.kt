@@ -5,6 +5,7 @@ import android.util.Log
 import com.kiktor.v2whitelist.AppConfig
 import com.kiktor.v2whitelist.R
 import com.kiktor.v2whitelist.dto.ProfileItem
+import com.kiktor.v2whitelist.dto.SubscriptionItem
 import com.kiktor.v2whitelist.util.MessageUtil
 import com.kiktor.v2whitelist.extension.toast
 import kotlinx.coroutines.Dispatchers
@@ -82,10 +83,22 @@ object WarpManager {
      */
     fun saveWarpProfile(profile: ProfileItem): String {
         val oldGuid = MmkvManager.decodeSettingsString(AppConfig.PREF_WARP_PROFILE_GUID)
-        if (!oldGuid.isNullOrBlank()) {
+        if (!oldGuid.isNullOrBlank() && oldGuid != MmkvManager.getSelectServer()) {
             MmkvManager.removeServer(oldGuid)
         }
+        profile.subscriptionId = WARP_SUB_ID
+        val rawConfig = profile.awgRawConfig.orEmpty()
         val newGuid = MmkvManager.encodeServerConfig("", profile)
+        if (rawConfig.isNotBlank()) {
+            MmkvManager.encodeServerRaw(newGuid, rawConfig)
+            MmkvManager.encodeServerRaw(WARP_SUB_ID, rawConfig)
+        }
+        val subscription = MmkvManager.decodeSubscription(WARP_SUB_ID) ?: SubscriptionItem()
+        subscription.remarks = profile.remarks.ifBlank { WARP_SERVER_REMARKS }
+        subscription.url = ""
+        subscription.enabled = true
+        subscription.autoUpdate = false
+        MmkvManager.encodeSubscription(WARP_SUB_ID, subscription)
         MmkvManager.encodeSettings(AppConfig.PREF_WARP_PROFILE_GUID, newGuid)
         return newGuid
     }
@@ -99,6 +112,7 @@ object WarpManager {
             MmkvManager.removeServer(guid)
             MmkvManager.encodeSettings(AppConfig.PREF_WARP_PROFILE_GUID, "")
         }
+        MmkvManager.removeSubscription(WARP_SUB_ID)
         resetCooldown()
     }
 
