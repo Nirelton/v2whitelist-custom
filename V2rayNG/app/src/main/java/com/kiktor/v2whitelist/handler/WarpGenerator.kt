@@ -166,6 +166,23 @@ object WarpGenerator {
             val jmin = MmkvManager.decodeSettingsInt(AppConfig.PREF_WARP_AWG_JMIN, 15)
             val jmax = MmkvManager.decodeSettingsInt(AppConfig.PREF_WARP_AWG_JMAX, 150)
 
+            val rawConfig = buildString {
+                appendLine("[Interface]")
+                appendLine("PrivateKey = ${keyPair.privateKeyBase64}")
+                appendLine("Address = $v4Address/32")
+                appendLine("DNS = 1.1.1.1")
+                appendLine("MTU = 1280")
+                appendLine("Jc = $jc")
+                appendLine("Jmin = $jmin")
+                appendLine("Jmax = $jmax")
+                appendLine()
+                appendLine("[Peer]")
+                appendLine("PublicKey = $peerPubKey")
+                appendLine("AllowedIPs = 0.0.0.0/0, ::/0")
+                appendLine("Endpoint = $peerEndpointIp:$peerPort")
+                appendLine("PersistentKeepalive = 25")
+            }
+
             val profile = ProfileItem.create(EConfigType.WIREGUARD).apply {
                 subscriptionId = WarpManager.WARP_SUB_ID
                 remarks = "Cloudflare WARP (Auto)"
@@ -179,6 +196,10 @@ object WarpGenerator {
                 junkCount = jc
                 junkMin = jmin
                 junkMax = jmax
+                awgJc = jc
+                awgJmin = jmin
+                awgJmax = jmax
+                awgRawConfig = rawConfig
             }
 
             GeekModeLogger.log("WarpGenerator", "Successfully generated WARP profile with IP $v4Address and endpoint $peerEndpointIp:$peerPort (Jc=$jc, Jmin=$jmin, Jmax=$jmax)")
