@@ -202,7 +202,10 @@ class V2RayVpnService : VpnService(), ServiceControl {
                 stopAllService(true)
             }
         }
-        return START_NOT_STICKY
+        // Android may reclaim the process under memory pressure. Recreate the VPN
+        // service with its persisted selected profile instead of leaving the user
+        // disconnected until they manually open the app again.
+        return START_STICKY
     }
 
     override fun getService(): Service {
