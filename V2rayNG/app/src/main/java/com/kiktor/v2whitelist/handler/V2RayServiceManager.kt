@@ -76,17 +76,12 @@ object V2RayServiceManager {
                     break
                 }
 
-                // A dead/blocked endpoint with no WireGuard handshake is not worth
-                // three long HTTP retries. Retry once only when the native tunnel
-                // has actually exchanged packets recently.
-                val handshakeSeconds = AmneziaWgRuntime.lastHandshakeSeconds()
-                val handshakeAge = if (handshakeSeconds > 0L) {
-                    (System.currentTimeMillis() / 1000L - handshakeSeconds).coerceAtLeast(0L)
-                } else {
-                    Long.MAX_VALUE
-                }
-                shouldMonitor = handshakeAge <= 180L
-                if (!shouldMonitor) break
+                // A missing first handshake is not proof that the profile is invalid:
+                // mobile networks can delay UDP establishment, and some providers suppress
+                // the first HTTP probe while the tunnel itself is already coming up.
+                // Keep a manually selected tunnel alive; Smart Connect still receives the
+                // failed marker and may reject this candidate during its bounded trial.
+                shouldMonitor = AmneziaWgRuntime.isRunning()
             }
 
             // Do not publish a result for a tunnel that was stopped or replaced.
@@ -154,13 +149,14 @@ object V2RayServiceManager {
                 // This avoids flashing the Android VPN icon and tearing down a
                 // working WARP tunnel solely because one target service is filtered.
                 MmkvManager.encodeSettings(AppConfig.PREF_AWG_PROBE_RESULT, "failed:$guid")
+                shouldMonitor = AmneziaWgRuntime.isRunning()
                 if (handshakeRecent) {
-                    shouldMonitor = true
                     Log.i(AppConfig.TAG, "AWG handshake is recent; preserving the active tunnel despite target-service filtering")
                 } else {
-                    shouldMonitor = false
-                    Log.w(AppConfig.TAG, "AWG has no recent handshake; stopping the non-responsive tunnel")
-                    stopVService(context.applicationContext)
+                    // Do not tear down a user-started VPN solely because the first
+                    // handshake/HTTP probe was late. The periodic monitor will retry
+                    // and Smart Connect can switch away after repeated real failures.
+                    Log.w(AppConfig.TAG, "AWG has no recent handshake yet; keeping tunnel for monitored recovery")
                 }
             }
 
