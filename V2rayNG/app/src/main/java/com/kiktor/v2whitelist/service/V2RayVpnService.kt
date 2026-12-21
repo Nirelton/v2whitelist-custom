@@ -63,6 +63,10 @@ class V2RayVpnService : VpnService(), ServiceControl {
         NetworkRequest.Builder()
             .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
             .addCapability(NetworkCapabilities.NET_CAPABILITY_NOT_RESTRICTED)
+            // Never bind the AWG endpoint socket to our own VPN network. Without
+            // NOT_VPN Android may hand this callback the just-created TUN itself,
+            // creating a routing loop and a tunnel that appears to start then dies.
+            .addCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
             .build()
     }
 
