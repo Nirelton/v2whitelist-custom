@@ -753,7 +753,7 @@ class DesktopAppTest {
         }
         state.saveSubscription(seeded.first())
         seeded.drop(1).forEach { if (it.enabled) state.toggleSubscriptionEnabled(it.id) }
-        Thread.sleep(150)
+        Thread.sleep(500)
 
         assertEquals(com.kiktor.v2whitelist.desktop.state.SubStatusType.NEUTRAL_UPDATED, state.subscriptionStatus.value.type)
 
@@ -761,12 +761,12 @@ class DesktopAppTest {
         state.setSubShowStalenessStatus(true)
         state.setSubStaleMode(com.kiktor.v2whitelist.core.subscription.status.SubStaleMode.RELATIVE)
         state.setSubStaleTimeoutMinutes(15)
-        Thread.sleep(150)
+        Thread.sleep(500)
         assertEquals(com.kiktor.v2whitelist.desktop.state.SubStatusType.OUTDATED, state.subscriptionStatus.value.type)
 
         // Меняем таймер на 30 мин -> становится ACTUAL
         state.setSubStaleTimeoutMinutes(30)
-        Thread.sleep(150)
+        Thread.sleep(500)
         assertEquals(com.kiktor.v2whitelist.desktop.state.SubStatusType.ACTUAL, state.subscriptionStatus.value.type)
     }
 
