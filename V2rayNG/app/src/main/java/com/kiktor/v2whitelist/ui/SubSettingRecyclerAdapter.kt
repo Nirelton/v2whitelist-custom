@@ -56,7 +56,8 @@ class SubSettingRecyclerAdapter(
             viewModel.update(subId, subItem)
         }
 
-        val isLocalAwg = subId.startsWith("local_awg_")
+        val isLocalAwg = subId.startsWith("local_awg_") ||
+            subId == com.kiktor.v2whitelist.handler.WarpManager.WARP_SUB_ID
         if (isLocalAwg) {
             // The enable switch lives inside layoutUrl; hiding that parent also
             // hid the switch, making imported profiles impossible to manage.
