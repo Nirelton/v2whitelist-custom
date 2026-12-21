@@ -751,22 +751,9 @@ object SubscriptionHelper {
                     return@withSubscriptionProxy false
                 }
 
-                // Route policy: use the active VPN when it is available. Without a VPN,
-                // try Yandex first, then fall through to regular mirrors/direct transports
-                // if Yandex returns no configs. Avoid a blocking network-classification pass
-                // here: it delayed every subscription refresh and was redundant for routing.
-                val updateViaYandexFirst = !onlyViaVpn && !isVpnActive
-                if (updateViaYandexFirst) {
-                    Log.i(AppConfig.TAG, "updateSubscription: Whitelist (БС) mode active and VPN is off, trying Yandex Translate transport first (sequential=$sequential)")
-                    val count = YandexTranslateUpdater.updateAllViaYandex(context, isDebug = false, sequential = sequential)
-                    Log.i(AppConfig.TAG, "updateSubscription: Yandex Translate transport finished, imported configs: $count")
-                    if (count > 0) {
-                        return@withSubscriptionProxy false
-                    }
-                    // Yandex transport may itself be unavailable or return an empty set.
-                    // Do not stop here: continue to the normal mirror/direct fallback below.
-                    Log.w(AppConfig.TAG, "updateSubscription: Yandex returned no configs; continuing with standard subscription mirrors")
-                }
+                // Try normal subscription mirrors and the active VPN route first.
+                // AngConfigManager performs one bounded Yandex fallback per subscription
+                // only after those ordinary transports fail.
 
                 // Ensure base subscriptions are initialized if this is the first launch
                 checkAndSetupSubscription(context)
@@ -820,7 +807,9 @@ object SubscriptionHelper {
                             sequential = sequential,
                             deduplicate = false,
                             httpPort = proxy.httpPort,
-                            allowDirectViaSystemVpn = proxy.allowDirectViaSystemVpn
+                            allowDirectViaSystemVpn = proxy.allowDirectViaSystemVpn,
+                            allowYandexFallback = !onlyViaVpn && (forceYandexOnWhitelist ||
+                                MmkvManager.decodeSettingsBool(AppConfig.PREF_UPDATE_VIA_YANDEX_ON_BS, false))
                         )
                     })
                 }
@@ -835,7 +824,9 @@ object SubscriptionHelper {
                             sequential = sequential,
                             deduplicate = false,
                             httpPort = proxy.httpPort,
-                            allowDirectViaSystemVpn = proxy.allowDirectViaSystemVpn
+                            allowDirectViaSystemVpn = proxy.allowDirectViaSystemVpn,
+                            allowYandexFallback = !onlyViaVpn && (forceYandexOnWhitelist ||
+                                MmkvManager.decodeSettingsBool(AppConfig.PREF_UPDATE_VIA_YANDEX_ON_BS, false))
                         )
                     })
                 }
