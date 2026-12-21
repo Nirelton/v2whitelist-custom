@@ -753,21 +753,24 @@ class DesktopAppTest {
         }
         state.saveSubscription(seeded.first())
         seeded.drop(1).forEach { if (it.enabled) state.toggleSubscriptionEnabled(it.id) }
-        Thread.sleep(500)
-
-        assertEquals(com.kiktor.v2whitelist.desktop.state.SubStatusType.NEUTRAL_UPDATED, state.subscriptionStatus.value.type)
+        fun awaitStatus(expected: com.kiktor.v2whitelist.desktop.state.SubStatusType) {
+            val deadline = System.currentTimeMillis() + 3_000L
+            while (state.subscriptionStatus.value.type != expected && System.currentTimeMillis() < deadline) {
+                Thread.sleep(25L)
+            }
+            assertEquals(expected, state.subscriptionStatus.value.type)
+        }
+        awaitStatus(com.kiktor.v2whitelist.desktop.state.SubStatusType.NEUTRAL_UPDATED)
 
         // Включаем статус актуальности с таймером 15 мин -> должен стать OUTDATED
         state.setSubShowStalenessStatus(true)
         state.setSubStaleMode(com.kiktor.v2whitelist.core.subscription.status.SubStaleMode.RELATIVE)
         state.setSubStaleTimeoutMinutes(15)
-        Thread.sleep(500)
-        assertEquals(com.kiktor.v2whitelist.desktop.state.SubStatusType.OUTDATED, state.subscriptionStatus.value.type)
+        awaitStatus(com.kiktor.v2whitelist.desktop.state.SubStatusType.OUTDATED)
 
         // Меняем таймер на 30 мин -> становится ACTUAL
         state.setSubStaleTimeoutMinutes(30)
-        Thread.sleep(500)
-        assertEquals(com.kiktor.v2whitelist.desktop.state.SubStatusType.ACTUAL, state.subscriptionStatus.value.type)
+        awaitStatus(com.kiktor.v2whitelist.desktop.state.SubStatusType.ACTUAL)
     }
 
     @Test
