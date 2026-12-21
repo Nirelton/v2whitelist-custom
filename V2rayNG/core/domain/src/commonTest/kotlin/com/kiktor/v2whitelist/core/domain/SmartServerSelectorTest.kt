@@ -193,6 +193,41 @@ class SmartServerSelectorTest {
     }
 
     @Test
+    fun testAmneziaWgIsExcludedFromWhitelistOnlyPool() {
+        val awg = createProfile("WARP", "local_awg_1", type = EConfigType.WIREGUARD).apply {
+            awgRawConfig = "[Interface]\\n[Peer]"
+        }
+        val candidates = listOf("awg" to awg)
+        val config = SmartServerFilterConfig(
+            locationFilterMode = LocationFilterMode.DISABLED,
+            appScenario = AppScenario.AUTO,
+            internetStatus = NetworkStatusChecker.STATUS_WHITELIST_ONLY,
+            subscriptionScenariosMap = mapOf(
+                "local_awg_1" to setOf(CustomSubData.SCENARIO_BLACKLIST)
+            ),
+            filterByScenario = true
+        )
+        assertTrue(SmartServerSelector.filterServerPairs(candidates, config).isEmpty())
+    }
+
+    @Test
+    fun testAmneziaWgIsEligibleInBlacklistMode() {
+        val awg = createProfile("WARP", "local_awg_1", type = EConfigType.WIREGUARD).apply {
+            awgRawConfig = "[Interface]\\n[Peer]"
+        }
+        val candidates = listOf("awg" to awg)
+        val config = SmartServerFilterConfig(
+            locationFilterMode = LocationFilterMode.DISABLED,
+            appScenario = AppScenario.VPN_BLACKLIST,
+            subscriptionScenariosMap = mapOf(
+                "local_awg_1" to setOf(CustomSubData.SCENARIO_BLACKLIST)
+            ),
+            filterByScenario = true
+        )
+        assertEquals(listOf("awg"), SmartServerSelector.filterServerPairs(candidates, config).map { it.first })
+    }
+
+    @Test
     fun testRankServersWithVipPreference() {
         val candidates = listOf(
             "reg1" to createProfile("Server 1", "sub1"),
