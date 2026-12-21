@@ -37,7 +37,11 @@ class SubscriptionsViewModel : ViewModel() {
             // subscription enable/disable behavior without losing the imported file.
             if (subId.startsWith("local_awg_")) {
                 if (item.enabled) {
-                    val alreadyPresent = MmkvManager.decodeServerList().any { guid ->
+                    // If the profile was retained because it was the active tunnel
+                    // during disable, restore that same GUID instead of importing a
+                    // second copy from the raw backup.
+                    val restoredStoredProfile = MmkvManager.restoreServerViaSubid(subId)
+                    val alreadyPresent = restoredStoredProfile || MmkvManager.decodeServerList().any { guid ->
                         MmkvManager.decodeServerConfig(guid)?.subscriptionId == subId
                     }
                     if (!alreadyPresent) {
@@ -51,6 +55,15 @@ class SubscriptionsViewModel : ViewModel() {
                                 val guid = MmkvManager.encodeServerConfig("", profile)
                                 MmkvManager.encodeServerRaw(guid, raw)
                             }
+                        }
+                    }
+                    // Keep the displayed server name in sync when the subscription is renamed.
+                    MmkvManager.decodeServerList().forEach { guid ->
+                        val profile = MmkvManager.decodeServerConfig(guid) ?: return@forEach
+                        if (profile.subscriptionId == subId && profile.remarks != item.remarks) {
+                            profile.remarks = item.remarks
+                            profile.description = com.kiktor.v2whitelist.handler.AngConfigManager.generateDescription(profile)
+                            MmkvManager.encodeServerConfig(guid, profile)
                         }
                     }
                 } else {
