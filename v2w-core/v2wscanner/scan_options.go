@@ -96,7 +96,7 @@ func precheckTCP(ctx context.Context, dest net.Destination, bindIface string) er
 
 // precheckTCPWithRescue gives a timed-out candidate one slower second chance.
 // Immediate hard failures (for example connection refused) are not retried.
-func precheckTCPWithRescue(ctx context.Context, dest net.Destination, bindIface string) error {
+func precheckTCPWithRescue(ctx context.Context, dest net.Destination, bindIface string, retryBudget *int64) error {
 	err := precheckTCP(ctx, dest, bindIface)
 	if err == nil {
 		return nil
@@ -104,6 +104,13 @@ func precheckTCPWithRescue(ctx context.Context, dest net.Destination, bindIface 
 
 	var netErr stdnet.Error
 	if !errors.Is(err, context.DeadlineExceeded) && !(errors.As(err, &netErr) && netErr.Timeout()) {
+		return err
+	}
+
+	// A full inventory scan may rescue a small sample of mobile-network timeouts.
+	// Never retry every filtered/unreachable host: on a large subscription that
+	// turns a scan into thousands of sequential 5-second waits.
+	if retryBudget == nil || atomic.AddInt64(retryBudget, -1) < 0 {
 		return err
 	}
 
@@ -123,11 +130,11 @@ func precheckTCPWithRescue(ctx context.Context, dest net.Destination, bindIface 
 	return precheckTCPWithTimeout(ctx, dest, bindIface, 5*time.Second)
 }
 
-// DefaultScanOptions возвращает стандартные настройки: 100 потоков TCP pre-check, 35 потоков проверки.
+// DefaultScanOptions matches the Android mobile defaults; callers can still override them.
 func DefaultScanOptions() ScanOptions {
 	return ScanOptions{
-		TCPConcurrency:    100,
-		VerifyConcurrency: 35,
+		TCPConcurrency:    64,
+		VerifyConcurrency: 20,
 		TimeoutSec:        6,
 		FragTimeoutSec:    4,
 		DestURL:           "http://cp.cloudflare.com/generate_204",
@@ -136,10 +143,10 @@ func DefaultScanOptions() ScanOptions {
 
 func (o *ScanOptions) normalize() {
 	if o.TCPConcurrency <= 0 {
-		o.TCPConcurrency = 100
+		o.TCPConcurrency = 64
 	}
 	if o.VerifyConcurrency <= 0 {
-		o.VerifyConcurrency = 35
+		o.VerifyConcurrency = 20
 	}
 	if o.TimeoutSec <= 0 {
 		o.TimeoutSec = 6
@@ -416,7 +423,9 @@ func RunScanPipeline(ctx context.Context, links []string, opts ScanOptions, cb S
 				applyBindInterface(stream, opts.BindInterface)
 
 				if dest.Network == net.Network_TCP {
-					if tcpErr := precheckTCPWithRescue(ctx, dest, opts.BindInterface); tcpErr != nil {
+					// Fast-connect scan uses a single bounded TCP pass. Rescue retries are
+					// reserved for the explicit full inventory scan below.
+					if tcpErr := precheckTCP(ctx, dest, opts.BindInterface); tcpErr != nil {
 						atomic.AddInt64(&failCount, 1)
 						if cb.OnFailed != nil {
 							cb.OnFailed(linkStr, tcpErr.Error())
