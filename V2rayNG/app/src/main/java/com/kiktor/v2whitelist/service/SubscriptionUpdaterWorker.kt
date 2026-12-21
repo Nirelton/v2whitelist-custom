@@ -69,8 +69,16 @@ class SubscriptionUpdaterWorker(
         }
 
         if (SmartConnectManager.isScanning.get()) {
-            Log.i(AppConfig.TAG, "SubscriptionUpdaterWorker: skipped (SmartConnect scan/connect in progress)")
-            return Result.success()
+            // Do not silently lose a scheduled refresh just because Smart Connect is
+            // busy. Wait briefly for its current transaction to finish, then update.
+            val scanFinished = kotlinx.coroutines.withTimeoutOrNull(90_000L) {
+                while (SmartConnectManager.isScanning.get()) kotlinx.coroutines.delay(1_000L)
+                true
+            } == true
+            if (!scanFinished) {
+                Log.i(AppConfig.TAG, "SubscriptionUpdaterWorker: scan remained busy; deferring this refresh")
+                return Result.retry()
+            }
         }
 
         val onlyViaVpn = MmkvManager.decodeSettingsBool(AppConfig.PREF_UPDATE_SUB_ONLY_VIA_VPN, false)
