@@ -624,8 +624,9 @@ object V2RayServiceManager {
         Log.i(AppConfig.TAG, "startCoreLoop: core started successfully for '${config.remarks}'")
         try {
             MessageUtil.sendMsg2UI(service, AppConfig.MSG_STATE_START_SUCCESS, "")
+            // Both Xray and native AWG feed the same live speed/traffic UI.
+            NotificationManager.startSpeedNotification(currentConfig)
             if (!isAmneziaWg) {
-                NotificationManager.startSpeedNotification(currentConfig)
                 startFailoverMonitor()
                 AndroidMultiTunnelManager.onConnected(service.applicationContext, guid, config.remarks)
                 AndroidEsapManager.onSessionStarted(service.applicationContext, guid, config)
