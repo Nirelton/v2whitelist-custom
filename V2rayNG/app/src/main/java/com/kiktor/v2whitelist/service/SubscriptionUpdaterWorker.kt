@@ -60,6 +60,9 @@ class SubscriptionUpdaterWorker(
         val hasCustomSubs = SubscriptionHelper.loadCustomSubs().any { it.enabled }
         val hasRegularSubs = MmkvManager.decodeSubscriptions().any {
             !it.guid.startsWith("custom_sub_") &&
+                !it.guid.startsWith("local_awg_") &&
+                it.guid != com.kiktor.v2whitelist.handler.WarpManager.WARP_SUB_ID &&
+                it.subscription.url.isNotBlank() &&
                 !PersonalServersConfig.isPersonalServer(it.guid) &&
                 it.subscription.enabled
         }
