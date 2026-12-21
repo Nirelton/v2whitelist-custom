@@ -126,6 +126,9 @@ object V2RayServiceManager {
                         "Telegram=${probe.telegramLatencyMs}ms"
                 )
                 MmkvManager.encodeSettings(AppConfig.PREF_AWG_PROBE_RESULT, "success:$guid")
+                val measuredLatency = maxOf(probe.youtubeLatencyMs, probe.telegramLatencyMs).coerceAtLeast(1L)
+                MmkvManager.encodeServerTestDelayMillis(guid, measuredLatency)
+                MmkvManager.addVipServer(guid)
             } else {
                 val handshakeSeconds = AmneziaWgRuntime.lastHandshakeSeconds()
                 val nowSeconds = System.currentTimeMillis() / 1000L
