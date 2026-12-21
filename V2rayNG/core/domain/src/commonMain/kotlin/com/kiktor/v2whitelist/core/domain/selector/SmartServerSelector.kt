@@ -60,6 +60,16 @@ object SmartServerSelector {
             if (config.filterInsecure && !profile.isSecure()) return@filter false
             if (profile.configType == EConfigType.POLICYGROUP) return@filter false
 
+            // Native WireGuard/AmneziaWG profiles are reserved for blacklist/full-internet
+            // operation. They must never enter a whitelist-only scan pool: on restricted
+            // mobile networks they waste scan time and cannot provide the intended route.
+            val whitelistContext = config.appScenario == AppScenario.WHITELIST ||
+                config.appScenario == AppScenario.AUTO &&
+                config.internetStatus == NetworkStatusChecker.STATUS_WHITELIST_ONLY
+            if (profile.isAmneziaWg && (whitelistContext || config.appScenario == AppScenario.YOUTUBE)) {
+                return@filter false
+            }
+
             if (config.locationFilterSet.isEmpty() || config.locationFilterMode == LocationFilterMode.DISABLED) {
                 return@filter true
             }
