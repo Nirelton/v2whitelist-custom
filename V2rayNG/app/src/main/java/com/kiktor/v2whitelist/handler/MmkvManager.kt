@@ -524,6 +524,26 @@ object MmkvManager {
         guids
     }
 
+    /**
+     * Re-adds profiles retained in storage after a local subscription was disabled
+     * while its selected tunnel was still running. This avoids creating a duplicate
+     * profile when that subscription is enabled again before the tunnel stops.
+     */
+    fun restoreServerViaSubid(subid: String): Boolean {
+        if (subid.isBlank()) return false
+        synchronized(serverListLock) {
+            val serverList = decodeServerList()
+            val missingKeys = findKeysForSubid(subid).filterNot { it in serverList }
+            if (missingKeys.isEmpty()) return false
+            serverList.addAll(missingKeys)
+            encodeServerList(serverList)
+            if (getSelectServer().isNullOrBlank()) {
+                mainStorage.encode(KEY_SELECTED_SERVER, serverList.first())
+            }
+            return true
+        }
+    }
+
     fun removeServerViaSubid(subid: String) {
         if (subid.isBlank()) {
             return
