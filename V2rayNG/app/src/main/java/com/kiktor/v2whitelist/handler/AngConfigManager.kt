@@ -612,6 +612,7 @@ object AngConfigManager {
                 it.subscription.enabled &&
                     it.subscription.url.isNotBlank() &&
                     !it.guid.startsWith("local_awg_") &&
+                    it.guid != WarpManager.WARP_SUB_ID &&
                     !com.kiktor.v2whitelist.core.model.PersonalServersConfig.isPersonalServer(it.guid)
             }
             val concurrency = MmkvManager.getSubConcurrency()
