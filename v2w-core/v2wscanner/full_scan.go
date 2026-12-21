@@ -354,6 +354,16 @@ func RunFullScanPipeline(
 	close(rawChan)
 
 	aliveChan := make(chan parsedCandidate, len(links))
+	// Retry only a small sample of TCP timeouts in a full inventory scan.
+	// The budget scales gently with the input but is capped to avoid long
+	// queues of 5-second retries on large subscription collections.
+	retryBudget := int64(len(links) / 100)
+	if retryBudget < 2 {
+		retryBudget = 2
+	}
+	if retryBudget > 16 {
+		retryBudget = 16
+	}
 	var precheckWg sync.WaitGroup
 	precheckWorkers := opts.TCPConcurrency
 	if precheckWorkers > len(links) {
@@ -384,7 +394,7 @@ func RunFullScanPipeline(
 				applyBindInterface(stream, opts.BindInterface)
 
 				if dest.Network == net.Network_TCP {
-					if tcpErr := precheckTCPWithRescue(ctx, dest, opts.BindInterface); tcpErr != nil {
+					if tcpErr := precheckTCPWithRescue(ctx, dest, opts.BindInterface, &retryBudget); tcpErr != nil {
 						atomic.AddInt64(&failCount, 1)
 						if onResult != nil && ctx.Err() == nil {
 							onResult(FullScanNodeResult{
