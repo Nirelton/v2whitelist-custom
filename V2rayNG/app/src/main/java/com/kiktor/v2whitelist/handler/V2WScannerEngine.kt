@@ -30,6 +30,11 @@ object V2WScannerEngine {
     internal fun scanWatchdogTimeoutMs(candidateCount: Int): Long =
         (candidateCount.coerceAtLeast(1).toLong() * 45L).coerceIn(7_000L, 12_000L)
 
+    internal fun isServiceVerifiedMarker(configUrl: String, fullVerifyMode: Boolean): Boolean {
+        return fullVerifyMode &&
+            Regex("""[?&]v2w_checked=services(?:[&#]|$)""", RegexOption.IGNORE_CASE).containsMatchIn(configUrl)
+    }
+
     private fun stripQueryParam(url: String, key: String): String {
         return url.replace(Regex("""([?&])${Regex.escape(key)}=[^&#]+(&?)""")) { match ->
             val prefix = match.groupValues[1]
@@ -153,8 +158,7 @@ object V2WScannerEngine {
         // targets configured in buildV2wOptionsHeader. "204" checks only a generic
         // connectivity endpoint, while "endpoint" checks the custom exit endpoint;
         // neither is sufficient to skip the independent target-service verification.
-        val checkedByV2W = fullVerifyMode &&
-            Regex("""[?&]v2w_checked=services(?:[&#]|$)""", RegexOption.IGNORE_CASE).containsMatchIn(cleanUrl)
+        val checkedByV2W = isServiceVerifiedMarker(cleanUrl, fullVerifyMode)
         val cleanWithoutChecked = stripQueryParam(cleanUrl, "v2w_checked")
         val isFragTcp = cleanWithoutChecked.contains("v2w_fragment=tcp") || cleanWithoutChecked.contains("⚡[FRAG:TCP]") || cleanWithoutChecked.contains("[FRAG:TCP]")
         val isFragRecord = cleanWithoutChecked.contains("v2w_fragment=record") || cleanWithoutChecked.contains("⚡[FRAG:RECORD]") || cleanWithoutChecked.contains("[FRAG:RECORD]")
