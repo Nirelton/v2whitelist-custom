@@ -472,10 +472,8 @@ class CustomSubscriptionsActivity : BaseActivity() {
             }
         }
         customSubs.forEach { item ->
-            item.serverCount = maxOf(
-                counts[item.id] ?: 0,
-                counts["custom_sub_${item.id}"] ?: 0
-            )
+            item.serverCount = (counts[item.id] ?: 0) +
+                (counts["custom_sub_${item.id}"] ?: 0)
         }
         customSubs.sortWith(
             compareByDescending<CustomSubItem> { it.serverCount }
@@ -669,8 +667,9 @@ class CustomSubscriptionsActivity : BaseActivity() {
             val realSub = allSubs.find { it.guid == "custom_sub_${sub.id}" || it.guid == sub.id }
             sub.lastUpdated = realSub?.subscription?.lastUpdated ?: System.currentTimeMillis()
             sub.lastUpdateFailed = realSub?.subscription?.lastUpdateFailed ?: (count == 0)
+            refreshServerCountsAndSort()
             saveCustomSubs()
-            adapter.notifyItemChanged(position)
+            adapter.notifyDataSetChanged()
 
             MessageUtil.sendMsg2UI(this@CustomSubscriptionsActivity, AppConfig.MSG_STATE_RELOAD_SERVER_LIST, "")
             if (count > 0) {
@@ -704,6 +703,6 @@ class CustomSubscriptionsActivity : BaseActivity() {
         var targetScenarios: List<String> = emptyList(),
         var userModified: Boolean = false,
         var isLocalAwg: Boolean = false,
-        var serverCount: Int = 0
+        @Transient var serverCount: Int = 0
     )
 }
