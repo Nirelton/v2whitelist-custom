@@ -126,15 +126,13 @@ class CustomSubscriptionsActivity : BaseActivity() {
                 }
                 imported to rejected
             }
+            // Refresh once after the complete import batch; avoid rebuilding the list twice.
             loadCustomSubs()
             adapter.notifyDataSetChanged()
             updateEmptyState()
             MessageUtil.sendMsg2UI(this@CustomSubscriptionsActivity, AppConfig.MSG_STATE_RELOAD_SERVER_LIST, "")
             val (imported, rejected) = result
             if (imported > 0) {
-                loadCustomSubs()
-                adapter.notifyDataSetChanged()
-                updateEmptyState()
                 toast(getString(R.string.local_awg_import_success, imported))
             }
             if (rejected > 0) toast(getString(R.string.local_awg_import_rejected, rejected))
