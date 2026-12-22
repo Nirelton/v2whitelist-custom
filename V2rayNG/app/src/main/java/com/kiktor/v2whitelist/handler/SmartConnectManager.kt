@@ -497,10 +497,12 @@ object SmartConnectManager {
                 "SmartConnect: native AWG candidate ${best.second.remarks} selected; last-good and Top Cache promotion deferred until tunnel verification"
             )
         } else {
-            MmkvManager.saveLastConnectedServer(best.first)
-            MmkvManager.addVipServer(best.first)
-            MmkvManager.recordSuccessfulSubscription(subId)
-            GeekModeLogger.log("SmartConnect", "SmartConnect: server ${best.second.remarks} saved to last-good and top cache")
+            // TCP/HTTP preflight only selects a candidate. Do not overwrite last-good
+            // or Top Cache until the running Xray tunnel reaches both target services.
+            GeekModeLogger.log(
+                "SmartConnect",
+                "SmartConnect: Xray candidate ${best.second.remarks} selected; last-good and Top Cache promotion deferred until tunnel verification"
+            )
         }
 
         // Завершаем фазу сканирования до запуска/переключения сервиса, чтобы MSG_STATE_START_SUCCESS

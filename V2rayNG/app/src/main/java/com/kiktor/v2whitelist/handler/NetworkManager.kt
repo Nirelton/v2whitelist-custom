@@ -74,7 +74,7 @@ object NetworkManager {
         // whitelist verdict. In particular, Google may be blocked while YouTube and
         // Telegram are reachable; do not force that network into whitelist mode before
         // checking the actual target services.
-        val status = if (tcpStatus != 2) {
+        val status = run {
             val foreignUrl = if (url1.startsWith("http://", true) || url1.startsWith("https://", true)) url1 else "https://$url1"
             val domesticUrl = if (url2.startsWith("http://", true) || url2.startsWith("https://", true)) url2 else "https://$url2"
             val (configuredForeignOk, youtubeOk, telegramWebOk, telegramShortOk, domesticHttpOk) =
@@ -116,9 +116,9 @@ object NetworkManager {
                 telegramReachable = telegramOk,
                 domesticReachable = domesticHttpOk
             )
-        } else tcpStatus
+        }
 
-        GeekModeLogger.log("Network", "classification: tcp=$tcpStatus, resolved=$status")
+        GeekModeLogger.log("Network", "classification: tcp=$tcpStatus (diagnostic only), resolved=$status")
         if (status == 2) {
             // Если быстрый TCP-пинг показал NO_INTERNET из-за заблокированного DoT/DNS на белых списках,
             // запускаем резервную проверку белого списка (UDP DNS оператора + hardcoded IP Яндекса)

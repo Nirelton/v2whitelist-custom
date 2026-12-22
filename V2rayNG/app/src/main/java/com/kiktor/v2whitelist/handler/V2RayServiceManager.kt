@@ -179,6 +179,52 @@ object V2RayServiceManager {
     }
 
     @Volatile
+    private var xrayProbeJob: Job? = null
+
+    /**
+     * Promote an Xray profile only after its live tunnel reaches both required services.
+     * Generic ping/TCP prechecks can succeed on a server that still cannot carry YouTube
+     * or Telegram, so last-good and Top Cache must remain untouched until this probe passes.
+     */
+    private fun scheduleXrayConnectivityProbe(context: Context, guid: String) {
+        xrayProbeJob?.cancel()
+        xrayProbeJob = awgProbeScope.launch {
+            repeat(3) { attempt ->
+                delay(if (attempt == 0) 1_200L else 2_500L)
+                if (!coreController.isRunning || MmkvManager.getSelectServer() != guid) {
+                    return@launch
+                }
+
+                val status = runCatching {
+                    withContext(Dispatchers.IO) { NetworkManager.checkInternetStatus() }
+                }.getOrElse {
+                    Log.w(AppConfig.TAG, "Xray target-service probe attempt ${attempt + 1}/3 failed for $guid", it)
+                    2
+                }
+                Log.i(
+                    AppConfig.TAG,
+                    "Xray target-service probe attempt ${attempt + 1}/3 for $guid: status=$status"
+                )
+                if (status == 0) {
+                    val profile = MmkvManager.decodeServerConfig(guid) ?: return@launch
+                    MmkvManager.saveLastConnectedServer(guid)
+                    MmkvManager.addVipServer(guid)
+                    MmkvManager.recordSuccessfulSubscription(profile.subscriptionId)
+                    Log.i(
+                        AppConfig.TAG,
+                        "Xray profile ${profile.remarks} passed YouTube/Telegram checks; promoted to last-good and Top Cache"
+                    )
+                    return@launch
+                }
+            }
+            Log.w(
+                AppConfig.TAG,
+                "Xray profile $guid did not pass YouTube/Telegram checks after 3 attempts; previous last-good retained"
+            )
+        }
+    }
+
+    @Volatile
     private var isHotSwapping = false
 
     fun isKillswitchHoldActive(): Boolean =
@@ -508,6 +554,8 @@ object V2RayServiceManager {
         // native AWG handle before starting either another AWG profile or an Xray profile.
         awgProbeJob?.cancel()
         awgProbeJob = null
+        xrayProbeJob?.cancel()
+        xrayProbeJob = null
         AmneziaWgRuntime.stop()
 
         // Исправление бага: если ядро считает себя запущенным — принудительно останавливаем его
@@ -646,6 +694,8 @@ object V2RayServiceManager {
         }
         if (isAmneziaWg) {
             scheduleAwgConnectivityProbe(service.applicationContext, guid)
+        } else {
+            scheduleXrayConnectivityProbe(service.applicationContext, guid)
         }
         return true
     }
@@ -672,6 +722,8 @@ object V2RayServiceManager {
     fun stopCoreLoop(): Boolean {
         awgProbeJob?.cancel()
         awgProbeJob = null
+        xrayProbeJob?.cancel()
+        xrayProbeJob = null
         Log.i(AppConfig.TAG, "stopCoreLoop: called, coreController.isRunning=${coreController.isRunning}")
         MmkvManager.encodeSettings(AppConfig.PREF_IS_SERVICE_RUNNING, false)
         MmkvManager.encodeSettings(AppConfig.PREF_VPN_KILLSWITCH_HOLD, false)
