@@ -12,7 +12,7 @@ object ChunkingHelper {
      *
      * @param servers Список пар (GUID, ProfileItem).
      * @param subscriptions Карта подписок (GUID -> SubscriptionItem).
-     * @param chunkSize Размер чанка (по умолчанию 20).
+     * @param chunkSize Размер чанка (по умолчанию 96).
      * @param preset Стратегия распределения ("equal", "proportional", "inverse", "random").
      */
     fun buildProportionalChunks(
@@ -28,41 +28,51 @@ object ChunkingHelper {
             return servers.chunked(effectiveChunkSize)
         }
 
-        // Группируем серверы по subscriptionId
+        // Группируем один раз и читаем элементы по индексам: removeAt(0) на больших
+        // подписках сдвигал весь остаток списка для каждого сервера (квадратичная работа).
         val subGroups = servers.groupBy { it.second.subscriptionId }
-            .mapValues { it.value.toMutableList() }
-            .toMutableMap()
+        val positions = subGroups.keys.associateWith { 0 }.toMutableMap()
 
-        // Рассчитываем доли
+        fun hasRemaining(subId: String): Boolean =
+            (positions[subId] ?: 0) < (subGroups[subId]?.size ?: 0)
+
+        fun remainingCount(subId: String): Int =
+            (subGroups[subId]?.size ?: 0) - (positions[subId] ?: 0)
+
+        fun takeNext(subId: String): Pair<String, ProfileItem>? {
+            val group = subGroups[subId] ?: return null
+            val index = positions[subId] ?: 0
+            if (index >= group.size) return null
+            positions[subId] = index + 1
+            return group[index]
+        }
+
         val subShares = mutableMapOf<String, Double>()
         var remainingShare = 100.0
         val unassignedSubs = mutableListOf<String>()
 
-        for ((subId, _) in subGroups) {
-            val subItem = subscriptions[subId]
-            if (subItem?.sharePercent != null) {
-                val share = subItem.sharePercent!!.toDouble()
-                subShares[subId] = share
+        for (subId in subGroups.keys) {
+            val share = subscriptions[subId]?.sharePercent
+            if (share != null) {
+                subShares[subId] = share.toDouble()
                 remainingShare -= share
             } else {
                 unassignedSubs.add(subId)
             }
         }
 
-        // Нормализация, если хардкодные доли превышают 100%
         val totalHardcoded = subShares.values.sum()
         if (totalHardcoded > 100.0) {
             val ratio = 100.0 / totalHardcoded
-            for (key in subShares.keys) {
-                subShares[key] = subShares[key]!! * ratio
+            for (key in subShares.keys.toList()) {
+                subShares[key] = (subShares[key] ?: 0.0) * ratio
             }
             remainingShare = 0.0
         } else if (remainingShare < 0.0) {
             remainingShare = 0.0
         }
 
-        // Распределяем оставшуюся долю по выбранному пресету
-        if (unassignedSubs.isNotEmpty() && remainingShare > 0) {
+        if (unassignedSubs.isNotEmpty() && remainingShare > 0.0) {
             when (preset) {
                 "proportional" -> {
                     val totalUnassignedServers = unassignedSubs.sumOf { subGroups[it]?.size ?: 0 }
@@ -74,19 +84,18 @@ object ChunkingHelper {
                     }
                 }
                 "inverse" -> {
-                    val totalServers = unassignedSubs.sumOf { subGroups[it]?.size ?: 0 }
-                    if (totalServers > 0) {
-                        val maxCount = unassignedSubs.maxOf { subGroups[it]?.size ?: 0 }
-                        val inverseScores = unassignedSubs.associateWith { subId ->
-                            maxCount - (subGroups[subId]?.size ?: 0) + 1.0
-                        }
-                        val sumInverse = inverseScores.values.sum()
+                    val maxCount = unassignedSubs.maxOf { subGroups[it]?.size ?: 0 }
+                    val inverseScores = unassignedSubs.associateWith { subId ->
+                        maxCount - (subGroups[subId]?.size ?: 0) + 1.0
+                    }
+                    val sumInverse = inverseScores.values.sum()
+                    if (sumInverse > 0.0) {
                         for (subId in unassignedSubs) {
                             subShares[subId] = (inverseScores[subId]!! / sumInverse) * remainingShare
                         }
                     }
                 }
-                else -> { // "equal"
+                else -> {
                     val sharePerSub = remainingShare / unassignedSubs.size
                     for (subId in unassignedSubs) {
                         subShares[subId] = sharePerSub
@@ -96,32 +105,27 @@ object ChunkingHelper {
         }
 
         val chunks = mutableListOf<List<Pair<String, ProfileItem>>>()
-
-        while (subGroups.values.any { it.isNotEmpty() }) {
+        while (positions.keys.any { hasRemaining(it) }) {
             val currentChunk = mutableListOf<Pair<String, ProfileItem>>()
             val targetSizes = mutableMapOf<String, Int>()
-            var activeSharesSum = 0.0
-
-            val activeSubs = subGroups.filter { it.value.isNotEmpty() }.keys
-            for (subId in activeSubs) {
-                activeSharesSum += subShares[subId] ?: 0.0
+            val activeSubs = positions.keys.filter { hasRemaining(it) }
+            val activeSharesSum = activeSubs.sumOf { subShares[it] ?: 0.0 }.let {
+                if (it > 0.0) it else 1.0
             }
-
-            if (activeSharesSum <= 0.0) activeSharesSum = 1.0
 
             var remainingChunkSlots = effectiveChunkSize
             for (subId in activeSubs) {
                 val share = subShares[subId] ?: 0.0
-                var slots = ((share / activeSharesSum) * effectiveChunkSize).roundToInt()
-                if (slots > remainingChunkSlots) slots = remainingChunkSlots
+                val slots = ((share / activeSharesSum) * effectiveChunkSize)
+                    .roundToInt()
+                    .coerceIn(0, remainingChunkSlots)
                 targetSizes[subId] = slots
                 remainingChunkSlots -= slots
             }
 
             if (remainingChunkSlots > 0 && activeSubs.isNotEmpty()) {
-                val activeList = activeSubs.toList()
-                for (i in 0 until remainingChunkSlots) {
-                    val subId = activeList[Random.nextInt(activeList.size)]
+                repeat(remainingChunkSlots) {
+                    val subId = activeSubs[Random.nextInt(activeSubs.size)]
                     targetSizes[subId] = (targetSizes[subId] ?: 0) + 1
                 }
             }
@@ -129,19 +133,20 @@ object ChunkingHelper {
             var actuallyNeeded = effectiveChunkSize
             for (subId in activeSubs) {
                 var quota = targetSizes[subId] ?: 0
-                val groupList = subGroups[subId]!!
-                while (quota > 0 && groupList.isNotEmpty()) {
-                    currentChunk.add(groupList.removeAt(0))
-                    quota--
-                    actuallyNeeded--
+                val available = remainingCount(subId)
+                val toTake = minOf(quota, available)
+                repeat(toTake) {
+                    takeNext(subId)?.let(currentChunk::add)
                 }
+                actuallyNeeded -= toTake
             }
 
-            while (actuallyNeeded > 0 && subGroups.values.any { it.isNotEmpty() }) {
-                val activeList = subGroups.filter { it.value.isNotEmpty() }.keys.toList()
+            while (actuallyNeeded > 0) {
+                val activeList = positions.keys.filter { hasRemaining(it) }
                 if (activeList.isEmpty()) break
                 val subId = activeList[Random.nextInt(activeList.size)]
-                currentChunk.add(subGroups[subId]!!.removeAt(0))
+                val next = takeNext(subId) ?: continue
+                currentChunk.add(next)
                 actuallyNeeded--
             }
 
