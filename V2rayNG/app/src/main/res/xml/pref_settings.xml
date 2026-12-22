@@ -57,7 +57,7 @@
 
         <CheckBoxPreference
             android:key="pref_v2w_core_enabled"
-            android:defaultValue="true"
+            android:defaultValue="false"
             android:summary="@string/summary_pref_v2w_core_enabled"
             android:title="@string/title_pref_v2w_core_enabled" />
 
@@ -259,7 +259,7 @@
 
         <CheckBoxPreference
             android:key="pref_update_via_yandex_on_bs"
-            android:defaultValue="false"
+            android:defaultValue="true"
             android:summary="@string/summary_pref_update_via_yandex_on_bs"
             android:title="@string/title_pref_update_via_yandex_on_bs" />
 
