@@ -36,6 +36,7 @@ object WireguardFmt : FmtBase() {
         config.preSharedKey = queryParam["presharedkey"]?.nullIfBlank()
         config.mtu = Utils.parseInt(queryParam["mtu"] ?: AppConfig.WIREGUARD_LOCAL_MTU)
         config.reserved = queryParam["reserved"] ?: "0,0,0"
+        config.wireguardKeepAlive = queryParam["keepalive"]?.toIntOrNull()?.coerceIn(0, 65535)
         config.awgJc = queryParam["jc"]?.toIntOrNull()
         config.awgJmin = queryParam["jmin"]?.toIntOrNull()
         config.awgJmax = queryParam["jmax"]?.toIntOrNull()
@@ -177,6 +178,7 @@ object WireguardFmt : FmtBase() {
             bytes.takeIf { it.size == 3 && it.all { value -> value in 0..255 } }
                 ?.joinToString(",")
         } ?: "0,0,0"
+        config.wireguardKeepAlive = peerParams["persistentkeepalive"]?.toIntOrNull()?.coerceIn(0, 65535)
 
         // Keep AWG parameters separate from Xray/WireGuard fields.
         config.awgJc = interfaceParams["jc"]?.toIntOrNull()
@@ -220,6 +222,7 @@ object WireguardFmt : FmtBase() {
                 peer.publicKey = profileItem.publicKey.orEmpty()
                 peer.preSharedKey = profileItem.preSharedKey?.nullIfBlank()
                 peer.endpoint = Utils.getIpv6Address(profileItem.server) + ":${profileItem.serverPort}"
+                peer.keepAlive = profileItem.wireguardKeepAlive ?: 0
             }
             wireguard.mtu = profileItem.mtu
             wireguard.reserved = profileItem.reserved?.takeIf { it.isNotBlank() }?.split(",")?.filter { it.isNotBlank() }?.map { it.trim().toInt() }
@@ -249,6 +252,7 @@ object WireguardFmt : FmtBase() {
         if (config.reserved != null) {
             dicQuery["reserved"] = config.reserved.removeWhiteSpace().orEmpty()
         }
+        config.wireguardKeepAlive?.takeIf { it > 0 }?.let { dicQuery["keepalive"] = it.toString() }
         dicQuery["address"] = config.localAddress.removeWhiteSpace().orEmpty()
         if (config.mtu != null) {
             dicQuery["mtu"] = config.mtu.toString()
