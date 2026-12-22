@@ -644,14 +644,14 @@ object SmartConnectManager {
         // previous working route so a failed/slow AWG candidate cannot strand the
         // user offline before the Xray pool gets its turn.
         val previousSelectedGuid = MmkvManager.getSelectServer()
-        val hadActiveTunnel = V2RayServiceManager.isRunning() || NetworkManager.isSystemVpnTransport(context)
+        val hadActiveTunnel = V2RayServiceManager.isRunning()
 
-        suspend fun restorePreviousTunnelAfterAwgProbe(reason: String) {
+        suspend fun restorePreviousTunnelAfterAwgProbe(reason: String, candidateGuid: String) {
             V2RayServiceManager.stopVService(context.applicationContext)
             delay(500L)
             val previousGuid = previousSelectedGuid
             if (hadActiveTunnel && !previousGuid.isNullOrBlank() &&
-                previousGuid !in awgCandidates.map { it.first } &&
+                previousGuid != candidateGuid &&
                 MmkvManager.decodeServerConfig(previousGuid) != null
             ) {
                 MmkvManager.setSelectServer(previousGuid)
@@ -708,7 +708,7 @@ object SmartConnectManager {
                         "AWG candidate ${profile.remarks} passed services but is slower " +
                             "(${awgLatency}ms vs proxy ${bestProxyLatency}ms); keeping proxy pool eligible"
                     )
-                    restorePreviousTunnelAfterAwgProbe("slower-than-proxy")
+                    restorePreviousTunnelAfterAwgProbe("slower-than-proxy", guid)
                     continue
                 }
 
@@ -724,7 +724,7 @@ object SmartConnectManager {
 
             GeekModeLogger.log("SmartConnect", "Native AmneziaWG candidate failed: ${profile.remarks}")
             markServerFailed(guid)
-            restorePreviousTunnelAfterAwgProbe("candidate-failed")
+            restorePreviousTunnelAfterAwgProbe("candidate-failed", guid)
         }
         return false
     }
