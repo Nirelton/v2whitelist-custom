@@ -1,6 +1,12 @@
 name: VlessForU APK analysis
 
 on:
+  push:
+    branches:
+      - experiment/vlessforu-rework
+    paths:
+      - ".github/workflows/vlessforu-apk-analysis.yml"
+      - "tools/vlessforu-analysis/**"
   workflow_dispatch:
   schedule:
     - cron: "30 4 1 * *"
@@ -75,7 +81,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: vlessforu-2.1.1-analysis
-          path: |
-            reports/
+          path: reports/
           compression-level: 6
           retention-days: 14
