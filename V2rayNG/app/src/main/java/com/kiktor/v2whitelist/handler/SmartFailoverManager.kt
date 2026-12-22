@@ -661,40 +661,69 @@ object SmartFailoverManager {
         if (physicalNet == null) return PhysicalNetworkState.NO_INTERNET
 
         var yaOk = false
-        var googleOk = false
+        var youtubeOk = false
+        var telegramOk = false
         val net = physicalNet
 
-        var url1 = MmkvManager.decodeSettingsString(AppConfig.PREF_NETWORK_CHECK_URL_1, "google.com") ?: "google.com"
-        var url2 = MmkvManager.decodeSettingsString(AppConfig.PREF_NETWORK_CHECK_URL_2, "ya.ru") ?: "ya.ru"
-        if (url1.isBlank()) url1 = "google.com"
-        if (url2.isBlank()) url2 = "ya.ru"
-        
-        // Add scheme if missing
-        if (!url1.startsWith("http")) url1 = "https://$url1"
-        if (!url2.startsWith("http")) url2 = "https://$url2"
+        val domesticUrl = MmkvManager.decodeSettingsString(AppConfig.PREF_NETWORK_CHECK_URL_2, "ya.ru")
+            ?.takeIf { it.isNotBlank() } ?: "ya.ru"
+        val normalizedDomesticUrl = if (
+            domesticUrl.startsWith("http://", true) || domesticUrl.startsWith("https://", true)
+        ) domesticUrl else "https://$domesticUrl"
 
+        // Probe the services this client is expected to restore, not Google as a proxy
+        // for "foreign internet". Google can be blocked independently of YouTube/Telegram.
+        // All three requests use the selected physical Network, bypassing the VPN tunnel.
         kotlinx.coroutines.withContext(Dispatchers.IO) {
-            val yaDef = async { checkDirectUrl(net, url2, "HEAD", 1500) }
-            val googleDef = async { checkDirectUrl(net, url1, "GET", 1500) }
-            yaOk = yaDef.await()
-            googleOk = googleDef.await()
+            val domesticDef = async { checkDirectUrl(net, normalizedDomesticUrl, "GET", 1800) }
+            val youtubeDef = async {
+                checkDirectUrl(net, "https://www.youtube.com/generate_204", "GET", 1800)
+            }
+            val telegramDef = async { checkDirectUrl(net, "https://t.me/", "GET", 1800) }
+            yaOk = domesticDef.await()
+            youtubeOk = youtubeDef.await()
+            telegramOk = telegramDef.await()
 
-            // Если ya.ru через системный стек не прошел (например, Private DNS / DoT заблокирован оператором на белых списках),
-            // запускаем гибридный fallback: прямой UDP DNS к DNS оператора + проверенные IP Яндекса (AS13238)
+            // If ordinary Yandex HTTPS fails because of Private DNS/DoT restrictions,
+            // retain the existing direct-DNS/IP fallback for whitelist detection.
             if (!yaOk) {
-                yaOk = WhitelistDnsFallbackHelper.checkPhysicalNetworkWhitelistFallback(context, net, url2, 1500)
+                yaOk = WhitelistDnsFallbackHelper.checkPhysicalNetworkWhitelistFallback(
+                    context, net, normalizedDomesticUrl, 1800
+                )
                 if (yaOk) {
-                    GeekModeLogger.log("Failover", "Physical network: $url2 accessible via Whitelist DNS/IP fallback (bypassed DoT/Private DNS)")
+                    GeekModeLogger.log(
+                        "Failover",
+                        "Physical network: $normalizedDomesticUrl accessible via Whitelist DNS/IP fallback"
+                    )
                 }
             }
         }
 
-        return when {
-            yaOk && googleOk -> PhysicalNetworkState.FULL_INTERNET
-            !yaOk && googleOk -> PhysicalNetworkState.FULL_INTERNET  // зарубежный Wi-Fi
-            yaOk && !googleOk -> PhysicalNetworkState.WHITELIST_ONLY // оператор блокирует внешний интернет
-            else -> PhysicalNetworkState.NO_INTERNET
-        }
+        val state = classifyPhysicalNetworkAccess(
+            youtubeReachable = youtubeOk,
+            telegramReachable = telegramOk,
+            domesticReachable = yaOk
+        )
+        GeekModeLogger.log(
+            "Failover",
+            "Physical network target probe: YouTube=$youtubeOk Telegram=$telegramOk domestic=$yaOk -> $state"
+        )
+        return state
+    }
+
+    /**
+     * Classifies the physical network against the services this client is meant to restore.
+     * A single reachable target is enough to attempt a full server scan; both targets are
+     * needed only for the separate "direct access is already sufficient" decision.
+     */
+    internal fun classifyPhysicalNetworkAccess(
+        youtubeReachable: Boolean,
+        telegramReachable: Boolean,
+        domesticReachable: Boolean
+    ): PhysicalNetworkState = when {
+        youtubeReachable || telegramReachable -> PhysicalNetworkState.FULL_INTERNET
+        domesticReachable -> PhysicalNetworkState.WHITELIST_ONLY
+        else -> PhysicalNetworkState.NO_INTERNET
     }
 
     private fun checkDirectUrl(network: android.net.Network, urlStr: String, method: String, timeoutMs: Int): Boolean {
