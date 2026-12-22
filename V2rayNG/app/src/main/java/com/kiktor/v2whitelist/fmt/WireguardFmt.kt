@@ -107,7 +107,23 @@ object WireguardFmt : FmtBase() {
         normalizedConfig.lines().forEach { line ->
             val trimmedLine = line.trim()
 
-            if (trimmedLine.isEmpty() || trimmedLine.startsWith("#")) {
+            if (trimmedLine.isEmpty()) {
+                return@forEach
+            }
+            if (trimmedLine.startsWith("#")) {
+                // Some WARP generators comment Reserved because stock wg-quick
+                // cannot apply Cloudflare's three-byte client routing tag. Preserve
+                // that metadata for Xray's WireGuard outbound.
+                val metadata = trimmedLine.removePrefix("#").trim()
+                val metadataParts = metadata.split("=", limit = 2)
+                if (metadataParts.size == 2 &&
+                    metadataParts[0].trim().equals("reserved", ignoreCase = true)
+                ) {
+                    val bytes = metadataParts[1].split(",").mapNotNull { it.trim().toIntOrNull() }
+                    if (bytes.size == 3 && bytes.all { it in 0..255 }) {
+                        peerParams["reserved"] = bytes.joinToString(",")
+                    }
+                }
                 return@forEach
             }
 
@@ -156,7 +172,11 @@ object WireguardFmt : FmtBase() {
         }
         config.server = endpointParts?.first ?: endpoint
         config.serverPort = endpointParts?.second.orEmpty()
-        config.reserved = peerParams["reserved"] ?: "0,0,0"
+        config.reserved = peerParams["reserved"]?.let { raw ->
+            val bytes = raw.split(",").mapNotNull { it.trim().toIntOrNull() }
+            bytes.takeIf { it.size == 3 && it.all { value -> value in 0..255 } }
+                ?.joinToString(",")
+        } ?: "0,0,0"
 
         // Keep AWG parameters separate from Xray/WireGuard fields.
         config.awgJc = interfaceParams["jc"]?.toIntOrNull()
