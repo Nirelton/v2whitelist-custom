@@ -1119,7 +1119,13 @@ object V2RayServiceManager {
                     val vpnInterface = serviceControl.getVpnInterface()
                     Log.d(AppConfig.TAG, "MSG_STATE_SWITCH_SERVER: vpnInterface=${vpnInterface?.fd}")
                     val guid = MmkvManager.getSelectServer()
-                    Log.i(AppConfig.TAG, "MSG_STATE_SWITCH_SERVER: target guid=$guid")
+                    // Capture the previous proven server before the selected GUID changes
+                    // the running tunnel. Last-good is only promoted after target checks pass.
+                    val previousGoodGuid = MmkvManager.getValidLastServer()?.takeIf { it != guid }
+                    Log.i(
+                        AppConfig.TAG,
+                        "MSG_STATE_SWITCH_SERVER: target guid=$guid, rollback candidate=$previousGoodGuid"
+                    )
                     SmartFailoverManager.stopFailoverMonitor()
         AndroidMultiTunnelManager.onDisconnected()
         getService()?.applicationContext?.let { ctx ->
@@ -1137,17 +1143,37 @@ object V2RayServiceManager {
                         }
                         val activeVpnInterface = currentControl.getVpnInterface() ?: vpnInterface
                         Log.i(AppConfig.TAG, "MSG_STATE_SWITCH_SERVER: starting core loop after switch")
-                        val success = startCoreLoop(activeVpnInterface)
+                        var success = startCoreLoop(activeVpnInterface)
                         Log.i(AppConfig.TAG, "MSG_STATE_SWITCH_SERVER: startCoreLoop result=$success")
+                        if (!success) {
+                            // A new candidate must not strand the user on an empty TUN.
+                            // Restore the last server that passed real YouTube/Telegram checks
+                            // before falling back to Killswitch hold or stopping the service.
+                            val rollbackGuid = previousGoodGuid?.takeIf {
+                                it != guid && MmkvManager.decodeServerConfig(it) != null
+                            }
+                            if (rollbackGuid != null) {
+                                Log.w(
+                                    AppConfig.TAG,
+                                    "MSG_STATE_SWITCH_SERVER: candidate failed; restoring last-good server $rollbackGuid"
+                                )
+                                MmkvManager.setSelectServer(rollbackGuid)
+                                success = startCoreLoop(activeVpnInterface)
+                                Log.i(
+                                    AppConfig.TAG,
+                                    "MSG_STATE_SWITCH_SERVER: last-good rollback result=$success"
+                                )
+                            }
+                        }
                         if (!success) {
                             val killswitchOn = SettingsManager.isVpnMode() &&
                                 activeVpnInterface != null &&
                                 MmkvManager.decodeSettingsBool(AppConfig.PREF_VPN_KILLSWITCH, false)
                             if (killswitchOn) {
-                                Log.w(AppConfig.TAG, "MSG_STATE_SWITCH_SERVER: startCoreLoop failed with Killswitch enabled, entering hold mode")
+                                Log.w(AppConfig.TAG, "MSG_STATE_SWITCH_SERVER: start and rollback failed with Killswitch enabled, entering hold mode")
                                 enterKillswitchHold(currentControl.getService())
                             } else {
-                                Log.e(AppConfig.TAG, "MSG_STATE_SWITCH_SERVER: startCoreLoop failed, stopping service to prevent dead TUN interface")
+                                Log.e(AppConfig.TAG, "MSG_STATE_SWITCH_SERVER: start and rollback failed, stopping service to prevent dead TUN interface")
                                 currentControl.stopService()
                             }
                         } else {
