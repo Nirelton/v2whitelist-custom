@@ -33,6 +33,7 @@ class WireguardFmtAmneziaTest {
         val outbound = config?.let { WireguardFmt.toOutbound(it) }
         assertNotNull(outbound)
         assertEquals(listOf(168, 26, 21), outbound?.settings?.reserved)
+        assertEquals("ForceIPv4", outbound?.settings?.domainStrategy)
         assertEquals(25, outbound?.settings?.peers?.firstOrNull()?.keepAlive)
         assertEquals(true, config?.awgRawConfig?.contains("Endpoint = engage.cloudflareclient.com:2408"))
     }
