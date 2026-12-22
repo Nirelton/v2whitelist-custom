@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_display_name">V2Whitelist</string>
-    <string name="app_widget_name">V2Whitelist</string>
-    <string name="app_tile_name">V2Whitelist</string>
+    <string name="app_display_name">Nexora VPN</string>
+    <string name="app_widget_name">Nexora</string>
+    <string name="app_tile_name">Nexora</string>
     <string name="app_tile_first_use">Первое использование этой функции, пожалуйста, используйте приложение, чтобы добавить сервер</string>
     <string name="title_pref_add_qs_tile">Плитка в шторке быстрых настроек</string>
     <string name="summary_pref_add_qs_tile">Добавить плитку «ПроБел» в панель уведомлений для быстрого включения</string>
@@ -647,7 +647,7 @@
     <string name="msg_import_fail">Ошибка импорта данных</string>
 
     <!-- UI & Notifications -->
-    <string name="app_name">V2Whitelist</string>
+    <string name="app_name">Nexora VPN</string>
     <string name="btn_show_qr">QR</string>
     <string name="title_qr_code">QR-код</string>
     <string name="notification_action_pause">Пауза</string>
