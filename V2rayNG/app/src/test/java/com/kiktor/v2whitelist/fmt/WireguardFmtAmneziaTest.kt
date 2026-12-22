@@ -36,6 +36,31 @@ class WireguardFmtAmneziaTest {
     }
 
     @Test
+    fun nonZeroWarpReservedBytesRouteEvenAwgMarkedConfThroughXrayWireguard() {
+        val config = WireguardFmt.parseWireguardConfFile(
+            """
+            [Interface]
+            PrivateKey = AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=
+            Address = 172.16.0.2/32
+            Jc = 4
+            Jmin = 40
+            Jmax = 70
+
+            [Peer]
+            PublicKey = AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI=
+            Endpoint = engage.cloudflareclient.com:2408
+            AllowedIPs = 0.0.0.0/0, ::/0
+            Reserved = 168, 26, 21
+            """.trimIndent()
+        )
+
+        assertEquals(false, config?.isAmneziaWg)
+        val outbound = config?.let { WireguardFmt.toOutbound(it) }
+        assertNotNull(outbound)
+        assertEquals(listOf(168, 26, 21), outbound?.settings?.reserved)
+    }
+
+    @Test
     fun parsesAmneziaParametersAndIpv4Endpoint() {
         val config = WireguardFmt.parseWireguardConfFile(
             """
