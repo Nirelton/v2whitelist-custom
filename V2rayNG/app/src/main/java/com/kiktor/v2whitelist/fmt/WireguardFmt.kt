@@ -225,6 +225,9 @@ object WireguardFmt : FmtBase() {
                 peer.keepAlive = profileItem.wireguardKeepAlive ?: 0
             }
             wireguard.mtu = profileItem.mtu
+            // Match the official AWG endpoint resolver's IPv4 preference to avoid
+            // DNS64/IPv6-only endpoint selection on mobile carrier networks.
+            wireguard.domainStrategy = "ForceIPv4"
             wireguard.reserved = profileItem.reserved?.takeIf { it.isNotBlank() }?.split(",")?.filter { it.isNotBlank() }?.map { it.trim().toInt() }
             val jc = profileItem.junkCount ?: 0
             val jmin = profileItem.junkMin ?: 0
