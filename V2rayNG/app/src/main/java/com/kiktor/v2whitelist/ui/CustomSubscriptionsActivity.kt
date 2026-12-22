@@ -361,7 +361,8 @@ class CustomSubscriptionsActivity : BaseActivity() {
         if (!json.isNullOrEmpty()) {
             try {
                 val parsed = LegacySubBackupRecovery.parseCustomSubArray(json)
-                customSubs = parsed.items.map { data ->
+                customSubs.clear()
+                customSubs.addAll(parsed.items.map { data ->
                     CustomSubItem(
                         id = data.id,
                         name = data.name,
@@ -375,7 +376,7 @@ class CustomSubscriptionsActivity : BaseActivity() {
                         targetScenarios = data.targetScenarios,
                         userModified = data.userModified
                     )
-                }.toMutableList()
+                })
                 var needsSave = parsed.modifiedOrSanitized
 
                 // Обогащаем данными о последнем обновлении и сценариях
@@ -426,7 +427,7 @@ class CustomSubscriptionsActivity : BaseActivity() {
                     }
                 }
             } catch (e: Exception) {
-                customSubs = mutableListOf()
+                customSubs.clear()
             }
         }
 
