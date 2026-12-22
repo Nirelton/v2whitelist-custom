@@ -13,6 +13,48 @@ import com.kiktor.v2whitelist.util.Utils
 import java.net.URI
 
 object WireguardFmt : FmtBase() {
+
+    private fun parseWarpReservedMetadata(key: String, rawValue: String): String? {
+        val value = rawValue.trim()
+        val bytes = when (key) {
+            "reserved", "cfclientiddec" ->
+                value.split(",").mapNotNull { it.trim().toIntOrNull() }
+            "cfclientidhex" -> {
+                val hex = value.removePrefix("0x").removePrefix("0X").filterNot { it.isWhitespace() }
+                if (hex.length < 6 || hex.length % 2 != 0) return null
+                hex.chunked(2).mapNotNull { it.toIntOrNull(16) }.take(3)
+            }
+            "cfclientidb64", "clientid", "client_id" -> decodeBase64Prefix(value) ?: return null
+            else -> return null
+        }
+        return bytes.takeIf { it.size == 3 && it.all { byte -> byte in 0..255 } }
+            ?.joinToString(",")
+    }
+
+    /** Decode only the first three base64 bytes; no Android API dependency is needed. */
+    private fun decodeBase64Prefix(value: String): List<Int>? {
+        val alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+        var accumulator = 0
+        var bitCount = 0
+        val output = ArrayList<Int>(3)
+        for (char in value) {
+            if (char == '=') break
+            val digit = when (char) {
+                '-' -> 62
+                '_' -> 63
+                else -> alphabet.indexOf(char)
+            }
+            if (digit < 0) return null
+            accumulator = (accumulator shl 6) or digit
+            bitCount += 6
+            if (bitCount >= 8) {
+                bitCount -= 8
+                output.add((accumulator shr bitCount) and 0xff)
+                if (output.size == 3) return output
+            }
+        }
+        return output.takeIf { it.size == 3 }
+    }
     /**
      * Parses a URI string into a ProfileItem object.
      *
@@ -112,17 +154,17 @@ object WireguardFmt : FmtBase() {
                 return@forEach
             }
             if (trimmedLine.startsWith("#")) {
-                // Some WARP generators comment Reserved because stock wg-quick
-                // cannot apply Cloudflare's three-byte client routing tag. Preserve
-                // that metadata for Xray's WireGuard outbound.
-                val metadata = trimmedLine.removePrefix("#").trim()
+                // WARP generators often comment out Reserved/CFClientId metadata
+                // because stock wg-quick cannot apply Cloudflare's routing tag.
+                val metadata = trimmedLine.trimStart('#').trim()
                 val metadataParts = metadata.split("=", limit = 2)
-                if (metadataParts.size == 2 &&
-                    metadataParts[0].trim().equals("reserved", ignoreCase = true)
-                ) {
-                    val bytes = metadataParts[1].split(",").mapNotNull { it.trim().toIntOrNull() }
-                    if (bytes.size == 3 && bytes.all { it in 0..255 }) {
-                        peerParams["reserved"] = bytes.joinToString(",")
+                if (metadataParts.size == 2) {
+                    val metadataKey = metadataParts[0].trim().lowercase()
+                    val parsedReserved = parseWarpReservedMetadata(metadataKey, metadataParts[1])
+                    if (parsedReserved != null) {
+                        if (metadataKey == "reserved" || peerParams["reserved"] == null) {
+                            peerParams["reserved"] = parsedReserved
+                        }
                     }
                 }
                 return@forEach
