@@ -396,11 +396,25 @@ object SmartConnectManager {
         
         val results = NodeTesterManager.testServers(context, proxyVipCandidates)
         val profileCheckEnabled = MmkvManager.decodeSettingsBool(AppConfig.PREF_PROFILE_CHECK_ENABLED, true)
-        
+
         val validResults = results.filter { it.third < Long.MAX_VALUE }
-        
+        // A TCP-reachable server can still be useful when the generic HTTP 204
+        // endpoint is filtered. Keep one bounded service-aware fallback candidate,
+        // matching the normal Smart Connect chunk path instead of discarding it here.
+        val serviceFallbackCandidate = results.firstOrNull { it.third == Long.MAX_VALUE }
+        val verificationCandidates = validResults.take(2) + listOfNotNull(serviceFallbackCandidate)
+        GeekModeLogger.log(
+            "SmartConnect",
+            "Top Cache verification queue: measured=${validResults.size}, " +
+                "service-fallback=${if (serviceFallbackCandidate != null) 1 else 0}"
+        )
+
         if (profileCheckEnabled) {
-            val candidate = findFirstVerifiedCandidate(context, validResults.take(3), maxCandidates = 3)
+            val candidate = findFirstVerifiedCandidate(
+                context,
+                verificationCandidates,
+                maxCandidates = verificationCandidates.size
+            )
             if (candidate != null) {
                 vipFailCounters[candidate.first] = 0
                 connectToBest(context, candidate, isStartup, isFromVipCache = true, networkContext = resolvedCtx)
@@ -410,7 +424,7 @@ object SmartConnectManager {
                 }
                 return true
             }
-            validResults.take(3).forEach { recordVipFailure(it.first, it.second.remarks) }
+            verificationCandidates.forEach { recordVipFailure(it.first, it.second.remarks) }
         } else {
             val candidate = results.firstOrNull()
             if (candidate != null) {
