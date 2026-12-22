@@ -71,7 +71,7 @@ object V2RayServiceManager {
                     "AWG service probe attempt ${attempt + 1}/3 for $guid: " +
                         "YouTube=${probe?.youtubeReachable}, Telegram=${probe?.telegramReachable}"
                 )
-                if (probe?.internetReachable == true) {
+                if (youtubeOk && telegramOk) {
                     shouldMonitor = true
                     break
                 }
