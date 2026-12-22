@@ -34,14 +34,68 @@ object AmneziaWgRuntime {
     @Volatile
     private var activeHandle: Int = -1
 
+    @Volatile
+    private var preparedConfigRaw: String? = null
+
+    @Volatile
+    private var preparedConfig: Config? = null
+
+    /**
+     * Resolve endpoint hostnames BEFORE the Android VPN installs full-tunnel routes.
+     * The official AmneziaWG GoBackend does this before Builder.establish(): the
+     * userspace serializer silently omits a peer endpoint when DNS resolution fails.
+     */
+    @Synchronized
+    fun prepareConfig(rawConfig: String): Config {
+        val config = parseRawConfig(rawConfig)
+        resolvePeerEndpoints(config)
+        preparedConfigRaw = rawConfig
+        preparedConfig = config
+        return config
+    }
+
     @Synchronized
     fun parseConfig(rawConfig: String): Config {
+        if (preparedConfigRaw == rawConfig) {
+            preparedConfig?.let { return it }
+        }
+        return parseRawConfig(rawConfig)
+    }
+
+    private fun parseRawConfig(rawConfig: String): Config {
         require(rawConfig.isNotBlank()) { "AmneziaWG configuration is empty" }
         val input = ByteArrayInputStream(rawConfig.toByteArray(Charsets.UTF_8))
         val config = Config.parse(input)
         require(config.getPeers().isNotEmpty()) { "AmneziaWG configuration has no [Peer] section" }
         require(config.getInterface().getAddresses().isNotEmpty()) { "AmneziaWG configuration has no Interface Address" }
+        require(config.getPeers().any { it.getEndpoint().isPresent }) {
+            "AmneziaWG configuration has no Peer Endpoint"
+        }
         return config
+    }
+
+    private fun resolvePeerEndpoints(config: Config) {
+        val endpoints = config.getPeers().mapNotNull { it.getEndpoint().orElse(null) }
+        require(endpoints.isNotEmpty()) { "AmneziaWG configuration has no Peer Endpoint" }
+
+        repeat(10) { attempt ->
+            val unresolved = endpoints.filter { it.getResolved().orElse(null) == null }
+            if (unresolved.isEmpty()) {
+                Log.i(TAG, "Resolved all ${endpoints.size} AmneziaWG endpoint(s) before VPN routing")
+                return
+            }
+            Log.w(
+                TAG,
+                "AmneziaWG endpoint DNS unresolved (attempt ${attempt + 1}/10): " +
+                    unresolved.joinToString { it.getHost() }
+            )
+            if (attempt < 9) SystemClock.sleep(1_000L)
+        }
+
+        val unresolvedHosts = endpoints
+            .filter { it.getResolved().orElse(null) == null }
+            .joinToString { it.getHost() }
+        throw IllegalStateException("Unable to resolve AmneziaWG endpoint DNS: $unresolvedHosts")
     }
 
     @Synchronized
@@ -55,10 +109,18 @@ object AmneziaWgRuntime {
         stop()
 
         SharedLibraryLoader.loadSharedLibrary(context.applicationContext, "wg-go")
+        // The Go userspace serializer only emits endpoints with a resolved numeric
+        // address. Refuse to start a tunnel with a silently missing endpoint.
+        val goConfig = config.toAwgUserspaceString()
+        val expectedEndpoints = config.getPeers().count { it.getEndpoint().isPresent }
+        val serializedEndpoints = goConfig.lineSequence().count { it.startsWith("endpoint=") }
+        check(expectedEndpoints > 0 && serializedEndpoints == expectedEndpoints) {
+            "AmneziaWG endpoint is missing after DNS resolution; reconnect after network is available"
+        }
         val handle = GoBackend.awgTurnOn(
             INTERFACE_NAME,
             tunFd,
-            config.toAwgUserspaceString()
+            goConfig
         )
         check(handle >= 0) { "AmneziaWG engine failed to start (code $handle)" }
 
