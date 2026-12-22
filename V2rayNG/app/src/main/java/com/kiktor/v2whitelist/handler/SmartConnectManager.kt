@@ -644,21 +644,25 @@ object SmartConnectManager {
         // previous working route so a failed/slow AWG candidate cannot strand the
         // user offline before the Xray pool gets its turn.
         val previousSelectedGuid = MmkvManager.getSelectServer()
+        val previousLastGoodGuid = MmkvManager.getValidLastServer()
         val hadActiveTunnel = V2RayServiceManager.isRunning()
 
         suspend fun restorePreviousTunnelAfterAwgProbe(reason: String, candidateGuid: String) {
             V2RayServiceManager.stopVService(context.applicationContext)
             delay(500L)
-            val previousGuid = previousSelectedGuid
-            if (hadActiveTunnel && !previousGuid.isNullOrBlank() &&
-                previousGuid != candidateGuid &&
-                MmkvManager.decodeServerConfig(previousGuid) != null
-            ) {
+            val previousGuid = sequenceOf(previousLastGoodGuid, previousSelectedGuid)
+                .filterNotNull()
+                .firstOrNull { it != candidateGuid && MmkvManager.decodeServerConfig(it) != null }
+            if (hadActiveTunnel && previousGuid != null) {
                 MmkvManager.setSelectServer(previousGuid)
                 V2RayServiceManager.startVService(context.applicationContext, previousGuid)
+                val restored = withTimeoutOrNull(8_000L) {
+                    while (!V2RayServiceManager.isRunning()) delay(200L)
+                    true
+                } == true
                 GeekModeLogger.log(
                     "SmartConnect",
-                    "Restored previous tunnel after AWG probe ($reason): $previousGuid"
+                    "Restored previous tunnel after AWG probe ($reason): $previousGuid, serviceRunning=$restored"
                 )
             } else {
                 GeekModeLogger.log(
