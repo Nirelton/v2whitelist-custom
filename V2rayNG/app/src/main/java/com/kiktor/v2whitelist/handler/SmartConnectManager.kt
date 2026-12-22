@@ -178,6 +178,14 @@ object SmartConnectManager {
         val scenario = SubscriptionHelper.getCurrentScenario()
 
         val internetStatus = overrideInternetStatus ?: NetworkManager.checkInternetStatus()
+        // Imported local WireGuard/WARP profiles are an optional full-internet path,
+        // not whitelist bypass candidates. Preserve the previous native-AWG exclusion
+        // now that plain WARP correctly uses Xray's reserved-capable WireGuard engine.
+        val networkCandidates = if (internetStatus == 1) {
+            candidates.filterNot { it.second.subscriptionId.startsWith("local_awg_") }
+        } else {
+            candidates
+        }
         val subScenariosMap = SubscriptionHelper.getSubScenariosMap()
 
         val config = com.kiktor.v2whitelist.core.domain.selector.SmartServerFilterConfig(
@@ -193,7 +201,7 @@ object SmartConnectManager {
             filterByScenario = filterByScenario
         )
 
-        return com.kiktor.v2whitelist.core.domain.selector.SmartServerSelector.filterServerPairs(candidates, config)
+        return com.kiktor.v2whitelist.core.domain.selector.SmartServerSelector.filterServerPairs(networkCandidates, config)
     }
 
     fun filterServers(
