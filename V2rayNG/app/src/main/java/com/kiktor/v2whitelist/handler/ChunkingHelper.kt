@@ -11,8 +11,8 @@ object ChunkingHelper {
     fun buildProportionalChunks(servers: List<Pair<String, ProfileItem>>, chunkSizeOverride: Int? = null): List<List<Pair<String, ProfileItem>>> {
         if (servers.isEmpty()) return emptyList()
 
-        val chunkSizeStr = MmkvManager.decodeSettingsString(AppConfig.PREF_CHUNK_SIZE) ?: "20"
-        val chunkSize = chunkSizeOverride?.coerceIn(1, 128) ?: (chunkSizeStr.toIntOrNull()?.takeIf { it > 0 } ?: 20)
+        val chunkSizeStr = MmkvManager.decodeSettingsString(AppConfig.PREF_CHUNK_SIZE) ?: "96"
+        val chunkSize = chunkSizeOverride?.coerceIn(1, 128) ?: (chunkSizeStr.toIntOrNull()?.takeIf { it > 0 } ?: 96)
         val preset = MmkvManager.decodeSettingsString(AppConfig.PREF_CHUNK_PRESET) ?: "equal"
 
         val allSubs = MmkvManager.decodeSubscriptions().associate { it.guid to it.subscription }
