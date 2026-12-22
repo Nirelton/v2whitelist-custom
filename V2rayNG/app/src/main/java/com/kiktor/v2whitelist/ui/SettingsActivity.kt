@@ -539,7 +539,7 @@ class SettingsActivity : BaseActivity(), PreferenceFragmentCompat.OnPreferenceSt
                                 }
                             }
                             "pref_chunk_size" -> {
-                                val size = pref.text?.toIntOrNull() ?: 20
+                                val size = pref.text?.toIntOrNull() ?: 96
                                 pref.summary = getString(R.string.pref_chunk_size_summary, size)
                                 pref.setOnPreferenceChangeListener { p, newValue ->
                                     val raw = newValue as? String
