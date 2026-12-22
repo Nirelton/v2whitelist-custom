@@ -49,7 +49,24 @@ object NodeTesterManager {
     private fun resolveScanConcurrency(context: Context, serverCount: Int): ScanConcurrency {
         val capabilities = runCatching {
             val manager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
-            manager?.getNetworkCapabilities(manager.activeNetwork)
+                ?: return@runCatching null
+
+            // While a VPN is active, activeNetwork often describes the VPN TUN
+            // rather than the cellular/Wi-Fi link carrying its packets. Prefer the
+            // underlay captured by V2RayVpnService, then fall back to a validated
+            // non-VPN network from ConnectivityManager.
+            val preferredUnderlay = V2RayServiceManager.getUnderlyingNetworkForDirectProbe()
+            val candidates = (listOfNotNull(preferredUnderlay, manager.activeNetwork) +
+                manager.allNetworks.toList()).distinct()
+
+            val physicalNetwork = candidates.firstOrNull { network ->
+                manager.getNetworkCapabilities(network)?.let { caps ->
+                    caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+                        caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN) &&
+                        !caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
+                } == true
+            }
+            physicalNetwork?.let { manager.getNetworkCapabilities(it) }
         }.getOrNull()
 
         val isCellular = capabilities?.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) == true
