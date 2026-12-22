@@ -99,14 +99,13 @@ class CustomSubscriptionAdapter(
             onToggle(holder.adapterPosition, isChecked)
         }
 
-        val isLocalAwg = item.id.startsWith("local_awg_")
         val isUpdating = updatingIds.contains(item.id)
         if (isUpdating) {
             holder.pbUpdating.visibility = View.VISIBLE
             holder.btnUpdate.visibility = View.GONE
         } else {
             holder.pbUpdating.visibility = View.GONE
-            holder.btnUpdate.visibility = if (isLocalAwg) View.GONE else View.VISIBLE
+            holder.btnUpdate.visibility = View.VISIBLE
         }
 
         holder.btnUpdate.setOnClickListener {

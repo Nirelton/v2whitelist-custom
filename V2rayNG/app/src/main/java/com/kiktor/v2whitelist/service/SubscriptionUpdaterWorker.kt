@@ -57,7 +57,7 @@ class SubscriptionUpdaterWorker(
             return Result.success()
         }
 
-        val hasCustomSubs = SubscriptionHelper.loadCustomSubs().any { it.enabled }
+        val hasCustomSubs = SubscriptionHelper.loadCustomSubs().any { it.enabled && !it.id.startsWith("local_awg_") }
         val hasRegularSubs = MmkvManager.decodeSubscriptions().any {
             !it.guid.startsWith("custom_sub_") &&
                 !it.guid.startsWith("local_awg_") &&

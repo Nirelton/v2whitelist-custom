@@ -770,7 +770,7 @@ object SubscriptionHelper {
 
                 // Обновляем кастомные подписки
                 val customSubs = loadCustomSubs()
-                val enabledCustomSubs = customSubs.filter { it.enabled }
+                val enabledCustomSubs = customSubs.filter { it.enabled && !it.id.startsWith("local_awg_") }
                 val allSubscriptions = MmkvManager.decodeSubscriptions()
                 val subscriptionsByGuid = allSubscriptions.associateBy { it.guid }
                 val regularSubs = allSubscriptions.filter {
