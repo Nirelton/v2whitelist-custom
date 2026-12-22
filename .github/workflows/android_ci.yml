@@ -186,10 +186,10 @@ jobs:
       run: ./gradlew assembleDebug
       working-directory: V2rayNG
 
-    - name: Upload Debug APKs
+    - name: Upload Nexora Play Store ARM64 APK
       uses: actions/upload-artifact@v4
       with:
-        name: v2whitelist-debug-apks
-        path: V2rayNG/app/build/outputs/apk/**/*.apk
+        name: nexora-playstore-arm64-apk
+        path: V2rayNG/app/build/outputs/apk/playstore/debug/*arm64-v8a.apk
         if-no-files-found: error
         retention-days: 14
