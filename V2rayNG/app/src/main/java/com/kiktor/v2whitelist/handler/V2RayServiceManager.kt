@@ -232,6 +232,11 @@ object V2RayServiceManager {
                 AppConfig.TAG,
                 "Xray profile $guid did not pass YouTube/Telegram checks after 3 attempts; previous last-good retained"
             )
+            // Do not leave a newly selected but unusable tunnel idle until the next
+            // 30-second heartbeat. Reuse the guarded express-failover path, which
+            // performs its own confirmation before switching and respects the
+            // user's Auto Failover setting.
+            SmartFailoverManager.triggerWakeupCheck(null, "Xray target services unreachable")
         }
     }
 
