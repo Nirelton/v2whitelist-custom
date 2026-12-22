@@ -1508,7 +1508,7 @@ object SmartConnectManager {
     }
 
     private fun buildProportionalChunks(servers: List<Pair<String, ProfileItem>>, fastConnect: Boolean = false): List<List<Pair<String, ProfileItem>>> {
-        return ChunkingHelper.buildProportionalChunks(servers, if (fastConnect) 96 else null)
+        return ChunkingHelper.buildProportionalChunks(servers, if (fastConnect) 20 else null)
     }
 
 
