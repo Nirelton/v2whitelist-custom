@@ -474,10 +474,20 @@ object SmartConnectManager {
         }
         MmkvManager.setSelectServer(best.first)
 
-        MmkvManager.addVipServer(best.first)
         MmkvManager.saveLastConnectedServer(best.first)
-        MmkvManager.recordSuccessfulSubscription(subId)
-        GeekModeLogger.log("SmartConnect", "SmartConnect: server ${best.second.remarks} saved to top cache")
+        if (best.second.isAmneziaWg) {
+            // A native WireGuard/AWG candidate is only a selection at this point.
+            // Promote it to Top Cache after the real tunnel handshake and target-service
+            // probe succeed; a TCP/preflight "alive" result is not a working VPN session.
+            GeekModeLogger.log(
+                "SmartConnect",
+                "SmartConnect: native AWG candidate ${best.second.remarks} selected; Top Cache promotion deferred until tunnel verification"
+            )
+        } else {
+            MmkvManager.addVipServer(best.first)
+            MmkvManager.recordSuccessfulSubscription(subId)
+            GeekModeLogger.log("SmartConnect", "SmartConnect: server ${best.second.remarks} saved to top cache")
+        }
 
         // Завершаем фазу сканирования до запуска/переключения сервиса, чтобы MSG_STATE_START_SUCCESS
         // сразу переключил главный экран в статус "Подключено"
@@ -649,9 +659,10 @@ object SmartConnectManager {
                     continue
                 }
 
+                MmkvManager.recordSuccessfulSubscription(profile.subscriptionId)
                 GeekModeLogger.log(
                     "SmartConnect",
-                    "Native AmneziaWG candidate passed service checks: ${profile.remarks} (${awgLatency ?: -1}ms)"
+                    "Native AmneziaWG candidate passed tunnel and target-service checks: ${profile.remarks} (${awgLatency ?: -1}ms); promoted to Top Cache"
                 )
                 return true
             }
