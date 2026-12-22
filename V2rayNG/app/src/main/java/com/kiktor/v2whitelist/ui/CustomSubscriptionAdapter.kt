@@ -56,6 +56,8 @@ class CustomSubscriptionAdapter(
         val item = items[position]
         holder.tvName.text = item.name
         holder.tvUrl.text = item.url
+        holder.tvUrl.visibility = if (item.isLocalAwg) View.VISIBLE else View.VISIBLE
+        holder.btnUpdate.visibility = if (item.isLocalAwg) View.GONE else View.VISIBLE
         
         if (item.lastUpdateFailed && item.enabled) {
             val redColor = ContextCompat.getColor(holder.itemView.context, android.R.color.holo_red_light)
