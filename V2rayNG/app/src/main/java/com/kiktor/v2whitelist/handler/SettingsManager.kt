@@ -551,6 +551,13 @@ object SettingsManager {
         ensureDefaultValue(AppConfig.PREF_FRAGMENT_LENGTH, "50-100")
         ensureDefaultValue(AppConfig.PREF_FRAGMENT_INTERVAL, "10-20")
         ensureDefaultValue(AppConfig.PREF_V2W_CORE_ENABLED, false)
+        // Force one final migration because older releases persisted the experimental
+        // scanner as enabled by default, even on installs where the user never opted in.
+        val disableExperimentalScannerMigration = "pref_disable_experimental_v2w_core_v1"
+        if (!MmkvManager.decodeSettingsBool(disableExperimentalScannerMigration, false)) {
+            MmkvManager.encodeSettings(AppConfig.PREF_V2W_CORE_ENABLED, false)
+            MmkvManager.encodeSettings(disableExperimentalScannerMigration, true)
+        }
         ensureDefaultValue(AppConfig.PREF_V2W_FULL_VERIFY_MODE, true)
         ensureDefaultValue(AppConfig.PREF_V2W_CORE_FALLBACK, true)
         // The experimental scanner previously caused long scans on large mobile subscriptions.
