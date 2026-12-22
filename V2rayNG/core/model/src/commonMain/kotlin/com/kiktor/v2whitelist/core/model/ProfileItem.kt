@@ -113,9 +113,16 @@ data class ProfileItem(
             // was imported from an INI file. Keep it on Xray's WireGuard outbound,
             // which supports Cloudflare's three Reserved header bytes. The native
             // AmneziaWG engine is selected only when actual AWG protocol fields exist.
-            // Cloudflare WARP requires its non-zero three-byte Reserved client tag.
-            // The native AmneziaWG userspace API has no peer Reserved field, while
-            // this app's Xray WireGuard outbound injects and strips those bytes.
+            // Cloudflare WARP is standard WireGuard, not AmneziaWG. Route it through
+            // Xray even if a third-party generator added AWG-only knobs: Cloudflare's
+            // server does not negotiate Amnezia obfuscation parameters.
+            val endpointHost = server?.trim()?.lowercase().orEmpty()
+            val isCloudflareWarp = endpointHost.endsWith("cloudflareclient.com") ||
+                publicKey?.trim() == "bmXOC+F1FxEMF9dyiK2H5/1SUtzH0JuVo51h2wPfgyo="
+            if (isCloudflareWarp) return false
+
+            // WARP's non-zero three-byte Reserved client tag is not supported by
+            // the native AmneziaWG UAPI; Xray's WireGuard outbound injects/strips it.
             val reservedBytes = reserved?.split(",")?.mapNotNull { it.trim().toIntOrNull() }
             if (reservedBytes?.size == 3 && reservedBytes.any { it != 0 }) return false
 
