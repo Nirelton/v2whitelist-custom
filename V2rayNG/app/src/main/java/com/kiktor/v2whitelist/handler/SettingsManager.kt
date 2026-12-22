@@ -550,10 +550,18 @@ object SettingsManager {
         ensureDefaultValue(AppConfig.PREF_MUX_XUDP_CONCURRENCY, "8")
         ensureDefaultValue(AppConfig.PREF_FRAGMENT_LENGTH, "50-100")
         ensureDefaultValue(AppConfig.PREF_FRAGMENT_INTERVAL, "10-20")
-        ensureDefaultValue(AppConfig.PREF_V2W_CORE_ENABLED, true)
+        ensureDefaultValue(AppConfig.PREF_V2W_CORE_ENABLED, false)
         ensureDefaultValue(AppConfig.PREF_V2W_FULL_VERIFY_MODE, true)
         ensureDefaultValue(AppConfig.PREF_V2W_CORE_FALLBACK, true)
-        ensureDefaultValue(AppConfig.PREF_V2W_TCP_CONCURRENCY, "64")
+        // The experimental scanner previously caused long scans on large mobile subscriptions.
+        // Keep it opt-in; the classic scanner now has its own adaptive network-aware path.
+        ensureDefaultValue(AppConfig.PREF_UPDATE_VIA_YANDEX_ON_BS, true)
+        val yandexFallbackMigration = "pref_yandex_whitelist_fallback_default_v1"
+        if (!MmkvManager.decodeSettingsBool(yandexFallbackMigration, false)) {
+            MmkvManager.encodeSettings(AppConfig.PREF_UPDATE_VIA_YANDEX_ON_BS, true)
+            MmkvManager.encodeSettings(yandexFallbackMigration, true)
+        }
+        ensureDefaultValue(AppConfig.PREF_V2W_CORE_TCP_CONCURRENCY, "64")
         ensureDefaultValue(AppConfig.PREF_V2W_CORE_CONCURRENCY, "20")
         ensureDefaultValue(AppConfig.PREF_SUB_CONCURRENCY, "8")
         // One-time mobile-network tuning: replace only untouched stock values.
@@ -630,7 +638,7 @@ object SettingsManager {
     fun migrateV2wCoreDefaults() {
         val migrationKey = AppConfig.PREF_V2W_CORE_MIGRATION_V1
         if (!MmkvManager.decodeSettingsBool(migrationKey, false)) {
-            MmkvManager.encodeSettings(AppConfig.PREF_V2W_CORE_ENABLED, true)
+            MmkvManager.encodeSettings(AppConfig.PREF_V2W_CORE_ENABLED, false)
             MmkvManager.encodeSettings(AppConfig.PREF_V2W_CORE_FALLBACK, true)
             MmkvManager.encodeSettings(migrationKey, true)
         }
