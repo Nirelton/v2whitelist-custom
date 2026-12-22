@@ -508,6 +508,16 @@ object SettingsManager {
         ensureDefaultValue(AppConfig.PREF_MODE, AppConfig.VPN)
         ensureDefaultValue(AppConfig.PREF_VPN_DNS, AppConfig.DNS_VPN)
         ensureDefaultValue(AppConfig.PREF_VPN_MTU, AppConfig.VPN_MTU.toString())
+        // One-time migration from the legacy 20-server default to the unified 96-server
+        // chunk size. Only replace the untouched legacy default; preserve custom values.
+        val chunkSizeMigration = "pref_chunk_size_default_96_migrated_v1"
+        if (!MmkvManager.decodeSettingsBool(chunkSizeMigration, false)) {
+            if (MmkvManager.decodeSettingsString(AppConfig.PREF_CHUNK_SIZE) == "20") {
+                MmkvManager.encodeSettings(AppConfig.PREF_CHUNK_SIZE, "96")
+            }
+            MmkvManager.encodeSettings(chunkSizeMigration, true)
+        }
+        ensureDefaultValue(AppConfig.PREF_CHUNK_SIZE, "96")
         // ВАЖНО: раньше тут была "миграция String -> Boolean": decodeSettingsString() для bool-ключа
         // через fallback decodeInt() возвращал "1" и перезаписывал ключ как false при КАЖДОМ запуске,
         // из-за чего автообновление подписок молча выключалось. Миграция удалена.
