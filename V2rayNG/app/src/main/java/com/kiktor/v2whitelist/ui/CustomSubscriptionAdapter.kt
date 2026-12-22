@@ -55,7 +55,15 @@ class CustomSubscriptionAdapter(
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
         val item = items[position]
         holder.tvName.text = item.name
-        holder.tvUrl.text = "${item.url} • ${item.serverCount} серверов"
+        val count = item.serverCount.coerceAtLeast(0)
+        val countWord = when {
+            count % 100 in 11..14 -> "серверов"
+            count % 10 == 1 -> "сервер"
+            count % 10 in 2..4 -> "сервера"
+            else -> "серверов"
+        }
+        // Put the count first so the single-line URL ellipsis can never hide it.
+        holder.tvUrl.text = "$count $countWord • ${item.url}"
         holder.tvUrl.visibility = View.VISIBLE
         holder.btnUpdate.visibility = if (item.isLocalAwg) View.GONE else View.VISIBLE
         
