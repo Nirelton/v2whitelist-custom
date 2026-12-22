@@ -85,6 +85,28 @@ class WireguardFmtAmneziaTest {
     }
 
     @Test
+    fun cloudflareWarpEndpointNeverUsesAmneziaObfuscationEngine() {
+        val config = WireguardFmt.parseWireguardConfFile(
+            """
+            [Interface]
+            PrivateKey = AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=
+            Address = 172.16.0.2/32
+            Jc = 4
+            Jmin = 40
+            Jmax = 70
+
+            [Peer]
+            PublicKey = bmXOC+F1FxEMF9dyiK2H5/1SUtzH0JuVo51h2wPfgyo=
+            Endpoint = engage.cloudflareclient.com:2408
+            AllowedIPs = 0.0.0.0/0, ::/0
+            """.trimIndent()
+        )
+
+        assertEquals(false, config?.isAmneziaWg)
+        assertNotNull(config?.let { WireguardFmt.toOutbound(it) })
+    }
+
+    @Test
     fun parsesAmneziaParametersAndIpv4Endpoint() {
         val config = WireguardFmt.parseWireguardConfFile(
             """
