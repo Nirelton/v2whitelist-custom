@@ -17,8 +17,22 @@ object WireguardFmt : FmtBase() {
     private fun parseWarpReservedMetadata(key: String, rawValue: String): String? {
         val value = rawValue.trim()
         val bytes = when (key) {
-            "reserved", "cfclientiddec" ->
+            "reserved" ->
                 value.split(",").mapNotNull { it.trim().toIntOrNull() }
+            "cfclientiddec" -> {
+                val parts = value.split(",").map { it.trim() }
+                if (parts.size == 3) {
+                    parts.mapNotNull { it.toIntOrNull() }
+                } else {
+                    val decimal = parts.singleOrNull()?.toLongOrNull() ?: return null
+                    if (decimal !in 0..0xFFFFFFL) return null
+                    listOf(
+                        ((decimal shr 16) and 0xff).toInt(),
+                        ((decimal shr 8) and 0xff).toInt(),
+                        (decimal and 0xff).toInt()
+                    )
+                }
+            }
             "cfclientidhex" -> {
                 val hex = value.removePrefix("0x").removePrefix("0X").filterNot { it.isWhitespace() }
                 if (hex.length < 6 || hex.length % 2 != 0) return null
