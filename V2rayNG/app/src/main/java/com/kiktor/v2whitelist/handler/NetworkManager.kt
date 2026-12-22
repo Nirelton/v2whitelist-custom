@@ -191,18 +191,45 @@ object NetworkManager {
         if (url1.isBlank()) url1 = "google.com"
         if (url2.isBlank()) url2 = "ya.ru"
 
-        val yaOk = checkHttpAccess("https://$url2")
-        val result = if (!yaOk) {
-            // ya.ru не доступен -> условие "оба доступны" уже не выполнено
-            false
-        } else {
-            // ya.ru доступен, теперь проверяем google.com
-            checkHttpAccess("https://$url1")
-        }
+        val domesticUrl = if (url2.startsWith("http://", true) || url2.startsWith("https://", true)) url2 else "https://$url2"
+        val foreignUrl = if (url1.startsWith("http://", true) || url1.startsWith("https://", true)) url1 else "https://$url1"
+        val (yaOk, configuredForeignOk, youtubeOk, telegramWebOk, telegramShortOk) =
+            kotlinx.coroutines.runBlocking {
+                kotlinx.coroutines.coroutineScope {
+                    val domestic = async(kotlinx.coroutines.Dispatchers.IO) {
+                        checkHttpAccess(domesticUrl, 1400)
+                    }
+                    val configuredForeign = async(kotlinx.coroutines.Dispatchers.IO) {
+                        checkHttpAccess(foreignUrl, 1400)
+                    }
+                    val youtube = async(kotlinx.coroutines.Dispatchers.IO) {
+                        checkHttpAccess("https://www.youtube.com/generate_204", 1800)
+                    }
+                    val telegramWeb = async(kotlinx.coroutines.Dispatchers.IO) {
+                        checkHttpAccess("https://web.telegram.org/", 1800)
+                    }
+                    val telegramShort = async(kotlinx.coroutines.Dispatchers.IO) {
+                        checkHttpAccess("https://t.me/", 1800)
+                    }
+                    listOf(
+                        domestic.await(),
+                        configuredForeign.await(),
+                        youtube.await(),
+                        telegramWeb.await(),
+                        telegramShort.await()
+                    )
+                }
+            }
+        val telegramOk = telegramWebOk || telegramShortOk
+        val result = yaOk && configuredForeignOk && youtubeOk && telegramOk
 
         lastFailureReportCheckTime = now
         lastFailureReportCheckResult = result
-        GeekModeLogger.log("Network", "shouldReportSubscriptionFailure: yaOk=$yaOk, bothOk=$result")
+        GeekModeLogger.log(
+            "Network",
+            "shouldReportSubscriptionFailure: domestic=$yaOk, configuredForeign=$configuredForeignOk, " +
+                "YouTube=$youtubeOk, Telegram=$telegramOk, fullAccess=$result"
+        )
         return result
     }
 
