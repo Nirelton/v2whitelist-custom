@@ -102,6 +102,12 @@ class SubscriptionUpdaterWorker(
         return try {
             // sequential=true: перебираем зеркала по одному, без параллельных GlobalScope-корутин.
             // Ограничиваем таймаутом 2 минуты, чтобы воркер не зависал в фоне бесконечно
+            // updateSubscription intentionally keeps a Unit API for existing callers.
+            // Compare per-subscription timestamps so this worker does not report a successful
+            // refresh when every mirror failed, the update mutex was busy, or no usable body
+            // was parsed. A successful HTTP response alone is not proof of an applied update.
+            val beforeUpdates = MmkvManager.decodeSubscriptions()
+                .associate { it.guid to it.subscription.lastUpdated }
             val completed = kotlinx.coroutines.withTimeoutOrNull(120_000L) {
                 SubscriptionHelper.updateSubscription(
                     applicationContext,
@@ -112,7 +118,21 @@ class SubscriptionUpdaterWorker(
                 true
             }
             if (completed == true) {
-                Log.i(AppConfig.TAG, "SubscriptionUpdaterWorker: subscription updated successfully")
+                val changedSubscriptions = MmkvManager.decodeSubscriptions().count { cache ->
+                    cache.subscription.lastUpdated > (beforeUpdates[cache.guid] ?: 0L)
+                }
+                if (changedSubscriptions > 0) {
+                    Log.i(
+                        AppConfig.TAG,
+                        "SubscriptionUpdaterWorker: applied updates for $changedSubscriptions subscription(s)"
+                    )
+                } else {
+                    Log.w(
+                        AppConfig.TAG,
+                        "SubscriptionUpdaterWorker: run finished but no subscription timestamp advanced; " +
+                            "all routes may have failed, returned invalid data, or update was already in progress"
+                    )
+                }
             } else {
                 Log.w(AppConfig.TAG, "SubscriptionUpdaterWorker: update timed out after 120s")
             }
