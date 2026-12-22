@@ -46,7 +46,7 @@ object NetworkManager {
 
     /**
      * Проверяет состояние интернета.
-     * @return 0 - OK (всё доступно), 1 - JAMMED (только Яндекс), 2 - NO_INTERNET (ничего не доступно)
+     * @return 0 - OK (YouTube и Telegram доступны), 1 - WHITELIST_LIMITED (цели недоступны, но доступен Яндекс), 2 - NO_INTERNET
      */
     fun checkInternetStatus(): Int {
         val checkEnabled = com.kiktor.v2whitelist.handler.MmkvManager.decodeSettingsBool(AppConfig.PREF_NETWORK_CHECK_ENABLED, true)
@@ -66,26 +66,49 @@ object NetworkManager {
             com.kiktor.v2whitelist.core.domain.network.NetworkStatusChecker.checkTcpInternetStatus(url1, url2, 800L)
         }
 
-        // TCP/443 alone is not proof that a service is usable: some operators leave
-        // the handshake reachable while filtering HTTPS/SNI or the response path.
-        // Confirm the foreign route with a short HTTPS request before selecting the
-        // BLACKLIST pool. On ambiguous networks, Yandex is the domestic control.
+        // A generic foreign host (for example google.com) is not a reliable
+        // whitelist detector: it can remain reachable while YouTube and Telegram are
+        // blocked. Classify the network against the two services the Smart Connect
+        // path is actually required to restore, with Yandex as the domestic control.
         val status = if (tcpStatus == 0) {
             val foreignUrl = if (url1.startsWith("http://", true) || url1.startsWith("https://", true)) url1 else "https://$url1"
             val domesticUrl = if (url2.startsWith("http://", true) || url2.startsWith("https://", true)) url2 else "https://$url2"
-            val (foreignHttpOk, domesticHttpOk) = kotlinx.coroutines.runBlocking {
-                kotlinx.coroutines.coroutineScope {
-                    val foreign = async(kotlinx.coroutines.Dispatchers.IO) {
-                        checkHttpAccess(foreignUrl, 1100)
+            val (configuredForeignOk, youtubeOk, telegramWebOk, telegramShortOk, domesticHttpOk) =
+                kotlinx.coroutines.runBlocking {
+                    kotlinx.coroutines.coroutineScope {
+                        val configuredForeign = async(kotlinx.coroutines.Dispatchers.IO) {
+                            checkHttpAccess(foreignUrl, 1400)
+                        }
+                        val youtube = async(kotlinx.coroutines.Dispatchers.IO) {
+                            checkHttpAccess("https://www.youtube.com/generate_204", 1800)
+                        }
+                        val telegramWeb = async(kotlinx.coroutines.Dispatchers.IO) {
+                            checkHttpAccess("https://web.telegram.org/", 1800)
+                        }
+                        val telegramShort = async(kotlinx.coroutines.Dispatchers.IO) {
+                            checkHttpAccess("https://t.me/", 1800)
+                        }
+                        val domestic = async(kotlinx.coroutines.Dispatchers.IO) {
+                            checkHttpAccess(domesticUrl, 1400)
+                        }
+                        listOf(
+                            configuredForeign.await(),
+                            youtube.await(),
+                            telegramWeb.await(),
+                            telegramShort.await(),
+                            domestic.await()
+                        )
                     }
-                    val domestic = async(kotlinx.coroutines.Dispatchers.IO) {
-                        checkHttpAccess(domesticUrl, 1100)
-                    }
-                    foreign.await() to domestic.await()
                 }
-            }
+            val telegramOk = telegramWebOk || telegramShortOk
+            val targetServicesOk = youtubeOk && telegramOk
+            GeekModeLogger.log(
+                "Network",
+                "target classification: configuredForeign=$configuredForeignOk, YouTube=$youtubeOk, " +
+                    "Telegram=$telegramOk, domestic=$domesticHttpOk"
+            )
             when {
-                foreignHttpOk -> 0
+                configuredForeignOk && targetServicesOk -> 0
                 domesticHttpOk -> 1
                 else -> 2
             }
