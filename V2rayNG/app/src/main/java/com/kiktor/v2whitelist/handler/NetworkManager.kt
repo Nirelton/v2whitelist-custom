@@ -111,13 +111,11 @@ object NetworkManager {
                 "target classification: configuredForeign=$configuredForeignOk, YouTube=$youtubeOk, " +
                     "Telegram=$telegramOk, domestic=$domesticHttpOk"
             )
-            when {
-                // YouTube + Telegram are the user's actual success criteria. A generic
-                // foreign check (often google.com) must not override their reachability.
-                targetServicesOk -> 0
-                domesticHttpOk -> 1
-                else -> 2
-            }
+            classifyTargetServiceAccess(
+                youtubeReachable = youtubeOk,
+                telegramReachable = telegramOk,
+                domesticReachable = domesticHttpOk
+            )
         } else tcpStatus
 
         GeekModeLogger.log("Network", "classification: tcp=$tcpStatus, resolved=$status")
@@ -139,6 +137,21 @@ object NetworkManager {
             AndroidEsapManager.resolveNetworkContext(status)
         }
         return status
+    }
+
+    /**
+     * Target-first network classification. Generic Google reachability is deliberately
+     * excluded: the app's required services define full access, Yandex is the whitelist
+     * control, and everything else is treated as no usable route.
+     */
+    internal fun classifyTargetServiceAccess(
+        youtubeReachable: Boolean,
+        telegramReachable: Boolean,
+        domesticReachable: Boolean
+    ): Int = when {
+        youtubeReachable && telegramReachable -> 0
+        domesticReachable -> 1
+        else -> 2
     }
 
     /**
