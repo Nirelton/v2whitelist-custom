@@ -51,12 +51,33 @@ class ChunkingHelperTest {
             preset = "equal"
         )
 
-        // All 60 servers should be present across all chunks
-        val totalServersInChunks = chunks.sumOf { it.size }
-        assertEquals(60, totalServersInChunks)
-
-        // Verify sub_1 has around 70% in early chunks
+        assertEquals(60, chunks.sumOf { it.size })
         val sub1InFirstChunk = chunks[0].count { it.second.subscriptionId == "sub_1" }
-        assertTrue(sub1InFirstChunk in 12..16) // ~14 out of 20
+        assertTrue(sub1InFirstChunk in 12..16)
+    }
+
+    @Test
+    fun testLargeServerListPreservesEveryServerAndChunkLimit() {
+        val servers = (1..5000).map { id ->
+            val subId = "sub_${id % 10}"
+            "guid_$id" to ProfileItem(
+                configType = EConfigType.VLESS,
+                remarks = "Server $id",
+                subscriptionId = subId
+            )
+        }
+
+        val chunks = ChunkingHelper.buildProportionalChunks(
+            servers = servers,
+            subscriptions = emptyMap(),
+            chunkSize = 96,
+            preset = "equal"
+        )
+        val flattened = chunks.flatten()
+
+        assertEquals(5000, flattened.size)
+        assertEquals(5000, flattened.map { it.first }.toSet().size)
+        assertTrue(chunks.all { it.size in 1..96 })
+        assertEquals(53, chunks.size)
     }
 }
