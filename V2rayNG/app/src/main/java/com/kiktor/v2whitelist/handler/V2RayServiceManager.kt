@@ -186,7 +186,7 @@ object V2RayServiceManager {
      * Generic ping/TCP prechecks can succeed on a server that still cannot carry YouTube
      * or Telegram, so last-good and Top Cache must remain untouched until this probe passes.
      */
-    private fun scheduleXrayConnectivityProbe(context: Context, guid: String) {
+    private fun scheduleXrayConnectivityProbe(guid: String) {
         xrayProbeJob?.cancel()
         xrayProbeJob = awgProbeScope.launch {
             repeat(3) { attempt ->
@@ -196,7 +196,7 @@ object V2RayServiceManager {
                 }
 
                 val status = runCatching {
-                    withContext(Dispatchers.IO) { NetworkManager.checkInternetStatus() }
+                    NetworkManager.checkInternetStatus()
                 }.getOrElse {
                     Log.w(AppConfig.TAG, "Xray target-service probe attempt ${attempt + 1}/3 failed for $guid", it)
                     2
@@ -233,6 +233,8 @@ object V2RayServiceManager {
     private fun stopCoreLoopForHotSwap() {
         awgProbeJob?.cancel()
         awgProbeJob = null
+        xrayProbeJob?.cancel()
+        xrayProbeJob = null
         AndroidMultiTunnelManager.onDisconnected()
         AmneziaWgRuntime.stop()
         if (!coreController.isRunning) return
@@ -695,7 +697,7 @@ object V2RayServiceManager {
         if (isAmneziaWg) {
             scheduleAwgConnectivityProbe(service.applicationContext, guid)
         } else {
-            scheduleXrayConnectivityProbe(service.applicationContext, guid)
+            scheduleXrayConnectivityProbe(guid)
         }
         return true
     }
