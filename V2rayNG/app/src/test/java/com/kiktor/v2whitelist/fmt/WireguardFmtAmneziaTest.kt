@@ -60,6 +60,25 @@ class WireguardFmtAmneziaTest {
     }
 
     @Test
+    fun extractsCloudflareClientIdFromCommentedDecimalMetadata() {
+        val config = WireguardFmt.parseWireguardConfFile(
+            """
+            [Interface]
+            PrivateKey = AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=
+            Address = 172.16.0.2/32
+            # CFClientIdDec = 11016725
+
+            [Peer]
+            PublicKey = AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI=
+            Endpoint = engage.cloudflareclient.com:2408
+            AllowedIPs = 0.0.0.0/0, ::/0
+            """.trimIndent()
+        )
+
+        assertEquals("168,26,21", config?.reserved)
+    }
+
+    @Test
     fun nonZeroWarpReservedBytesRouteEvenAwgMarkedConfThroughXrayWireguard() {
         val config = WireguardFmt.parseWireguardConfFile(
             """
