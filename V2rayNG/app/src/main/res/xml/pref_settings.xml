@@ -43,7 +43,7 @@
         <EditTextPreference
             android:inputType="number"
             android:key="pref_chunk_size"
-            android:defaultValue="20"
+            android:defaultValue="96"
             android:summary="@string/summary_pref_chunk_size"
             android:title="@string/title_pref_chunk_size" />
 
