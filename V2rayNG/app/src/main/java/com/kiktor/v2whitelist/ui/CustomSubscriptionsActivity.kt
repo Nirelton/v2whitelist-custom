@@ -455,6 +455,32 @@ class CustomSubscriptionsActivity : BaseActivity() {
                     )
                 }
             }
+        refreshServerCountsAndSort()
+    }
+
+    /**
+     * Keep subscription order tied to the number of currently stored servers.
+     * Counts include both remote subscription IDs and their custom_sub_ aliases.
+     */
+    private fun refreshServerCountsAndSort() {
+        val counts = HashMap<String, Int>()
+        MmkvManager.decodeServerList().forEach { guid ->
+            val profile = MmkvManager.decodeServerConfig(guid) ?: return@forEach
+            val subId = profile.subscriptionId
+            if (subId.isNotBlank()) {
+                counts[subId] = (counts[subId] ?: 0) + 1
+            }
+        }
+        customSubs.forEach { item ->
+            item.serverCount = maxOf(
+                counts[item.id] ?: 0,
+                counts["custom_sub_${item.id}"] ?: 0
+            )
+        }
+        customSubs.sortWith(
+            compareByDescending<CustomSubItem> { it.serverCount }
+                .thenBy { it.name.lowercase(java.util.Locale.ROOT) }
+        )
     }
 
     private fun saveCustomSubs() {
@@ -677,6 +703,7 @@ class CustomSubscriptionsActivity : BaseActivity() {
         var lastUpdateFailed: Boolean = false,
         var targetScenarios: List<String> = emptyList(),
         var userModified: Boolean = false,
-        var isLocalAwg: Boolean = false
+        var isLocalAwg: Boolean = false,
+        var serverCount: Int = 0
     )
 }
