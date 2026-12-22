@@ -126,6 +126,9 @@ class CustomSubscriptionsActivity : BaseActivity() {
                 }
                 imported to rejected
             }
+            loadCustomSubs()
+            adapter.notifyDataSetChanged()
+            updateEmptyState()
             MessageUtil.sendMsg2UI(this@CustomSubscriptionsActivity, AppConfig.MSG_STATE_RELOAD_SERVER_LIST, "")
             val (imported, rejected) = result
             if (imported > 0) toast(getString(R.string.local_awg_import_success, imported))
@@ -544,7 +547,12 @@ class CustomSubscriptionsActivity : BaseActivity() {
                 toast(R.string.custom_sub_removed)
             },
             onEdit = { position ->
-                showAddDialog(customSubs[position])
+                val item = customSubs[position]
+                if (item.isLocalAwg) {
+                    toast(R.string.local_awg_profile_label)
+                } else {
+                    showAddDialog(item)
+                }
             },
             onUpdate = { position ->
                 updateSingleSubscription(position)
