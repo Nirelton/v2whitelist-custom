@@ -662,7 +662,8 @@ object SmartFailoverManager {
 
         var yaOk = false
         var youtubeOk = false
-        var telegramOk = false
+        var telegramWebOk = false
+        var telegramShortOk = false
         val net = physicalNet
 
         val domesticUrl = MmkvManager.decodeSettingsString(AppConfig.PREF_NETWORK_CHECK_URL_2, "ya.ru")
@@ -679,10 +680,12 @@ object SmartFailoverManager {
             val youtubeDef = async {
                 checkDirectUrl(net, "https://www.youtube.com/generate_204", "GET", 1800)
             }
-            val telegramDef = async { checkDirectUrl(net, "https://t.me/", "GET", 1800) }
+            val telegramWebDef = async { checkDirectUrl(net, "https://web.telegram.org/", "GET", 1800) }
+            val telegramShortDef = async { checkDirectUrl(net, "https://t.me/", "GET", 1800) }
             yaOk = domesticDef.await()
             youtubeOk = youtubeDef.await()
-            telegramOk = telegramDef.await()
+            telegramWebOk = telegramWebDef.await()
+            telegramShortOk = telegramShortDef.await()
 
             // If ordinary Yandex HTTPS fails because of Private DNS/DoT restrictions,
             // retain the existing direct-DNS/IP fallback for whitelist detection.
@@ -699,6 +702,7 @@ object SmartFailoverManager {
             }
         }
 
+        val telegramOk = telegramWebOk || telegramShortOk
         val state = classifyPhysicalNetworkAccess(
             youtubeReachable = youtubeOk,
             telegramReachable = telegramOk,
@@ -706,7 +710,8 @@ object SmartFailoverManager {
         )
         GeekModeLogger.log(
             "Failover",
-            "Physical network target probe: YouTube=$youtubeOk Telegram=$telegramOk domestic=$yaOk -> $state"
+            "Physical network target probe: YouTube=$youtubeOk Telegram=$telegramOk " +
+                "(web=$telegramWebOk, t.me=$telegramShortOk) domestic=$yaOk -> $state"
         )
         return state
     }

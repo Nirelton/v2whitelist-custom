@@ -62,10 +62,6 @@ object NetworkManager {
         if (url1.isBlank()) url1 = "google.com"
         if (url2.isBlank()) url2 = "ya.ru"
 
-        val tcpStatus = kotlinx.coroutines.runBlocking {
-            com.kiktor.v2whitelist.core.domain.network.NetworkStatusChecker.checkTcpInternetStatus(url1, url2, 800L)
-        }
-
         // A generic foreign host (for example google.com) is not a reliable
         // whitelist detector: it can remain reachable while YouTube and Telegram are
         // blocked. Classify the network against the two services the Smart Connect
@@ -118,7 +114,7 @@ object NetworkManager {
             )
         }
 
-        GeekModeLogger.log("Network", "classification: tcp=$tcpStatus (diagnostic only), resolved=$status")
+        GeekModeLogger.log("Network", "classification: resolved=$status")
         if (status == 2) {
             // Если быстрый TCP-пинг показал NO_INTERNET из-за заблокированного DoT/DNS на белых списках,
             // запускаем резервную проверку белого списка (UDP DNS оператора + hardcoded IP Яндекса)
