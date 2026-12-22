@@ -12,6 +12,7 @@ import android.net.ProxyInfo
 import android.net.VpnService
 import android.os.Build
 import android.os.ParcelFileDescriptor
+import android.system.OsConstants
 import android.os.StrictMode
 import android.util.Log
 import androidx.annotation.RequiresApi
@@ -318,7 +319,9 @@ class V2RayVpnService : VpnService(), ServiceControl {
         val selectedProfile = selectedGuid?.let { MmkvManager.decodeServerConfig(it) }
         val awgConfig = if (selectedProfile?.isAmneziaWg == true) {
             try {
-                AmneziaWgRuntime.parseConfig(selectedProfile.awgRawConfig.orEmpty())
+                // Resolve endpoint DNS while the physical network is still the default.
+                // Doing this after establish() can route DNS into an empty full-tunnel TUN.
+                AmneziaWgRuntime.prepareConfig(selectedProfile.awgRawConfig.orEmpty())
             } catch (e: Exception) {
                 Log.e(AppConfig.TAG, "configureVpnService: invalid AmneziaWG config", e)
                 selectedGuid?.let {
@@ -420,11 +423,12 @@ class V2RayVpnService : VpnService(), ServiceControl {
         config: org.amnezia.awg.config.Config,
         sessionName: String
     ) {
-        // The upstream AmneziaWG GoBackend establishes its TUN in blocking mode.
-        // Match that contract when handing our existing VpnService TUN fd to awg-go.
+        // Keep parity with the official AmneziaWG GoBackend: blocking TUN,
+        // interface DNS/search domains, peer routes, split-family passthrough,
+        // and an unmetered VPN network on Android 10+.
         builder.setBlocking(true)
         val iface = config.getInterface()
-        builder.setSession(getString(R.string.app_display_name))
+        builder.setSession(sessionName.ifBlank { getString(R.string.app_display_name) })
         builder.setMtu(iface.getMtu().orElse(1280))
 
         iface.getAddresses().forEach { address ->
@@ -433,15 +437,39 @@ class V2RayVpnService : VpnService(), ServiceControl {
         iface.getDnsServers().forEach { dns ->
             builder.addDnsServer(dns.hostAddress.orEmpty())
         }
+        iface.getDnsSearchDomains().forEach { domain ->
+            builder.addSearchDomain(domain)
+        }
+        iface.getExcludedApplications().forEach { packageName ->
+            runCatching { builder.addDisallowedApplication(packageName) }
+                .onFailure { Log.w(AppConfig.TAG, "AWG: cannot exclude app $packageName", it) }
+        }
+        iface.getIncludedApplications().forEach { packageName ->
+            runCatching { builder.addAllowedApplication(packageName) }
+                .onFailure { Log.w(AppConfig.TAG, "AWG: cannot allow app $packageName", it) }
+        }
 
         var routeCount = 0
+        var sawDefaultRoute = false
         config.getPeers().forEach { peer ->
             peer.getAllowedIps().forEach { network ->
                 builder.addRoute(network.getAddress().hostAddress.orEmpty(), network.getMask())
+                if (network.getMask() == 0) sawDefaultRoute = true
                 routeCount++
             }
         }
         check(routeCount > 0) { "AmneziaWG configuration has no AllowedIPs routes" }
+
+        // Without a default route, Android otherwise drops traffic for the IP
+        // families not explicitly routed. The official backend allows those families
+        // to use the physical network, while preserving all configured peer routes.
+        if (!(sawDefaultRoute && config.getPeers().size == 1)) {
+            builder.allowFamily(OsConstants.AF_INET)
+            builder.allowFamily(OsConstants.AF_INET6)
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            builder.setMetered(false)
+        }
     }
 
     /**
