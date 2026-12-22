@@ -209,7 +209,7 @@ object NotificationManager {
         isNetworkOffline = SmartFailoverManager.isPhysicalNetworkOffline.value
 
         mBuilder = NotificationCompat.Builder(service, channelId)
-            .setSmallIcon(R.drawable.ic_stat_name)
+            .setSmallIcon(R.drawable.ic_stat_nexora)
             .setContentTitle(remarks)
             .setSubText(service.getString(R.string.app_display_name))
             .setPriority(NotificationCompat.PRIORITY_MIN)
@@ -269,7 +269,7 @@ object NotificationManager {
         val text = context.getString(R.string.notification_content_paused)
 
         val pausedBuilder = NotificationCompat.Builder(context, channelId)
-            .setSmallIcon(R.drawable.ic_stat_name)
+            .setSmallIcon(R.drawable.ic_stat_nexora)
             .setContentTitle(title)
             .setContentText(text)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
@@ -352,7 +352,7 @@ object NotificationManager {
         } else {
             service.getString(R.string.notification_no_internet_content)
         }
-        builder.setSmallIcon(R.drawable.ic_stat_name)
+        builder.setSmallIcon(R.drawable.ic_stat_nexora)
         builder.setContentTitle(service.getString(R.string.notification_no_internet_title))
         builder.setContentText(detail)
         builder.setStyle(NotificationCompat.BigTextStyle().bigText(detail))
@@ -421,7 +421,7 @@ object NotificationManager {
     private fun updateNotification(contentText: String?, proxyTraffic: Long, directTraffic: Long) {
         if (mBuilder != null) {
             if (proxyTraffic < NOTIFICATION_ICON_THRESHOLD && directTraffic < NOTIFICATION_ICON_THRESHOLD) {
-                mBuilder?.setSmallIcon(R.drawable.ic_stat_name)
+                mBuilder?.setSmallIcon(R.drawable.ic_stat_nexora)
             } else if (proxyTraffic > directTraffic) {
                 mBuilder?.setSmallIcon(R.drawable.ic_stat_proxy)
             } else {
@@ -497,7 +497,7 @@ object NotificationManager {
         }
 
         val builder = NotificationCompat.Builder(service, channelId)
-            .setSmallIcon(R.drawable.ic_stat_name)
+            .setSmallIcon(R.drawable.ic_stat_nexora)
             .setContentTitle(service.getString(R.string.failover_notification_title))
             .setContentText(service.getString(R.string.failover_notification_content))
             .setPriority(NotificationCompat.PRIORITY_LOW)
@@ -557,7 +557,7 @@ object NotificationManager {
         val text = statusText ?: context.getString(R.string.status_starting_smart_connect)
 
         val builder = NotificationCompat.Builder(context, channelId)
-            .setSmallIcon(R.drawable.ic_stat_name)
+            .setSmallIcon(R.drawable.ic_stat_nexora)
             .setContentTitle(context.getString(R.string.app_display_name))
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
