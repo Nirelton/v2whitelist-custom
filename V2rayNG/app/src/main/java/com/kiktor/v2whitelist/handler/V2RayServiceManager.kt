@@ -71,7 +71,7 @@ object V2RayServiceManager {
                     "AWG service probe attempt ${attempt + 1}/3 for $guid: " +
                         "YouTube=${probe?.youtubeReachable}, Telegram=${probe?.telegramReachable}"
                 )
-                if (youtubeOk && telegramOk) {
+                if (probe?.youtubeReachable == true && probe.telegramReachable) {
                     shouldMonitor = true
                     break
                 }
@@ -119,7 +119,7 @@ object V2RayServiceManager {
             )
             FullScanManager.recordNativeInspection(guid, inspection)
 
-            if (probe?.internetReachable == true) {
+            if (youtubeOk && telegramOk) {
                 Log.i(
                     AppConfig.TAG,
                     "AWG service probe passed for $guid: YouTube=${probe.youtubeLatencyMs}ms, " +
