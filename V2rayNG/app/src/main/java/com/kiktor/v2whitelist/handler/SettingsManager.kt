@@ -561,7 +561,7 @@ object SettingsManager {
             MmkvManager.encodeSettings(AppConfig.PREF_UPDATE_VIA_YANDEX_ON_BS, true)
             MmkvManager.encodeSettings(yandexFallbackMigration, true)
         }
-        ensureDefaultValue(AppConfig.PREF_V2W_CORE_TCP_CONCURRENCY, "64")
+        ensureDefaultValue(AppConfig.PREF_V2W_TCP_CONCURRENCY, "64")
         ensureDefaultValue(AppConfig.PREF_V2W_CORE_CONCURRENCY, "20")
         ensureDefaultValue(AppConfig.PREF_SUB_CONCURRENCY, "8")
         // One-time mobile-network tuning: replace only untouched stock values.
