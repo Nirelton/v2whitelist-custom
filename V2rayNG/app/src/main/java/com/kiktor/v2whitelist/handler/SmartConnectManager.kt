@@ -488,19 +488,19 @@ object SmartConnectManager {
         }
         MmkvManager.setSelectServer(best.first)
 
-        MmkvManager.saveLastConnectedServer(best.first)
         if (best.second.isAmneziaWg) {
-            // A native WireGuard/AWG candidate is only a selection at this point.
-            // Promote it to Top Cache after the real tunnel handshake and target-service
-            // probe succeed; a TCP/preflight "alive" result is not a working VPN session.
+            // Do not overwrite the last-known-good server before native tunnel and
+            // YouTube/Telegram checks pass. An AWG profile can start its TUN and still
+            // have no usable route on a restricted mobile network.
             GeekModeLogger.log(
                 "SmartConnect",
-                "SmartConnect: native AWG candidate ${best.second.remarks} selected; Top Cache promotion deferred until tunnel verification"
+                "SmartConnect: native AWG candidate ${best.second.remarks} selected; last-good and Top Cache promotion deferred until tunnel verification"
             )
         } else {
+            MmkvManager.saveLastConnectedServer(best.first)
             MmkvManager.addVipServer(best.first)
             MmkvManager.recordSuccessfulSubscription(subId)
-            GeekModeLogger.log("SmartConnect", "SmartConnect: server ${best.second.remarks} saved to top cache")
+            GeekModeLogger.log("SmartConnect", "SmartConnect: server ${best.second.remarks} saved to last-good and top cache")
         }
 
         // Завершаем фазу сканирования до запуска/переключения сервиса, чтобы MSG_STATE_START_SUCCESS
@@ -673,10 +673,12 @@ object SmartConnectManager {
                     continue
                 }
 
+                MmkvManager.saveLastConnectedServer(guid)
+                MmkvManager.addVipServer(guid)
                 MmkvManager.recordSuccessfulSubscription(profile.subscriptionId)
                 GeekModeLogger.log(
                     "SmartConnect",
-                    "Native AmneziaWG candidate passed tunnel and target-service checks: ${profile.remarks} (${awgLatency ?: -1}ms); promoted to Top Cache"
+                    "Native AmneziaWG candidate passed tunnel and target-service checks: ${profile.remarks} (${awgLatency ?: -1}ms); promoted to last-good and Top Cache"
                 )
                 return true
             }
