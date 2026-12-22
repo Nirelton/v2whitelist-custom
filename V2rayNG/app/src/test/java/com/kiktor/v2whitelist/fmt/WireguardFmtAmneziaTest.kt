@@ -22,12 +22,13 @@ class WireguardFmtAmneziaTest {
             Endpoint = engage.cloudflareclient.com:2408
             AllowedIPs = 0.0.0.0/0, ::/0
             PersistentKeepalive = 25
-            Reserved = 168, 26, 21
+            # Reserved = 168, 26, 21
             """.trimIndent()
         )
 
         assertNotNull(config)
         assertEquals(false, config?.isAmneziaWg)
+        assertEquals("168,26,21", config?.reserved)
         val outbound = config?.let { WireguardFmt.toOutbound(it) }
         assertNotNull(outbound)
         assertEquals(listOf(168, 26, 21), outbound?.settings?.reserved)
