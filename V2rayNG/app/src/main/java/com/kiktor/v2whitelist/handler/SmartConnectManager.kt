@@ -940,7 +940,7 @@ object SmartConnectManager {
                 sendStatus(context, context.getString(R.string.status_v2w_fallback_to_classic))
             }
 
-            val chunkedServers = buildProportionalChunks(proxyServers, fastConnect = true)
+            val chunkedServers = buildProportionalChunks(proxyServers)
             var best: Triple<String, ProfileItem, Long>? = null
             var deferredCacheCandidates: List<Triple<String, ProfileItem, Long>> = emptyList()
             val profileCheckEnabled = MmkvManager.decodeSettingsBool(AppConfig.PREF_PROFILE_CHECK_ENABLED, true)
@@ -1439,7 +1439,7 @@ object SmartConnectManager {
         if (awgFirst && tryConnectAwgCandidates(context, refreshed, true, networkContext)) return true
         val proxyPool = refreshed.filterNot { it.second.isAmneziaWg }
         if (proxyPool.isNotEmpty()) {
-            val batches = buildProportionalChunks(proxyPool, fastConnect = true)
+            val batches = buildProportionalChunks(proxyPool)
             val profileCheck = MmkvManager.decodeSettingsBool(AppConfig.PREF_PROFILE_CHECK_ENABLED, true)
             for ((index, batch) in batches.withIndex()) {
                 GeekModeLogger.log("SmartConnect", "Recovery scan batch ${index + 1}/${batches.size}: ${batch.size} candidates")
@@ -1507,8 +1507,8 @@ object SmartConnectManager {
         }
     }
 
-    private fun buildProportionalChunks(servers: List<Pair<String, ProfileItem>>, fastConnect: Boolean = false): List<List<Pair<String, ProfileItem>>> {
-        return ChunkingHelper.buildProportionalChunks(servers, if (fastConnect) 20 else null)
+    private fun buildProportionalChunks(servers: List<Pair<String, ProfileItem>>): List<List<Pair<String, ProfileItem>>> {
+        return ChunkingHelper.buildProportionalChunks(servers)
     }
 
 
