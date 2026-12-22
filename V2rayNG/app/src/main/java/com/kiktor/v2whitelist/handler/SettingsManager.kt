@@ -492,6 +492,18 @@ object SettingsManager {
      * Ensure default settings are present in MMKV.
      */
     fun ensureDefaultSettings() {
+        // One-time branded-theme migration: use the app's own dark palette by default,
+        // disable Android Dynamic Colors/Material You, and enable the pure-black AMOLED
+        // surface. This runs once so later user changes in Settings remain respected.
+        val brandedThemeMigration = "pref_branded_dark_amoled_defaults_v1"
+        if (!MmkvManager.decodeSettingsBool(brandedThemeMigration, false)) {
+            MmkvManager.encodeSettings(AppConfig.PREF_UI_MODE_NIGHT, "2")
+            MmkvManager.encodeSettings(AppConfig.PREF_THEME_PALETTE, AppConfig.THEME_PALETTE_CLASSIC)
+            MmkvManager.encodeSettings(AppConfig.PREF_DYNAMIC_COLOR, false)
+            MmkvManager.encodeSettings(AppConfig.PREF_AMOLED_BLACK, true)
+            MmkvManager.encodeSettings(brandedThemeMigration, true)
+        }
+
         // Write defaults in the exact order requested by the user
         ensureDefaultValue(AppConfig.PREF_MODE, AppConfig.VPN)
         ensureDefaultValue(AppConfig.PREF_VPN_DNS, AppConfig.DNS_VPN)
