@@ -8,26 +8,30 @@ import org.junit.Test
 class WireguardFmtAmneziaTest {
 
     @Test
-    fun plainWireguardConfIsRoutedToNativeEngineWithoutAwgObfuscation() {
+    fun plainWarpConfUsesWireguardOutboundAndPreservesCloudflareReservedBytes() {
         val config = WireguardFmt.parseWireguardConfFile(
             """
             [Interface]
             PrivateKey = AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=
             Address = 172.16.0.2/32
             DNS = 1.1.1.1
+            MTU = 1280
 
             [Peer]
             PublicKey = AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI=
-            Endpoint = 162.159.192.1:2408
+            Endpoint = engage.cloudflareclient.com:2408
             AllowedIPs = 0.0.0.0/0, ::/0
             PersistentKeepalive = 25
+            Reserved = 168, 26, 21
             """.trimIndent()
         )
 
         assertNotNull(config)
-        assertEquals(true, config?.isAmneziaWg)
-        assertEquals(null, config?.let { WireguardFmt.toOutbound(it) })
-        assertEquals(true, config?.awgRawConfig?.contains("Endpoint = 162.159.192.1:2408"))
+        assertEquals(false, config?.isAmneziaWg)
+        val outbound = config?.let { WireguardFmt.toOutbound(it) }
+        assertNotNull(outbound)
+        assertEquals(listOf(168, 26, 21), outbound?.settings?.reserved)
+        assertEquals(true, config?.awgRawConfig?.contains("Endpoint = engage.cloudflareclient.com:2408"))
     }
 
     @Test
