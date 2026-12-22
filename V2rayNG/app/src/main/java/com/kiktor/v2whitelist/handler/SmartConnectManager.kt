@@ -640,6 +640,34 @@ object SmartConnectManager {
             return false
         }
 
+        // Native AWG probes replace the currently selected tunnel. Preserve the
+        // previous working route so a failed/slow AWG candidate cannot strand the
+        // user offline before the Xray pool gets its turn.
+        val previousSelectedGuid = MmkvManager.getSelectServer()
+        val hadActiveTunnel = V2RayServiceManager.isRunning() || NetworkManager.isSystemVpnTransport(context)
+
+        suspend fun restorePreviousTunnelAfterAwgProbe(reason: String) {
+            V2RayServiceManager.stopVService(context.applicationContext)
+            delay(500L)
+            val previousGuid = previousSelectedGuid
+            if (hadActiveTunnel && !previousGuid.isNullOrBlank() &&
+                previousGuid !in awgCandidates.map { it.first } &&
+                MmkvManager.decodeServerConfig(previousGuid) != null
+            ) {
+                MmkvManager.setSelectServer(previousGuid)
+                V2RayServiceManager.startVService(context.applicationContext, previousGuid)
+                GeekModeLogger.log(
+                    "SmartConnect",
+                    "Restored previous tunnel after AWG probe ($reason): $previousGuid"
+                )
+            } else {
+                GeekModeLogger.log(
+                    "SmartConnect",
+                    "No distinct previous tunnel to restore after AWG probe ($reason)"
+                )
+            }
+        }
+
         for ((guid, profile) in awgCandidates.take(2)) {
             GeekModeLogger.log("SmartConnect", "Testing native AmneziaWG candidate: ${profile.remarks}")
             sendStatus(context, context.getString(R.string.status_connecting_to, profile.remarks))
@@ -680,8 +708,7 @@ object SmartConnectManager {
                         "AWG candidate ${profile.remarks} passed services but is slower " +
                             "(${awgLatency}ms vs proxy ${bestProxyLatency}ms); keeping proxy pool eligible"
                     )
-                    V2RayServiceManager.stopVService(context.applicationContext)
-                    delay(500L)
+                    restorePreviousTunnelAfterAwgProbe("slower-than-proxy")
                     continue
                 }
 
@@ -697,8 +724,7 @@ object SmartConnectManager {
 
             GeekModeLogger.log("SmartConnect", "Native AmneziaWG candidate failed: ${profile.remarks}")
             markServerFailed(guid)
-            V2RayServiceManager.stopVService(context.applicationContext)
-            delay(500L)
+            restorePreviousTunnelAfterAwgProbe("candidate-failed")
         }
         return false
     }
