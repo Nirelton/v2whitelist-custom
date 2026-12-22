@@ -70,7 +70,11 @@ object NetworkManager {
         // whitelist detector: it can remain reachable while YouTube and Telegram are
         // blocked. Classify the network against the two services the Smart Connect
         // path is actually required to restore, with Yandex as the domestic control.
-        val status = if (tcpStatus == 0) {
+        // TCP's generic Google/Yandex pair is only a fast gate, not the final
+        // whitelist verdict. In particular, Google may be blocked while YouTube and
+        // Telegram are reachable; do not force that network into whitelist mode before
+        // checking the actual target services.
+        val status = if (tcpStatus != 2) {
             val foreignUrl = if (url1.startsWith("http://", true) || url1.startsWith("https://", true)) url1 else "https://$url1"
             val domesticUrl = if (url2.startsWith("http://", true) || url2.startsWith("https://", true)) url2 else "https://$url2"
             val (configuredForeignOk, youtubeOk, telegramWebOk, telegramShortOk, domesticHttpOk) =
@@ -108,7 +112,9 @@ object NetworkManager {
                     "Telegram=$telegramOk, domestic=$domesticHttpOk"
             )
             when {
-                configuredForeignOk && targetServicesOk -> 0
+                // YouTube + Telegram are the user's actual success criteria. A generic
+                // foreign check (often google.com) must not override their reachability.
+                targetServicesOk -> 0
                 domesticHttpOk -> 1
                 else -> 2
             }
