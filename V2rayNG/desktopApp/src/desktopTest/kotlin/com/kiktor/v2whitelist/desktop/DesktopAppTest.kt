@@ -751,8 +751,9 @@ class DesktopAppTest {
             if (it.id == firstId) it.copy(enabled = true, lastUpdated = twentyMinAgo, lastUpdateFailed = false)
             else it.copy(enabled = false)
         }
-        state.saveSubscription(seeded.first())
-        seeded.drop(1).forEach { if (it.enabled) state.toggleSubscriptionEnabled(it.id) }
+        // Persist the entire seeded snapshot. Toggling only entries that are still
+        // enabled in the seeded copy leaves the original in-memory subscriptions enabled.
+        seeded.forEach { state.saveSubscription(it) }
         fun awaitStatus(expected: com.kiktor.v2whitelist.desktop.state.SubStatusType) {
             val deadline = System.currentTimeMillis() + 3_000L
             while (state.subscriptionStatus.value.type != expected && System.currentTimeMillis() < deadline) {
