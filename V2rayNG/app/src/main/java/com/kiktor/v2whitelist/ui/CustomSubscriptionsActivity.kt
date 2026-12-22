@@ -426,21 +426,56 @@ class CustomSubscriptionsActivity : BaseActivity() {
                 customSubs = mutableListOf()
             }
         }
+
+        // Imported local WireGuard/AmneziaWG profiles are stored as local_awg_
+        // subscriptions, not in the remote custom-subscription JSON. Surface them
+        // in this same manager so they can be enabled, disabled, and removed.
+        MmkvManager.decodeSubscriptions()
+            .filter { it.guid.startsWith("local_awg_") }
+            .forEach { cache ->
+                if (customSubs.none { it.isLocalAwg && it.id == cache.guid }) {
+                    customSubs.add(
+                        CustomSubItem(
+                            id = cache.guid,
+                            name = cache.subscription.remarks.ifBlank { "Local WireGuard" },
+                            url = getString(R.string.local_awg_profile_label),
+                            enabled = cache.subscription.enabled,
+                            lastUpdated = 0L,
+                            isLocalAwg = true
+                        )
+                    )
+                }
+            }
     }
 
     private fun saveCustomSubs() {
-        val json = JsonUtil.toJson(customSubs)
-        MmkvManager.encodeSettings(AppConfig.PREF_CUSTOM_SUB_URLS, json)
+        val remoteCustomSubs = customSubs.filterNot { it.isLocalAwg }
+        if (remoteCustomSubs.isEmpty()) {
+            MmkvManager.removeSettings(AppConfig.PREF_CUSTOM_SUB_URLS)
+        } else {
+            MmkvManager.encodeSettings(AppConfig.PREF_CUSTOM_SUB_URLS, JsonUtil.toJson(remoteCustomSubs))
+        }
     }
 
     private fun setupRecyclerView() {
         adapter = CustomSubscriptionAdapter(
             items = customSubs,
             onToggle = { position, isEnabled ->
-                customSubs[position].enabled = isEnabled
-                val subId = customSubs[position].id
-                val guid = "custom_sub_$subId"
-                val allSubs = MmkvManager.decodeSubscriptions()
+                val item = customSubs[position]
+                item.enabled = isEnabled
+                if (item.isLocalAwg) {
+                    val localSub = MmkvManager.decodeSubscription(item.id)
+                    if (localSub != null) {
+                        localSub.enabled = isEnabled
+                        MmkvManager.encodeSubscription(item.id, localSub)
+                    }
+                    SmartConnectManager.cleanVipCacheForFilter()
+                    adapter.notifyItemChanged(position)
+                    MessageUtil.sendMsg2UI(this, AppConfig.MSG_STATE_RELOAD_SERVER_LIST, "")
+                } else {
+                    val subId = item.id
+                    val guid = "custom_sub_$subId"
+                    val allSubs = MmkvManager.decodeSubscriptions()
                 val matchingSubs = allSubs.filter { it.guid == guid || it.guid == subId }
 
                 if (!isEnabled) {
@@ -486,15 +521,22 @@ class CustomSubscriptionsActivity : BaseActivity() {
                         }
                         MmkvManager.encodeSubscription(guid, subItem)
                     }
+                    }
+                    saveCustomSubs()
                 }
-                saveCustomSubs()
             },
             onDelete = { position ->
-                val subId = customSubs[position].id
-                val subGuid = "custom_sub_$subId"
-                com.kiktor.v2whitelist.handler.SubscriptionHelper.markSubRemoved(subId)
-                MmkvManager.removeSubscription(subGuid)
-                MmkvManager.removeServerViaSubid(subGuid)
+                val item = customSubs[position]
+                if (item.isLocalAwg) {
+                    MmkvManager.removeSubscription(item.id)
+                    SmartConnectManager.cleanVipCacheForFilter()
+                } else {
+                    val subId = item.id
+                    val subGuid = "custom_sub_$subId"
+                    com.kiktor.v2whitelist.handler.SubscriptionHelper.markSubRemoved(subId)
+                    MmkvManager.removeSubscription(subGuid)
+                    MmkvManager.removeServerViaSubid(subGuid)
+                }
                 customSubs.removeAt(position)
                 saveCustomSubs()
                 adapter.notifyItemRemoved(position)
@@ -619,6 +661,7 @@ class CustomSubscriptionsActivity : BaseActivity() {
         var sharePercent: Int? = null,
         var lastUpdateFailed: Boolean = false,
         var targetScenarios: List<String> = emptyList(),
-        var userModified: Boolean = false
+        var userModified: Boolean = false,
+        var isLocalAwg: Boolean = false
     )
 }
