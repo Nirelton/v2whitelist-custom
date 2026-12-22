@@ -619,6 +619,16 @@ object SmartConnectManager {
             GeekModeLogger.log("SmartConnect", "Native AmneziaWG candidate is disabled in settings")
             return false
         }
+        if (networkContext == com.kiktor.v2whitelist.core.domain.esap.EsapNetworkContext.WHITELIST) {
+            // Native WireGuard/AWG commonly cannot establish UDP tunnels on strict
+            // carrier allowlists. Do not spend up to 22s per profile before trying
+            // the Xray subscriptions that are actually intended for this network mode.
+            GeekModeLogger.log(
+                "SmartConnect",
+                "Native AWG candidates skipped: physical network is in whitelist-only mode"
+            )
+            return false
+        }
         if (FullScanManager.isEndpointCheckActive()) {
             GeekModeLogger.log("SmartConnect", "Native AWG candidates are skipped because a custom exit node is configured")
             return false

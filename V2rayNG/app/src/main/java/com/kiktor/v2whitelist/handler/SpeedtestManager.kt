@@ -1,5 +1,7 @@
 package com.kiktor.v2whitelist.handler
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.isActive
@@ -149,6 +151,80 @@ object SpeedtestManager {
             if (e is kotlinx.coroutines.CancellationException) throw e
             Log.e(AppConfig.TAG, "measureSpeedThroughProxy error: ${e.message}")
             null
+        }
+    }
+
+    data class TargetServiceProbeResult(
+        val youtubeReachable: Boolean,
+        val telegramReachable: Boolean,
+        val latencyMs: Long
+    ) {
+        val allReachable: Boolean
+            get() = youtubeReachable && telegramReachable
+    }
+
+    /**
+     * Verifies YouTube and Telegram through the active Xray SOCKS tunnel.
+     * This avoids accidentally testing the carrier's direct route from the VPN-owning
+     * app process and mistaking physical connectivity for a working VPN profile.
+     */
+    suspend fun testTargetServicesThroughProxy(
+        socksPort: Int,
+        timeoutMs: Int = 4_000
+    ): TargetServiceProbeResult = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        if (socksPort <= 0) {
+            return@withContext TargetServiceProbeResult(false, false, -1L)
+        }
+
+        suspend fun probe(url: String, allowedHosts: Set<String>): Long {
+            val connection = HttpUtil.createProxyConnection(
+                url,
+                socksPort,
+                timeoutMs,
+                timeoutMs,
+                proxyType = Proxy.Type.SOCKS
+            ) ?: return -1L
+            val startedAt = SystemClock.elapsedRealtime()
+            return try {
+                connection.requestMethod = "GET"
+                connection.instanceFollowRedirects = true
+                connection.useCaches = false
+                val code = connection.responseCode
+                val finalHost = connection.url.host.lowercase()
+                val hostAllowed = allowedHosts.any { host ->
+                    finalHost == host || finalHost.endsWith(".$host")
+                }
+                if (hostAllowed && code in 200..399) {
+                    (SystemClock.elapsedRealtime() - startedAt).coerceAtLeast(1L)
+                } else {
+                    -1L
+                }
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                -1L
+            } finally {
+                connection.disconnect()
+            }
+        }
+
+        coroutineScope {
+            val youtube = async { probe("https://www.youtube.com/generate_204", setOf("youtube.com")) }
+            val telegramWeb = async {
+                probe("https://web.telegram.org/", setOf("telegram.org"))
+            }
+            val telegramShort = async {
+                probe("https://t.me/", setOf("t.me", "telegram.org"))
+            }
+            val youtubeMs = youtube.await()
+            val telegramMs = listOf(telegramWeb.await(), telegramShort.await())
+                .filter { it > 0L }
+                .minOrNull() ?: -1L
+            val allOk = youtubeMs > 0L && telegramMs > 0L
+            TargetServiceProbeResult(
+                youtubeReachable = youtubeMs > 0L,
+                telegramReachable = telegramMs > 0L,
+                latencyMs = if (allOk) maxOf(youtubeMs, telegramMs) else -1L
+            )
         }
     }
 

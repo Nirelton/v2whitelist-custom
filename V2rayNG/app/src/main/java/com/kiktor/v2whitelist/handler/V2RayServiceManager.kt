@@ -195,17 +195,28 @@ object V2RayServiceManager {
                     return@launch
                 }
 
-                val status = runCatching {
-                    NetworkManager.checkInternetStatus()
+                val socksPort = SettingsManager.getSocksPort()
+                val canProbeThroughTunnel = socksPort > 0 &&
+                    (!SettingsManager.isHideTunnelEnabled() || SettingsManager.isUsingHevTun())
+                if (!canProbeThroughTunnel) {
+                    Log.w(
+                        AppConfig.TAG,
+                        "Xray target-service probe skipped for $guid: local SOCKS is unavailable; previous last-good retained"
+                    )
+                    return@launch
+                }
+                val probe = runCatching {
+                    SpeedtestManager.testTargetServicesThroughProxy(socksPort, 4_000)
                 }.getOrElse {
                     Log.w(AppConfig.TAG, "Xray target-service probe attempt ${attempt + 1}/3 failed for $guid", it)
-                    2
+                    null
                 }
                 Log.i(
                     AppConfig.TAG,
-                    "Xray target-service probe attempt ${attempt + 1}/3 for $guid: status=$status"
+                    "Xray target-service probe attempt ${attempt + 1}/3 for $guid: " +
+                        "YouTube=${probe?.youtubeReachable}, Telegram=${probe?.telegramReachable}"
                 )
-                if (status == 0) {
+                if (probe?.allReachable == true) {
                     val profile = MmkvManager.decodeServerConfig(guid) ?: return@launch
                     MmkvManager.saveLastConnectedServer(guid)
                     MmkvManager.addVipServer(guid)

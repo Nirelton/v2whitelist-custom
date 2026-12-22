@@ -486,8 +486,11 @@ object SmartFailoverManager {
                 val canUseLocalSocks = socksPort > 0 &&
                     (!SettingsManager.isHideTunnelEnabled() || SettingsManager.isUsingHevTun())
                 if (canUseLocalSocks) {
-                    val (socksDelay, _) = SpeedtestManager.testConnection(context, socksPort, timeoutMs.toInt())
-                    if (socksDelay > 0) return@withTimeoutOrNull socksDelay
+                    val targetProbe = SpeedtestManager.testTargetServicesThroughProxy(
+                        socksPort = socksPort,
+                        timeoutMs = timeoutMs.toInt()
+                    )
+                    if (targetProbe.allReachable) return@withTimeoutOrNull targetProbe.latencyMs
                     return@withTimeoutOrNull -1L
                 }
                 val delayUrl = SettingsManager.getDelayTestUrl()
