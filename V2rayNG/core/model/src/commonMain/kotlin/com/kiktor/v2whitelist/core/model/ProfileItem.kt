@@ -62,6 +62,8 @@ data class ProfileItem(
     var localAddress: String? = null,
     var reserved: String? = null,
     var mtu: Int? = null,
+    // WireGuard PersistentKeepalive (seconds), important for mobile NAT mappings.
+    var wireguardKeepAlive: Int? = null,
     // Мусорные UDP-пакеты перед WG-хендшейком (обход DPI). Только для WireGuard/WARP.
     var junkCount: Int? = null,
     var junkMin: Int? = null,
