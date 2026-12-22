@@ -551,7 +551,7 @@ object V2RayServiceManager {
                 notifyLanSharingIfEnabled(context, force = true)
             }
         }
-        val intent = if (SettingsManager.isVpnMode() || config.isAmneziaWg) {
+        val intent = if (SettingsManager.isVpnMode() || config.isAmneziaWg || config.configType == EConfigType.WIREGUARD) {
             Intent(context.applicationContext, V2RayVpnService::class.java)
         } else {
             Intent(context.applicationContext, V2RayProxyOnlyService::class.java)
