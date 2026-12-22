@@ -83,7 +83,7 @@ object WireguardFmt : FmtBase() {
                 val endpoint = if (host.contains(':') && !host.startsWith("[")) "[$host]" else host
                 appendLine("Endpoint = $endpoint:${config.serverPort.orEmpty()}")
                 appendLine("AllowedIPs = 0.0.0.0/0, ::/0")
-                appendLine("PersistentKeepalive = 25")
+                appendLine("PersistentKeepalive = ${config.wireguardKeepAlive ?: 25}")
             }
         }
 
