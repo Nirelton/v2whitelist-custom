@@ -55,8 +55,8 @@ class CustomSubscriptionAdapter(
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
         val item = items[position]
         holder.tvName.text = item.name
-        holder.tvUrl.text = item.url
-        holder.tvUrl.visibility = if (item.isLocalAwg) View.VISIBLE else View.VISIBLE
+        holder.tvUrl.text = "${item.url} • ${item.serverCount} серверов"
+        holder.tvUrl.visibility = View.VISIBLE
         holder.btnUpdate.visibility = if (item.isLocalAwg) View.GONE else View.VISIBLE
         
         if (item.lastUpdateFailed && item.enabled) {
