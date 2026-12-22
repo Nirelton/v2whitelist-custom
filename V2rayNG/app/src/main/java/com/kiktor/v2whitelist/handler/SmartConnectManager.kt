@@ -1454,6 +1454,72 @@ object SmartConnectManager {
     }
 
     /**
+     * If the blacklist/full-internet pool was exhausted, make one bounded pass over
+     * whitelist-tagged subscriptions before spending time refreshing subscription URLs.
+     * A failed or empty result falls through to the normal subscription refresh.
+     */
+    private suspend fun tryWhitelistPoolBeforeSubscriptionRefresh(
+        context: Context,
+        esapMode: com.kiktor.v2whitelist.core.domain.esap.EsapMode
+    ): Boolean {
+        val whitelistContext = com.kiktor.v2whitelist.core.domain.esap.EsapNetworkContext.WHITELIST
+        val candidates = filterServers(
+            MmkvManager.decodeServerList(),
+            overrideInternetStatus = 1
+        )
+        val proxyPool = AndroidEsapManager.rankCandidates(
+            context = context,
+            candidates = candidates.filterNot { it.second.isAmneziaWg },
+            networkContext = whitelistContext,
+            mode = esapMode
+        )
+        if (proxyPool.isEmpty()) {
+            GeekModeLogger.log("SmartConnect", "Recovery: whitelist pool is empty; proceeding to subscription refresh")
+            return false
+        }
+
+        GeekModeLogger.log(
+            "SmartConnect",
+            "Recovery: blacklist pool failed; checking whitelist pool (${proxyPool.size} proxy candidates) before subscription refresh"
+        )
+        sendStatus(context, "Проверяю серверы БС перед обновлением подписок…")
+        val batches = buildProportionalChunks(proxyPool)
+        val profileCheck = MmkvManager.decodeSettingsBool(AppConfig.PREF_PROFILE_CHECK_ENABLED, true)
+        for ((index, batch) in batches.withIndex()) {
+            GeekModeLogger.log("SmartConnect", "Whitelist recovery batch ${index + 1}/${batches.size}: ${batch.size} candidates")
+            val results = NodeTesterManager.testServers(
+                context = context,
+                servers = batch,
+                totalTimeoutMs = 9000L,
+                perServerTimeoutMs = 1800L,
+                tcpPrecheckTimeoutMs = 1200,
+                retryOnTcpTimeout = false,
+                maxInconclusiveTimeouts = minOf(3, batch.size),
+                stopAfterFastServer = true
+            )
+            val measured = results.filter { it.third < Long.MAX_VALUE }
+            val fallback = if (profileCheck) {
+                results.asSequence().filter { it.third == Long.MAX_VALUE }.take(3).toList()
+            } else {
+                emptyList()
+            }
+            val candidate = if (profileCheck) {
+                findFirstVerifiedCandidate(context, measured.take(2) + fallback.take(1))
+            } else {
+                results.firstOrNull()
+            }
+            if (candidate != null) {
+                GeekModeLogger.log("SmartConnect", "Recovery: whitelist candidate passed; connecting before subscription refresh")
+                connectToBest(context, candidate, isStartup = true, networkContext = whitelistContext)
+                NotificationManager.cancelFailoverNotification()
+                return true
+            }
+        }
+        GeekModeLogger.log("SmartConnect", "Recovery: whitelist pool also failed; proceeding to subscription refresh")
+        return false
+    }
+
+    /**
      * Refresh subscriptions and retry the full candidate pool once after all current profiles fail.
      */
     private suspend fun refreshSubscriptionsAndRetry(
@@ -1463,6 +1529,9 @@ object SmartConnectManager {
         esapMode: com.kiktor.v2whitelist.core.domain.esap.EsapMode
     ): Boolean {
         val onlyViaVpn = MmkvManager.decodeSettingsBool(AppConfig.PREF_UPDATE_SUB_ONLY_VIA_VPN, false)
+        if (internetStatus != 1 && tryWhitelistPoolBeforeSubscriptionRefresh(context, esapMode)) {
+            return true
+        }
         val beforeUpdates = MmkvManager.decodeSubscriptions().associate { it.guid to it.subscription.lastUpdated }
         sendStatus(context, "Рабочие серверы не найдены — обновляю подписки…")
         GeekModeLogger.log("SmartConnect", "Recovery: refreshing subscriptions after failed server scan (network=$internetStatus)")
