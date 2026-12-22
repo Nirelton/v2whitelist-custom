@@ -1,6 +1,8 @@
 package com.kiktor.v2whitelist.handler
 
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.util.Log
 import com.kiktor.v2whitelist.handler.GeekModeLogger
 import com.kiktor.v2whitelist.AppConfig
@@ -32,9 +34,53 @@ import java.util.concurrent.atomic.AtomicInteger
 
 object NodeTesterManager {
 
-    // Native Xray delay probes each start core work; keep this much lower than TCP concurrency.
-    private val testSemaphore = Semaphore(12)
-    private val tcpPrecheckSemaphore = Semaphore(48)
+    private data class ScanConcurrency(
+        val tcp: Int,
+        val nativeProbe: Int,
+        val tcpTimeoutMs: Int,
+        val inconclusiveBudget: Int
+    )
+
+    /**
+     * Mobile radio links are easily overloaded by a large TCP burst. Use a smaller,
+     * more patient probe window on cellular; Wi-Fi/Ethernet can sustain wider batches.
+     * Bandwidth is only a hint because Android reports estimates, not measured throughput.
+     */
+    private fun resolveScanConcurrency(context: Context, serverCount: Int): ScanConcurrency {
+        val capabilities = runCatching {
+            val manager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+            manager?.getNetworkCapabilities(manager.activeNetwork)
+        }.getOrNull()
+
+        val isCellular = capabilities?.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) == true
+        val isFastLocal = capabilities?.let {
+            it.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
+                it.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)
+        } == true
+        val downstreamKbps = capabilities?.linkDownstreamBandwidthKbps ?: 0
+
+        val tcp = when {
+            isCellular && downstreamKbps in 1..7_999 -> 12
+            isCellular -> 24
+            isFastLocal && downstreamKbps in 1..9_999 -> 32
+            isFastLocal -> 48
+            else -> 16
+        }
+        val nativeProbe = when {
+            isCellular -> 5
+            isFastLocal -> 8
+            else -> 4
+        }
+        val tcpTimeout = if (isCellular) 1_800 else 1_200
+        val inconclusive = if (isCellular) 8 else 3
+
+        return ScanConcurrency(
+            tcp = tcp.coerceAtMost(serverCount.coerceAtLeast(1)),
+            nativeProbe = nativeProbe.coerceAtMost(serverCount.coerceAtLeast(1)),
+            tcpTimeoutMs = tcpTimeout,
+            inconclusiveBudget = inconclusive
+        )
+    }
 
     /**
      * Тестирует серверы батча параллельно в 2 этапа и возвращает результаты, отсортированные по задержке.
@@ -53,10 +99,20 @@ object NodeTesterManager {
     ): List<Triple<String, ProfileItem, Long>> {
         if (servers.isEmpty()) return emptyList()
 
-        val tcpPhaseStartedAt = System.currentTimeMillis()
-        GeekModeLogger.log("NodeTester", "testServers: Phase 1: TCP pre-check (${tcpPrecheckTimeoutMs}ms, retry=${retryOnTcpTimeout}) for chunk of ${servers.size} servers")
+        val scanConcurrency = resolveScanConcurrency(context, servers.size)
+        val effectiveTcpTimeoutMs = maxOf(tcpPrecheckTimeoutMs, scanConcurrency.tcpTimeoutMs)
+        val effectiveInconclusiveBudget = maxOf(maxInconclusiveTimeouts, scanConcurrency.inconclusiveBudget)
+        val tcpPrecheckSemaphore = Semaphore(scanConcurrency.tcp)
+        // Native Xray delay probes start real core work; keep this lower than TCP concurrency.
+        val testSemaphore = Semaphore(scanConcurrency.nativeProbe)
 
-        // ── Этап 1: Быстрый параллельный TCP pre-check (1200 мс) ──────────────────
+        val tcpPhaseStartedAt = System.currentTimeMillis()
+        GeekModeLogger.log(
+            "NodeTester",
+            "testServers: Phase 1 TCP pre-check (${effectiveTcpTimeoutMs}ms, concurrency=${scanConcurrency.tcp}, " +
+                "inconclusiveBudget=${effectiveInconclusiveBudget}) for chunk of ${servers.size} servers"
+        )
+
         val inconclusiveTimeouts = AtomicInteger(0)
         val tcpAliveServers = coroutineScope {
             servers.map { (guid, profile) ->
@@ -79,13 +135,13 @@ object NodeTesterManager {
                                 try {
                                     Socket().use { socket ->
                                         socket.tcpNoDelay = true
-                                        socket.connect(InetSocketAddress(host, port), tcpPrecheckTimeoutMs.coerceIn(250, 5000))
+                                        socket.connect(InetSocketAddress(host, port), effectiveTcpTimeoutMs.coerceIn(250, 5000))
                                     }
                                     true
                                 } catch (e: SocketTimeoutException) {
                                     if (!retryOnTcpTimeout) {
                                         // Background sweep: keep only a tiny timeout sample for real proxy checks.
-                                        inconclusiveTimeouts.incrementAndGet() <= maxInconclusiveTimeouts.coerceAtLeast(0)
+                                        inconclusiveTimeouts.incrementAndGet() <= effectiveInconclusiveBudget.coerceAtLeast(0)
                                     } else {
                                         // A timeout on a congested mobile network is inconclusive.
                                         // Give this candidate one slower retry without opening an unbounded socket burst.
@@ -124,7 +180,11 @@ object NodeTesterManager {
                 "${tcpAliveServers.size}/${servers.size} candidates (including ${inconclusiveTimeouts.get()} inconclusive TCP timeouts)"
         )
         val latencyPhaseStartedAt = System.currentTimeMillis()
-        GeekModeLogger.log("NodeTester", "testServers: Phase 2: ${tcpAliveServers.size}/${servers.size} candidates checking HTTP 204 delay")
+        GeekModeLogger.log(
+            "NodeTester",
+            "testServers: Phase 2: ${tcpAliveServers.size}/${servers.size} candidates checking HTTP 204 delay " +
+                "(native concurrency=${scanConcurrency.nativeProbe})"
+        )
 
         val testUrls = listOf(
             AppConfig.DELAY_TEST_URL,
