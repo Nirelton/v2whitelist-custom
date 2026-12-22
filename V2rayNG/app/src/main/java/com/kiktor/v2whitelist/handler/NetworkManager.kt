@@ -227,7 +227,10 @@ object NetworkManager {
                 }
             }
         val telegramOk = telegramWebOk || telegramShortOk
-        val result = yaOk && configuredForeignOk && youtubeOk && telegramOk
+        // Subscription errors are meaningful when the two target services are reachable.
+        // Requiring Google/Yandex as well would hide genuine provider failures on networks
+        // where those generic endpoints are filtered independently.
+        val result = youtubeOk && telegramOk
 
         lastFailureReportCheckTime = now
         lastFailureReportCheckResult = result
