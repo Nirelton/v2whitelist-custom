@@ -533,6 +533,7 @@ class CustomSubscriptionsActivity : BaseActivity() {
                 val item = customSubs[position]
                 if (item.isLocalAwg) {
                     MmkvManager.removeSubscription(item.id)
+                    MmkvManager.removeServerViaSubid(item.id)
                     SmartConnectManager.cleanVipCacheForFilter()
                 } else {
                     val subId = item.id
