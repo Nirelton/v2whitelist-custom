@@ -18,11 +18,11 @@ object ChunkingHelper {
     fun buildProportionalChunks(
         servers: List<Pair<String, ProfileItem>>,
         subscriptions: Map<String, SubscriptionItem>,
-        chunkSize: Int = 20,
+        chunkSize: Int = 96,
         preset: String = "equal"
     ): List<List<Pair<String, ProfileItem>>> {
         if (servers.isEmpty()) return emptyList()
-        val effectiveChunkSize = if (chunkSize > 0) chunkSize else 20
+        val effectiveChunkSize = if (chunkSize > 0) chunkSize else 96
 
         if (preset == "random") {
             return servers.chunked(effectiveChunkSize)
