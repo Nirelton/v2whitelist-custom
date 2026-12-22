@@ -815,10 +815,51 @@ object AngConfigManager {
             }
             
             // Предварительный парсинг и фильтрация выполняются параллельно без удержания блокировки записи
-            val cleanServer = configText.lines().filter { !it.trimStart().startsWith("#") }.joinToString("\n")
+            var cleanServer = configText.lines().filter { !it.trimStart().startsWith("#") }.joinToString("\n")
             var parsedBatch = parseBatchLines(Utils.decode(cleanServer), it.guid)
             if (parsedBatch.isEmpty()) {
                 parsedBatch = parseBatchLines(cleanServer, it.guid)
+            }
+
+            // A mirror can return an HTTP-success page, captive portal, or truncated
+            // body instead of subscription data. Treat "non-empty" as insufficient:
+            // when no proxy profile parsed, try the bounded Yandex route before
+            // touching the existing subscription cache. Keep structured Xray JSON
+            // for the normal JSON parser below.
+            val looksLikeXrayJson = cleanServer.contains("\"inbounds\"") &&
+                cleanServer.contains("\"outbounds\"") &&
+                cleanServer.contains("\"routing\"")
+            if (parsedBatch.isEmpty() && !looksLikeXrayJson &&
+                !onlyViaVpn && allowYandexFallback
+            ) {
+                for (singleUrl in urls.distinct().take(2)) {
+                    if (Thread.currentThread().isInterrupted) break
+                    val fallback = runCatching {
+                        YandexTranslateUpdater.fetchContentViaYandex(singleUrl, 8_000).orEmpty()
+                    }.getOrDefault("")
+                    if (fallback.isBlank()) continue
+                    val fallbackClean = fallback.lines()
+                        .filter { !it.trimStart().startsWith("#") }
+                        .joinToString("\n")
+                    var fallbackBatch = parseBatchLines(Utils.decode(fallbackClean), it.guid)
+                    if (fallbackBatch.isEmpty()) {
+                        fallbackBatch = parseBatchLines(fallbackClean, it.guid)
+                    }
+                    if (fallbackBatch.isNotEmpty()) {
+                        configText = fallback
+                        cleanServer = fallbackClean
+                        parsedBatch = fallbackBatch
+                        Log.i(
+                            AppConfig.TAG,
+                            "Subscription Yandex fallback returned valid profiles for ${it.subscription.remarks}"
+                        )
+                        break
+                    }
+                    Log.w(
+                        AppConfig.TAG,
+                        "Subscription Yandex fallback returned non-parseable content for ${it.subscription.remarks}"
+                    )
+                }
             }
 
             val count = synchronized(AngConfigManager::class.java) {
