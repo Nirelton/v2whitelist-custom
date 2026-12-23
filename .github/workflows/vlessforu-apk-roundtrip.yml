@@ -1,0 +1,85 @@
+name: VlessForU APK round-trip build
+
+on:
+  push:
+    branches:
+      - vlessforu-mod
+    paths:
+      - ".github/workflows/vlessforu-apk-roundtrip.yml"
+      - "tools/vlessforu-build/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  roundtrip:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: vlessforu-mod
+
+      - name: Download and verify official APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p input output tools
+          curl -fL --retry 4 --retry-all-errors \
+            "https://github.com/bobrinaw/vlessforu/releases/download/Client/v2.1.1.apk" \
+            -o input/vlessforu-original.apk
+          echo "9df55d5cffb640c78e2d80e2d13c302426daa0593df4cf08b330bf3e97174f7d  input/vlessforu-original.apk" | sha256sum -c -
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK build tools
+        uses: android-actions/setup-android@v3
+      - name: Install build tools and Apktool
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager "platform-tools" "build-tools;35.0.0"
+          APKTOOL_URL="$(curl -fsSL https://api.github.com/repos/iBotPeaches/Apktool/releases/latest | jq -r '.assets[] | select(.name | test("^apktool_.*\\.jar$")) | .browser_download_url' | head -n1)"
+          test -n "$APKTOOL_URL"
+          curl -fL --retry 3 "$APKTOOL_URL" -o tools/apktool.jar
+          echo "$ANDROID_HOME/build-tools/35.0.0" >> "$GITHUB_PATH"
+
+      - name: Decode and rebuild without modifications
+        shell: bash
+        run: |
+          set -euo pipefail
+          java -jar tools/apktool.jar d -f input/vlessforu-original.apk -o output/decoded
+          java -jar tools/apktool.jar b output/decoded -o output/vlessforu-roundtrip-unsigned.apk
+
+      - name: Align, sign, and verify round-trip APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          keytool -genkeypair -v -keystore output/roundtrip-test.jks \
+            -storepass changeit -keypass changeit -alias roundtrip \
+            -keyalg RSA -keysize 2048 -validity 3650 \
+            -dname "CN=VlessForU Custom Test,O=Local Build,C=US"
+          zipalign -f -p 4 output/vlessforu-roundtrip-unsigned.apk output/vlessforu-roundtrip-aligned.apk
+          apksigner sign --ks output/roundtrip-test.jks --ks-pass pass:changeit \
+            --key-pass pass:changeit --out output/vlessforu-roundtrip.apk \
+            output/vlessforu-roundtrip-aligned.apk
+          apksigner verify --verbose --print-certs output/vlessforu-roundtrip.apk | tee output/signature-verification.txt
+          aapt dump badging output/vlessforu-roundtrip.apk | head -n 8 | tee output/package-metadata.txt
+          sha256sum output/vlessforu-roundtrip.apk | tee output/SHA256SUMS.txt
+
+      - name: Upload round-trip APK and reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: vlessforu-roundtrip-validation
+          path: |
+            output/vlessforu-roundtrip.apk
+            output/signature-verification.txt
+            output/package-metadata.txt
+            output/SHA256SUMS.txt
+          compression-level: 0
+          retention-days: 7
