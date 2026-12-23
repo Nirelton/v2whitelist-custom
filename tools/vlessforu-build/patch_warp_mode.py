@@ -791,15 +791,15 @@ if la < 0 or lb < 0:
 load_body = s[la:lb]
 if "WarpProfile;->dedupe" not in load_body:
     import re
-    returns = list(re.finditer(r"(?m)^(\\s*)return-object (v\\d+)$", load_body))
+    returns = list(re.finditer(r"(?m)^(\s*)return-object (v\d+)$", load_body))
     if not returns:
         raise SystemExit("loadServers has no List return to normalize")
     for idx, match in reversed(list(enumerate(returns))):
         indent, reg = match.group(1), match.group(2)
-        replacement = (indent + "if-eqz " + reg + ", :warp_dedupe_null_" + str(idx) + "\\n"
+        replacement = (indent + "if-eqz " + reg + ", :warp_dedupe_null_" + str(idx) + "\n"
             + indent + "invoke-static {" + reg + "}, Lcom/vlessforu/vpn/data/WarpProfile;->dedupe(Ljava/util/List;)Ljava/util/List;\\n"
-            + indent + "move-result-object " + reg + "\\n"
-            + indent + ":warp_dedupe_null_" + str(idx) + "\\n"
+            + indent + "move-result-object " + reg + "\n"
+            + indent + ":warp_dedupe_null_" + str(idx) + "\n"
             + indent + "return-object " + reg)
         load_body = load_body[:match.start()] + replacement + load_body[match.end():]
     s = s[:la] + load_body + s[lb:]
