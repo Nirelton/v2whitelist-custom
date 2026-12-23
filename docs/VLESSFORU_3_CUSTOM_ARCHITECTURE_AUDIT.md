@@ -125,3 +125,12 @@ The older Yandex Cloud Function experiment is not the ProBel mechanism: its endp
 - Inspection of `ServerSelector.eligible`, `Measured.getAlive`, and `ServerStat.score` found no hard maximum-ping rejection threshold. A measured server is considered alive when latency is positive; latency then influences ordering/scoring. No arbitrary ping cutoff was changed.
 - Automatic failover calls `VlessForUVpnService.connect()` from the existing service rather than explicitly calling `disconnect()` first. The core/TUN handoff still needs runtime validation; no deeper lifecycle change was made in this patch.
 - The current artifact is validation-only: it retains the upstream package ID and uses an ephemeral CI signing key. Do not install it over the original app.
+
+
+## Side-by-side package identity — 2026-12-23
+
+- Custom build package ID is rewritten to `com.vlessforu.vpn.custom`; original remains `com.vlessforu.vpn.debug`.
+- Package-scoped manifest permissions and AndroidX/FileProvider authorities are rewritten too, avoiding provider/permission collisions with the original installation.
+- App label is `VlessForU 3.0 Custom`; version metadata is set to `3.0-custom` / versionCode `300`.
+- This gives the custom APK its own Android app sandbox and allows it to be installed beside the original.
+- The CI key is currently ephemeral. A future APK signed with a different key cannot update this side-by-side installation; a persistent private signing key must be arranged before distributing iterative update builds. The public repository must not contain that private key.
