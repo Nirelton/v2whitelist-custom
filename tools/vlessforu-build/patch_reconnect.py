@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Reset stale TUN/core state during automatic failover; pin WARP while WARP mode is active."""
+"""Reset stale TUN/core state during automatic failover; never auto-restart an active WARP tunnel."""
 from pathlib import Path
 import sys
 
@@ -35,9 +35,6 @@ helper.write_text(r""".class public final Lcom/vlessforu/vpn/service/AutoRecover
  .locals 3
  if-eqz p1, :reset_tunnel
  invoke-static {p1}, Lcom/vlessforu/vpn/data/WarpProfile;->isWarp(Lcom/vlessforu/vpn/core/ServerProfile;)Z
- move-result v0
- if-eqz v0, :reset_tunnel
- invoke-static {}, Lcom/vlessforu/vpn/data/WarpMode;->isEnabled()Z
  move-result v0
  if-eqz v0, :reset_tunnel
  invoke-virtual {p1}, Lcom/vlessforu/vpn/core/ServerProfile;->getId()Ljava/lang/String;
@@ -76,10 +73,14 @@ if "AutoRecovery;->prepare" not in s:
     const_at = s.rfind("const/16 v2, 0xc", 0, call_at)
     if const_at < 0:
         raise SystemExit("Automatic failover retry flag not found")
-    replacement = """    iget-object v1, p0, Lcom/vlessforu/vpn/net/NetworkProbe$observe$2;->L$5:Ljava/lang/Object;
+    replacement = """    move-object/from16 v1, p0
+    iget-object v1, v1, Lcom/vlessforu/vpn/net/NetworkProbe$observe$2;->L$5:Ljava/lang/Object;
     check-cast v1, Lcom/vlessforu/vpn/core/ServerProfile;
     invoke-static {v0, v1}, Lcom/vlessforu/vpn/service/AutoRecovery;->prepare(Lcom/vlessforu/vpn/service/VlessForUVpnService;Lcom/vlessforu/vpn/core/ServerProfile;)Ljava/lang/String;
     move-result-object v5
+    if-eqz v5, :auto_reconnect_after_reset
+    goto/16 :goto_4
+    :auto_reconnect_after_reset
     const/16 v2, 0xe
     const/4 v4, 0x0
     invoke-static {v0, v5, v6, v4, v2}, Lcom/vlessforu/vpn/service/VlessForUVpnService;->connect$default(Lcom/vlessforu/vpn/service/VlessForUVpnService;Ljava/lang/String;Lcom/vlessforu/vpn/core/ConnectionMode;ZI)V"""
