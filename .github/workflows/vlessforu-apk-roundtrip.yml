@@ -75,6 +75,9 @@ jobs:
           cp 'output/decoded/smali/com/vlessforu/vpn/ui/MainViewModel\$addTunnels\$2.smali' output/scan-diagnostics/ 2>/dev/null || true
           cp output/decoded/smali/com/vlessforu/vpn/data/ServerRepository.smali output/scan-diagnostics/ServerRepository-patched.smali
           cp output/decoded/smali/com/vlessforu/vpn/ui/MainViewModel.smali output/scan-diagnostics/MainViewModel-patched.smali
+          cp output/decoded/smali/com/vlessforu/vpn/data/Prefs.smali output/scan-diagnostics/
+          cp output/decoded/smali/com/vlessforu/vpn/data/Prefs\$bool\$1.smali output/scan-diagnostics/ 2>/dev/null || true
+          find output/decoded/smali -name '*addTunnels*' -o -name '*PingAll*' | while read f; do cp "$f" output/scan-diagnostics/; done
           python3 tools/vlessforu-build/rename_package.py output/decoded
           cp "$ANDROID_HOME/build-tools/35.0.0/aapt2" "$RUNNER_TEMP/aapt2"
           chmod +x "$RUNNER_TEMP/aapt2"
