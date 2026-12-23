@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Add a persisted all-subscriptions scan mode without modifying scanner internals."""
+"""Add persisted scan aggregation; diagnostic-safe base for phantom subscription work."""
 from pathlib import Path
 import re, sys
 
