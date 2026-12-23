@@ -33,7 +33,7 @@ text = text[:match.start()] + replacement + text[match.end():]
 
 # The array length is declared immediately before fill-array-data.
 length_pattern = re.compile(
-    r"(const/4 v0, )0x5(\s*\n\s*\.line 52\s*\n\s*\.line 53\s*\n\s*new-array v0, v0, \[J)"
+    r"(const/4 v0, )0x5(\s*\n\s*\.line 52\s*\n\s*new-array v0, v0, \[J)"
 )
 text, count = length_pattern.subn(r"\g<1>0x4\2", text, count=1)
 if count != 1:
