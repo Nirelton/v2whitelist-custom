@@ -16,7 +16,12 @@ if a < 0 or b < 0:
 body = s[a:b]
 # updatePings() now performs one source-aware fan-out when ScanAllSubscriptions is enabled.
 # Avoid a second identical fan-out from this coordinator flush.
-call = "    invoke-static {v0, p0}, Lcom/vlessforu/vpn/data/ServerRepository;->updatePings(Ljava/util/Map;Z)V"
+call = "    invoke-static {v0, p0}, Lcom/vlessforu/vpn/data/ServerRepository;->updatePings(Ljava/util/Map;Z)V
+    invoke-static {}, Lcom/vlessforu/vpn/data/ScanAllSubscriptions;->isEnabled()Z
+    move-result v1
+    if-eqz v1, :scan_all_flush_done
+    invoke-static {v0}, Lcom/vlessforu/vpn/data/ServerRepository;->updatePingsAllSubscriptions(Ljava/util/Map;)V
+    :scan_all_flush_done"
 if call not in body:
     raise SystemExit("Scanner flush updatePings call changed")
 
@@ -37,7 +42,8 @@ if "scan_all_skip_final_persist" not in s:
     guard = """
     invoke-static {}, Lcom/vlessforu/vpn/data/ScanAllSubscriptions;->isEnabled()Z
     move-result v0
-    if-nez v0, :scan_all_skip_final_persist"""
+    if-nez v0, :scan_all_skip_final_persist
+    """
     s = s[:start_line_end + 1] + guard + s[start_line_end + 1:]
     end_at = s.find(":try_end_3", start_line_end + len(guard))
     if end_at < 0:
@@ -45,4 +51,9 @@ if "scan_all_skip_final_persist" not in s:
     s = s[:end_at] + ":scan_all_skip_final_persist\n    " + s[end_at:]
 
 p.write_text(s, encoding="utf-8")
-print("Scan-all results now update each source subscription per scanner flush; aggregate is never written into active subscription.")
+# Fail closed: the branch must be a complete instruction line, and the finalizer label must remain after persist.
+if "if-nez v0, :scan_all_skip_final_persist\n" not in s:
+    raise SystemExit("Finalizer guard newline validation failed")
+if "invoke-static {v0}, Lcom/vlessforu/vpn/data/ServerRepository;->updatePingsAllSubscriptions(Ljava/util/Map;)V" not in s:
+    raise SystemExit("Per-subscription ping fan-out missing from scanner flush")
+print("Scan-all: each flush fans pings to source subscriptions; aggregate finalizer skips active-subscription persistence.")
