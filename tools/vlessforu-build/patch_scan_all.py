@@ -26,7 +26,7 @@ if "scanAllSubscriptions$delegate" not in s:
     init = anchor + """
     new-instance v0, Lcom/vlessforu/vpn/data/Prefs$bool$1;
     const-string v2, "scan_all_subscriptions"
-    const/4 v3, 0x0
+    const/4 v3, 0x1
     invoke-direct {v0, v2, v3}, Lcom/vlessforu/vpn/data/Prefs$bool$1;-><init>(Ljava/lang/String;Z)V
     sput-object v0, Lcom/vlessforu/vpn/data/Prefs;->scanAllSubscriptions$delegate:Lcom/vlessforu/vpn/data/Prefs$bool$1;"""
     if anchor not in s: raise SystemExit("Prefs init anchor changed")
