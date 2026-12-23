@@ -141,7 +141,7 @@ if "updatePingsForSubscription(Ljava/util/Map;Lcom/vlessforu/vpn/data/Subscripti
     a0 = s.find(".method public static updatePings(Ljava/util/Map;Z)V")
     b0 = s.find(".end method", a0)
     if a0 < 0 or b0 < 0: raise SystemExit("updatePings method not found")
-    c = s[a0:b0 + len(".end method")] + "\\n"
+    c = s[a0:b0 + len(".end method")]
     c = c.replace(".method public static updatePings(Ljava/util/Map;Z)V",
         ".method public static updatePingsForSubscription(Ljava/util/Map;Lcom/vlessforu/vpn/data/Subscription;)V", 1)
     c = c.replace("invoke-static {}, Lcom/vlessforu/vpn/data/ServerRepository;->getCurrent()Ljava/util/List;",
