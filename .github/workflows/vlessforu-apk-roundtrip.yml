@@ -65,13 +65,38 @@ jobs:
           python3 tools/vlessforu-build/patch_stability.py output/decoded
           python3 tools/vlessforu-build/patch_scan_all.py output/decoded
           python3 tools/vlessforu-build/patch_scan_coordinator.py output/decoded
-          python3 tools/vlessforu-build/patch_refresh_all.py output/decoded
           python3 tools/vlessforu-build/patch_network_gate.py output/decoded
           python3 tools/vlessforu-build/patch_yandex.py output/decoded
           python3 tools/vlessforu-build/rename_package.py output/decoded
           cp "$ANDROID_HOME/build-tools/35.0.0/aapt2" "$RUNNER_TEMP/aapt2"
           chmod +x "$RUNNER_TEMP/aapt2"
           apktool b --aapt "$RUNNER_TEMP/aapt2" output/decoded -o output/vlessforu-custom-unsigned.apk
+
+      - name: Capture OkHttp API diagnostics for Yandex patch
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p output/yandex-diagnostics
+          for f in \
+            okhttp3/Interceptor.smali \
+            okhttp3/Interceptor\$Chain.smali \
+            okhttp3/Request.smali \
+            okhttp3/Request\$Builder.smali \
+            okhttp3/Response.smali \
+            okhttp3/Response\$Builder.smali \
+            okhttp3/OkHttpClient\$Builder.smali \
+            okhttp3/ResponseBody.smali \
+            okhttp3/ResponseBody\$Companion.smali \
+            okhttp3/internal/http/RealInterceptorChain.smali \
+            com/vlessforu/vpn/net/Http.smali \
+            com/vlessforu/vpn/data/ServerRepository.smali; do
+            if [ -f "output/decoded/smali/$f" ]; then
+              echo "===== $f =====" >> output/yandex-diagnostics/api.txt
+              cat "output/decoded/smali/$f" >> output/yandex-diagnostics/api.txt
+            fi
+          done
+          echo "===== Refresh method route context =====" >> output/yandex-diagnostics/api.txt
+          grep -n -A180 -B20 'refreshFromNetwork-yxL6bBk' output/decoded/smali/com/vlessforu/vpn/data/ServerRepository.smali >> output/yandex-diagnostics/api.txt
 
       - name: Align, sign, and verify round-trip APK
         shell: bash
@@ -95,6 +120,7 @@ jobs:
           name: vlessforu-3-custom-side-by-side
           path: |
             output/vlessforu-custom.apk
+            output/yandex-diagnostics/api.txt
             output/signature-verification.txt
             output/package-metadata.txt
             output/SHA256SUMS.txt
