@@ -121,7 +121,7 @@ warp_class = """ .class public final Lcom/vlessforu/vpn/data/WarpMode;
  return v0
 .end method
 """
-warp_class = warp_class.replace("\n .class", "\n.class")
+warp_class = warp_class.lstrip()
 p = smali / "com/vlessforu/vpn/data/WarpMode.smali"
 if not p.exists():
     p.parent.mkdir(parents=True, exist_ok=True)
