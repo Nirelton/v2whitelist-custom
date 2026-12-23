@@ -7,7 +7,7 @@ Working branch: `vlessforu-mod`. ProBel branches remain separate.
 
 ## User requirements
 
-1. One shared server pool and scanner for all subscriptions, regardless of current Blacklist/Whitelist mode.
+1. Add a user-facing `Scan all subscriptions` toggle. OFF: scan only the currently selected subscription (preserve current behavior). ON: scan profiles from all enabled subscriptions through the same scan coordinator. Do not merge subscriptions in storage or erase their identity; every result must retain its source subscription so users can manage it normally. Blacklist/Whitelist remains a scan policy, not a separate scanner.
 2. One refresh-all action for all configured subscriptions.
 3. AmneziaWG/WARP profiles participate in the same selection pipeline, but expose a per-profile routing mode: proxy/split routing versus full-device VPN.
 4. Subscription refresh fallback through a Yandex-hosted relay so restricted-network users do not need a second VPN.
@@ -33,7 +33,8 @@ Working branch: `vlessforu-mod`. ProBel branches remain separate.
 
 ### Unified pool and scan
 - Preserve subscription identity and source metadata on every profile; do not flatten away ownership.
-- Build a deterministic aggregate pool from all enabled subscriptions, deduplicating by stable profile ID while retaining source-subscription membership.
+- Add an explicit `Scan all subscriptions` setting/toggle. OFF selects only the active subscription; ON builds a temporary aggregate work queue from all enabled subscriptions. The aggregate exists only for that scan and must not replace or merge persisted subscriptions.
+- Preserve source subscription ID/name on each queued profile and result. Deduplicate only where safe; if the same profile appears in multiple subscriptions, retain all source memberships.
 - Apply current network mode as a selection/probe policy, not as separate storage/scanner implementations.
 - Make one scan coordinator own queueing, cancellation, progress, concurrency limits, and result publication.
 - Ensure all profiles can be evaluated under the active mode, while mode-specific eligibility rules remain explicit and testable.
@@ -52,8 +53,9 @@ Working branch: `vlessforu-mod`. ProBel branches remain separate.
 - Respect TLS validation, response-size limits, timeouts, redirects, and provider error isolation.
 
 ### Large subscriptions
-- The 4 MiB response limit is currently confirmed and may be the practical ceiling for unusually large lists.
-- Continue tracing parsing, persistence, scanner queue, and UI list code for independent count limits.
+- The 4 MiB response limit is confirmed, but it does not explain a scan stopping at exactly 256 parsed servers unless the subscription response itself is truncated or the parser produces only 256 entries.
+- User has observed a real scan stopping at server 256 in a subscription containing thousands. Treat this as an unresolved reproducible symptom, not as disproven by the initial source search. Trace every boundary: raw response length/decompression, parser output count, database insert/query paging, active-subscription selection, `take`/`limit`/array conversions, scan batch construction, native bridge argument serialization, progress counters, and UI result pagination.
+- Add diagnostic counters at each boundary: downloaded bytes, parsed unique profiles, persisted profiles, queued profiles, tested profiles, and displayed results. The first stage whose count becomes 256 identifies the truncation point. Test with a fixture containing at least 1,000 unique profiles and assert that all are queued and processed across bounded batches.
 - If no server-count limit exists, improve the scan queue to process all profiles in bounded chunks with stable progress and resumability.
 - Avoid simply raising body limits without streaming/size safeguards and memory testing.
 
@@ -67,7 +69,7 @@ Working branch: `vlessforu-mod`. ProBel branches remain separate.
 
 ## Implementation order
 
-1. Finish static trace: scan pipeline, server-count/batch limits, subscription refresh UI and coroutine call paths, routing and AmneziaWG engine integration.
+1. Finish static trace: scan pipeline and the observed 256-server stop, subscription refresh UI and coroutine call paths, routing and AmneziaWG engine integration. Add boundary counters before changing limits.
 2. Create reproducible APK round-trip build and verify signature/installability before changing behavior.
 3. Implement and test aggregate pool + refresh-all, preserving subscription identity.
 4. Implement bounded full-list scanning and remove any confirmed truncation/size bottleneck safely.
