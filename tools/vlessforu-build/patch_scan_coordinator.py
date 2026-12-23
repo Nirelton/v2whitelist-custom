@@ -28,17 +28,28 @@ if "updatePingsAllSubscriptions(Ljava/util/Map;)V" not in body:
     s = s[:a] + body + s[b:]
 
 # The original finalizer persists getCurrent() to the active subscription.
-# In shared-pool mode getCurrent() is the aggregate, so skip this active-only write.
+# Locate that exact finalizer by its getActive -> getCurrent -> persist sequence.
 if "scan_all_skip_final_persist" not in s:
-    marker_start = "    :try_start_3\n"
-    marker_end = "    :try_end_3\n"
-    if s.count(marker_start) != 1 or s.count(marker_end) != 1:
-        raise SystemExit("Scanner final persist try-region changed")
-    s = s.replace(marker_start, marker_start + """
+    active_call = "invoke-static {}, Lcom/vlessforu/vpn/data/SubscriptionStore;->getActive()Lcom/vlessforu/vpn/data/Subscription;"
+    active_at = s.rfind(active_call)
+    if active_at < 0:
+        raise SystemExit("Scanner final active-subscription lookup not found")
+    start_at = s.rfind(":try_start_3", 0, active_at)
+    end_at = s.find(":try_end_3", active_at)
+    if start_at < 0 or end_at < 0:
+        raise SystemExit("Scanner final persist try-region not found")
+    start_line_end = s.find("\\n", start_at)
+    if start_line_end < 0 or start_line_end > active_at:
+        raise SystemExit("Scanner final try-start label malformed")
+    guard = """
     invoke-static {}, Lcom/vlessforu/vpn/data/ScanAllSubscriptions;->isEnabled()Z
     move-result v0
-    if-nez v0, :scan_all_skip_final_persist""", 1)
-    s = s.replace(marker_end, "    :scan_all_skip_final_persist\n" + marker_end, 1)
+    if-nez v0, :scan_all_skip_final_persist"""
+    s = s[:start_line_end + 1] + guard + s[start_line_end + 1:]
+    end_at = s.find(":try_end_3", start_line_end + len(guard))
+    if end_at < 0:
+        raise SystemExit("Scanner final try-end label disappeared")
+    s = s[:end_at] + ":scan_all_skip_final_persist\\n    " + s[end_at:]
 
 p.write_text(s, encoding="utf-8")
 print("Scan-all results now update each source subscription per scanner flush; aggregate is never written into active subscription.")
