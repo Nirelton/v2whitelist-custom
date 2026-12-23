@@ -28,26 +28,16 @@ def declare_special_use(match):
     opening = match.group(1)
     closing = match.group(2)
     attr = re.search(r'android:foregroundServiceType="([^"]*)"', opening)
-    flag_values = {
-        "dataSync": 0x1, "mediaPlayback": 0x2, "phoneCall": 0x4,
-        "location": 0x8, "connectedDevice": 0x10, "mediaProjection": 0x20,
-        "camera": 0x40, "microphone": 0x80, "specialUse": 0x40000000,
-    }
-    flags = 0x40000000
+    types = []
     if attr:
-        for name in attr.group(1).split("|"):
-            name = name.strip()
-            if name in flag_values:
-                flags |= flag_values[name]
-            elif name.startswith("0x"):
-                flags |= int(name, 16)
-            elif name.isdigit():
-                flags |= int(name)
-    numeric_type = f'android:foregroundServiceType="0x{flags:08x}"'
+        types = [item.strip() for item in attr.group(1).split("|") if item.strip()]
+    if "specialUse" not in types:
+        types.append("specialUse")
+    value = "|".join(types)
     if attr:
-        opening = opening[:attr.start()] + numeric_type + opening[attr.end():]
+        opening = opening[:attr.start(1)] + value + opening[attr.end(1):]
     else:
-        opening += " " + numeric_type
+        opening += f' android:foregroundServiceType="{value}"'
     return opening + closing
 
 xml, service_count = service_re.subn(declare_special_use, xml, count=1)
@@ -103,7 +93,7 @@ if f'package="{new}"' not in final_manifest:
     raise SystemExit("Package identity verification failed")
 if old in final_manifest:
     raise SystemExit("Old package identity remains in manifest")
-if 'android:foregroundServiceType="0x40000000"' not in final_manifest:
+if "specialUse" not in final_manifest:
     raise SystemExit("SPECIAL_USE foreground service type missing")
 if "android.permission.FOREGROUND_SERVICE_SPECIAL_USE" not in final_manifest:
     raise SystemExit("SPECIAL_USE foreground service permission missing")
