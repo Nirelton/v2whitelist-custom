@@ -647,8 +647,6 @@ if "warp_switch_full_width" not in switch_body:
     const/high16 v7, 0x3f800000
     invoke-static {v6, v7}, Landroidx/compose/foundation/layout/SizeKt;->fillMaxWidth(Landroidx/compose/ui/Modifier;F)Landroidx/compose/ui/Modifier;
     move-result-object v6
-    invoke-static {v6}, Lcom/vlessforu/vpn/ui/WarpModeToggle;->shiftLeft(Landroidx/compose/ui/Modifier;)Landroidx/compose/ui/Modifier;
-    move-result-object v6
     :warp_switch_width_ready"""
     switch_body = switch_body[:start_at] + replacement + switch_body[end_at:]
     s = s[:wa] + switch_body + s[wb:]
@@ -673,36 +671,12 @@ write(p, r""".class public final Lcom/vlessforu/vpn/ui/WarpModeToggle;
  invoke-static/range {v2 .. v9}, Lcom/vlessforu/vpn/ui/components/ModeBarKt;->SwitchRow(Ljava/lang/String;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;ZLandroidx/compose/runtime/GapComposer;II)V
  return-void
 .end method
-.method public static shiftLeft(Landroidx/compose/ui/Modifier;)Landroidx/compose/ui/Modifier;
- .locals 5
- move-object v0, p0
- const/4 v1, 0x0
- const/4 v2, 0x0
- const/high16 v3, 0x43100000
- const/4 v4, 0x0
- invoke-static/range {v0 .. v4}, Landroidx/compose/foundation/layout/PaddingKt;->padding-qDBjuR0(Landroidx/compose/ui/Modifier;FFFF)Landroidx/compose/ui/Modifier;
- move-result-object v0
- return-object v0
-.end method
-.method public static shiftRight(Landroidx/compose/ui/Modifier;)Landroidx/compose/ui/Modifier;
- .locals 5
- move-object v0, p0
- const/high16 v1, 0x43100000
- const/4 v2, 0x0
- const/4 v3, 0x0
- const/4 v4, 0x0
- invoke-static/range {v0 .. v4}, Landroidx/compose/foundation/layout/PaddingKt;->padding-qDBjuR0(Landroidx/compose/ui/Modifier;FFFF)Landroidx/compose/ui/Modifier;
- move-result-object v0
- return-object v0
-.end method
 """)
 # Insert in both responsive layouts before the existing blacklist/whitelist toggle.
 p, s = read("com/vlessforu/vpn/ui/components/ModeBarKt$$ExternalSyntheticLambda0.smali")
 mode_call = "    invoke-static {v5, p0, v7, p2, v4}, Lcom/vlessforu/vpn/ui/components/ServerCardKt;->ModeToggleSwitch(ZLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/GapComposer;I)V"
 mode_replacement = """    invoke-static {p2, v4}, Lcom/vlessforu/vpn/ui/WarpModeToggle;->Show(Landroidx/compose/runtime/GapComposer;I)V
     sget-object v7, Landroidx/compose/ui/Modifier$Companion;->$INSTANCE:Landroidx/compose/ui/Modifier$Companion;
-    invoke-static {v7}, Lcom/vlessforu/vpn/ui/WarpModeToggle;->shiftRight(Landroidx/compose/ui/Modifier;)Landroidx/compose/ui/Modifier;
-    move-result-object v7
 """ + mode_call
 if "WarpModeToggle;->Show" not in s:
     if s.count(mode_call) != 2:
@@ -725,7 +699,11 @@ if not any(width in body for width in ("0x430c0000", "0x43100000", "0x430c0000")
 s = s[:a] + body + s[b:]
 write(p, s)
 
-print("WARP/VPN switch is now compact and left of blacklist/whitelist; all local profiles are included, canonical duplicates removed, and pings persisted to source subscriptions.")
+if "PaddingKt;->padding-qDBjuR0" in s:
+    raise SystemExit("Invalid PaddingKt method reference remains in ModeBar")
+if "WarpModeToggle;->shiftLeft" in s or "WarpModeToggle;->shiftRight" in s:
+    raise SystemExit("Invalid WARP spacing helper call remains in ModeBar")
+print("WARP/VPN controls no longer reference nonexistent PaddingKt methods; compact widths retained.")
 
 
 # WARP profiles are pinned, not abandoned: retry the same profile without tearing its tunnel down.
