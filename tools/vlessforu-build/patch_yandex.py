@@ -95,6 +95,7 @@ put("com/vlessforu/vpn/net/YandexTranslateInterceptor.smali", r""".class public 
  const-string v2, "&lang=en-ru"
  invoke-virtual {v1, v2}, Ljava/lang/String;->concat(Ljava/lang/String;)Ljava/lang/String;
  move-result-object v1
+ move-object v9, v1
 
  # Request.Builder is R8-merged into Dispatcher; constructor tag 0x0b is the verified Builder constructor.
  new-instance v2, Lokhttp3/Dispatcher;
@@ -130,7 +131,7 @@ put("com/vlessforu/vpn/net/YandexTranslateInterceptor.smali", r""".class public 
  const-string v4, "captcha"
  invoke-virtual {v3, v4}, Ljava/lang/String;->contains(Ljava/lang/CharSequence;)Z
  move-result v4
- if-nez v4, :captcha_error
+ if-nez v4, :captcha_retry
  const-string v4, "showcaptcha"
  invoke-virtual {v3, v4}, Ljava/lang/String;->contains(Ljava/lang/CharSequence;)Z
  move-result v4
@@ -222,6 +223,60 @@ put("com/vlessforu/vpn/net/YandexTranslateInterceptor.smali", r""".class public 
  invoke-direct {v0, v1}, Ljava/io/IOException;-><init>(Ljava/lang/String;)V
  throw v0
 
+ :captcha_retry
+ invoke-virtual {v1}, Lokhttp3/Response;->close()V
+ sget-object v10, Lcom/vlessforu/vpn/data/ServerRepository;->appContext:Landroid/content/Context;
+ invoke-static {v10, v9}, Lcom/vlessforu/vpn/net/YandexCaptchaWebView;->solve(Landroid/content/Context;Ljava/lang/String;)Ljava/lang/String;
+ move-result-object v10
+ if-eqz v10, :captcha_error
+
+ # Retry the same Yandex translation URL with the session cookies acquired by WebView.
+ new-instance v11, Lokhttp3/Dispatcher;
+ const/16 v12, 0xb
+ invoke-direct {v11, v12}, Lokhttp3/Dispatcher;-><init>(I)V
+ invoke-virtual {v11, v9}, Lokhttp3/Dispatcher;->url(Ljava/lang/String;)V
+ const-string v12, "User-Agent"
+ const-string v13, "Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 Chrome/126.0 Mobile Safari/537.36"
+ invoke-virtual {v11, v12, v13}, Lokhttp3/Dispatcher;->header(Ljava/lang/String;Ljava/lang/String;)V
+ const-string v12, "Accept"
+ const-string v13, "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"
+ invoke-virtual {v11, v12, v13}, Lokhttp3/Dispatcher;->header(Ljava/lang/String;Ljava/lang/String;)V
+ const-string v12, "Accept-Language"
+ const-string v13, "en-US,en;q=0.9,ru;q=0.8"
+ invoke-virtual {v11, v12, v13}, Lokhttp3/Dispatcher;->header(Ljava/lang/String;Ljava/lang/String;)V
+ const-string v12, "Referer"
+ const-string v13, "https://translate.yandex.com/"
+ invoke-virtual {v11, v12, v13}, Lokhttp3/Dispatcher;->header(Ljava/lang/String;Ljava/lang/String;)V
+ const-string v12, "Cookie"
+ invoke-virtual {v11, v12, v10}, Lokhttp3/Dispatcher;->header(Ljava/lang/String;Ljava/lang/String;)V
+ new-instance v14, Lokhttp3/Request;
+ invoke-direct {v14, v11}, Lokhttp3/Request;-><init>(Lokhttp3/Dispatcher;)V
+ invoke-virtual {v6, v14}, Lokhttp3/internal/http/RealInterceptorChain;->proceed(Lokhttp3/Request;)Lokhttp3/Response;
+ move-result-object v1
+ iget-boolean v11, v1, Lokhttp3/Response;->isSuccessful:Z
+ if-eqz v11, :http_error
+ iget-object v11, v1, Lokhttp3/Response;->body:Lokhttp3/ResponseBody;
+ invoke-virtual {v11}, Lokhttp3/ResponseBody;->string()Ljava/lang/String;
+ move-result-object v2
+ sget-object v12, Ljava/util/Locale;->US:Ljava/util/Locale;
+ invoke-virtual {v2, v12}, Ljava/lang/String;->toLowerCase(Ljava/util/Locale;)Ljava/lang/String;
+ move-result-object v3
+ const-string v12, "captcha"
+ invoke-virtual {v3, v12}, Ljava/lang/String;->contains(Ljava/lang/CharSequence;)Z
+ move-result v12
+ if-nez v12, :captcha_error
+ const-string v12, "showcaptcha"
+ invoke-virtual {v3, v12}, Ljava/lang/String;->contains(Ljava/lang/CharSequence;)Z
+ move-result v12
+ if-nez v12, :captcha_error
+ const-string v12, "smartcaptcha"
+ invoke-virtual {v3, v12}, Ljava/lang/String;->contains(Ljava/lang/CharSequence;)Z
+ move-result v12
+ if-nez v12, :captcha_error
+ const-string v12, "are you not a robot"
+ invoke-virtual {v3, v12}, Ljava/lang/String;->contains(Ljava/lang/CharSequence;)Z
+ move-result v12
+ if-nez v12, :captcha_error
  :captcha_error
  invoke-virtual {v1}, Lokhttp3/Response;->close()V
  new-instance v0, Ljava/io/IOException;
