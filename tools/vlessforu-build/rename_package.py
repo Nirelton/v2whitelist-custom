@@ -77,7 +77,7 @@ for strings in (root / "res").glob("values*/strings.xml"):
     data = strings.read_text(encoding="utf-8")
     updated, count = re.subn(
         r'(<string\s+name="app_name"[^>]*>).*?(</string>)',
-        r'\g<1>VlessForU 3.0 Custom\g<2>',
+        r'\g<1>VlessForU\g<2>',
         data,
         count=1,
         flags=re.S,
@@ -110,4 +110,4 @@ yml, code_count = re.subn(r"(?m)^(\s*versionCode:\s*).+$", r"\g<1>300", yml, cou
 if code_count != 1:
     raise SystemExit("Could not update apktool versionCode")
 apktool_yml.write_text(yml, encoding="utf-8")
-print(f"Renamed package {old} -> {new}; added SPECIAL_USE FGS declaration; updated {label_count} app-name resource(s).")
+print(f"Renamed package {old} -> {new}; restored original VlessForU launcher label; added SPECIAL_USE FGS declaration; updated {label_count} app-name resource(s).")
