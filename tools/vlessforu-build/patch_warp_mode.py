@@ -805,38 +805,43 @@ for rel in (
         raise SystemExit("Invalid PaddingKt method reference remains in " + rel)
     if "WarpModeToggle;->shiftLeft" in check_text or "WarpModeToggle;->shiftRight" in check_text:
         raise SystemExit("Invalid WARP spacing helper call remains in " + rel)
-# When auto-select is enabled in WARP mode, pass a tested WARP candidate ID through the
-# same explicit-profile path used by a successful manual connection.
-p, s = read("com/vlessforu/vpn/ui/MainViewModel.smali")
-start_sig = ".method public final startVpn(Landroid/content/Context;)V"
-start_at = s.find(start_sig)
-end_at = s.find(".end method", start_at)
-if start_at < 0 or end_at < 0:
-    raise SystemExit("MainViewModel.startVpn method missing")
-body = s[start_at:end_at]
-auto_anchor = "    if-eqz v0, :cond_1"
-auto_inject = """    if-eqz v0, :cond_1
+# WARP auto-select must keep the original sequential connection/fallback loop.
+# The list passed into establishPrimary is already filtered by the WARP/VPN pool and country exclusions.
+# ServerSelector's generic eligibility filter drops WARP profiles, so replace only its resulting
+# candidate list in WARP mode while retaining the same retry loop for every candidate.
+matches = list(root.glob("smali*/com/vlessforu/vpn/service/VlessForUVpnService$establishPrimary$2.smali"))
+if not matches:
+    raise SystemExit("establishPrimary coroutine not found for WARP auto-select patch")
+service_file = matches[0]
+service_text = service_file.read_text(encoding="utf-8")
+method_sig = ".method public final invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;"
+method_start = service_text.find(method_sig)
+method_end = service_text.find(".end method", method_start)
+if method_start < 0 or method_end < 0:
+    raise SystemExit("establishPrimary invokeSuspend method missing")
+method_body = service_text[method_start:method_end]
+if "warp_auto_candidates_ready" not in method_body:
+    import re
+    anchor = re.compile(r"(?m)^\s*:cond_0\n(?:[ \t]*\.line \d+\n)*[ \t]*move-object/from16 v15, v24\s*$")
+    repl = """    :cond_0
     invoke-static {}, Lcom/vlessforu/vpn/data/WarpMode;->isEnabled()Z
-    move-result v0
-    if-eqz v0, :goto_0
-    invoke-static {}, Lcom/vlessforu/vpn/data/WarpProfile;->bestForAutoSelect()Lcom/vlessforu/vpn/core/ServerProfile;
-    move-result-object v0
-    if-eqz v0, :goto_0
-    invoke-virtual {v0}, Lcom/vlessforu/vpn/core/ServerProfile;->getId()Ljava/lang/String;
-    move-result-object v1"""
-if "bestForAutoSelect" not in body:
-    if body.count(auto_anchor) != 1:
-        raise SystemExit("startVpn auto-select branch changed")
-    body = body.replace(auto_anchor, auto_inject, 1)
-    s = s[:start_at] + body + s[end_at:]
-write(p, s)
-
-if "poolId(Lcom/vlessforu/vpn/data/Subscription;" not in (smali / "com/vlessforu/vpn/data/WarpProfile.smali").read_text(encoding="utf-8"):
-    raise SystemExit("Qualified aggregate ID helper missing")
-if "bestForAutoSelect()Lcom/vlessforu/vpn/core/ServerProfile;" not in (smali / "com/vlessforu/vpn/ui/MainViewModel.smali").read_text(encoding="utf-8"):
-    raise SystemExit("WARP auto-select route missing")
-print("WARP UI, per-subscription aggregate IDs, source ping mapping and WARP auto-select verified.")
-
+    move-result v1
+    if-eqz v1, :warp_auto_candidates_ready
+    move-object/from16 v1, p0
+    iget-object v1, v1, Lcom/vlessforu/vpn/service/VlessForUVpnService$establishPrimary$2;->$servers:Ljava/util/List;
+    new-instance v0, Ljava/util/ArrayList;
+    invoke-direct {v0, v1}, Ljava/util/ArrayList;-><init>(Ljava/util/Collection;)V
+    :warp_auto_candidates_ready
+    move-object/from16 v15, v24"""
+    method_body, n = anchor.subn(repl, method_body, count=1)
+    if n != 1:
+        raise SystemExit(f"establishPrimary candidate-list anchor mismatch (matches={n})")
+    service_text = service_text[:method_start] + method_body + service_text[method_end:]
+    service_file.write_text(service_text, encoding="utf-8")
+else:
+    if "WarpMode;->isEnabled()Z" not in method_body:
+        raise SystemExit("WARP auto-select marker exists without mode guard")
+print("WARP auto-select uses the complete mode-filtered pool and retains sequential fallback.")
 
 # WARP profiles are pinned, not abandoned: retry the same profile without tearing its tunnel down.
 p, s = read("com/vlessforu/vpn/service/VlessForUVpnService.smali")
