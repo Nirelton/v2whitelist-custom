@@ -333,3 +333,363 @@ if "autoRecoveryCount:I" not in body:
 write(p, s)
 
 print("WARP/VPN mode added; local file imports included and deduplicated; WARP failover suppressed; automatic core/TUN reset added after three failed retries.")
+
+
+# --- 3.0.1 hardening: compact main-screen switch, canonical dedupe, mode-safe pool ---
+def replace_method_exact(source, signature, replacement):
+    a = source.find(signature)
+    if a < 0:
+        raise SystemExit("Required method missing: " + signature)
+    b = source.find(".end method", a)
+    if b < 0:
+        raise SystemExit("Method terminator missing: " + signature)
+    b += len(".end method")
+    return source[:a] + replacement + source[b:]
+
+# WARP failover protection is active only while the explicit WARP mode is selected.
+p, s = read("com/vlessforu/vpn/data/WarpMode.smali")
+active = r""".method public static isActiveWarp(Lcom/vlessforu/vpn/service/VlessForUVpnService;)Z
+ .locals 2
+ invoke-static {}, Lcom/vlessforu/vpn/data/WarpMode;->isEnabled()Z
+ move-result v0
+ if-eqz v0, :not_active_warp
+ iget-object v0, p0, Lcom/vlessforu/vpn/service/VlessForUVpnService;->plan:Lcom/vlessforu/vpn/core/TunnelPlan;
+ if-eqz v0, :not_active_warp
+ invoke-virtual {v0}, Lcom/vlessforu/vpn/core/TunnelPlan;->getPrimary()Lcom/vlessforu/vpn/core/ServerProfile;
+ move-result-object v1
+ invoke-static {v1}, Lcom/vlessforu/vpn/data/WarpMode;->isWarpProfile(Lcom/vlessforu/vpn/core/ServerProfile;)Z
+ move-result v0
+ return v0
+ :not_active_warp
+ const/4 v0, 0x0
+ return v0
+.end method"""
+s = replace_method_exact(s, ".method public static isActiveWarp(Lcom/vlessforu/vpn/service/VlessForUVpnService;)Z", active)
+write(p, s)
+
+# Profile helper: identify the active protocol and normalize outbound tags before deduplication.
+warp_helper = r""".class public final Lcom/vlessforu/vpn/data/WarpProfile;
+.super Ljava/lang/Object;
+.method public static isWarp(Lcom/vlessforu/vpn/core/ServerProfile;)Z
+ .locals 1
+ invoke-static {p0}, Lcom/vlessforu/vpn/data/WarpMode;->isWarpProfile(Lcom/vlessforu/vpn/core/ServerProfile;)Z
+ move-result v0
+ return v0
+.end method
+.method public static key(Lcom/vlessforu/vpn/core/ServerProfile;)Ljava/lang/String;
+ .locals 5
+ new-instance v0, Ljava/lang/StringBuilder;
+ invoke-direct {v0}, Ljava/lang/StringBuilder;-><init>()V
+ invoke-virtual {p0}, Lcom/vlessforu/vpn/core/ServerProfile;->getProtocol()Ljava/lang/String;
+ move-result-object v1
+ invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+ const-string v1, "|"
+ invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+ invoke-virtual {p0}, Lcom/vlessforu/vpn/core/ServerProfile;->getAddress()Ljava/lang/String;
+ move-result-object v1
+ invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+ const-string v1, "|"
+ invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+ invoke-virtual {p0}, Lcom/vlessforu/vpn/core/ServerProfile;->getPort()I
+ move-result v1
+ invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
+ const-string v1, "|"
+ invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+ invoke-virtual {p0}, Lcom/vlessforu/vpn/core/ServerProfile;->getUuid()Ljava/lang/String;
+ move-result-object v1
+ invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+ const-string v1, "|"
+ invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+ invoke-virtual {p0}, Lcom/vlessforu/vpn/core/ServerProfile;->getPublicKey()Ljava/lang/String;
+ move-result-object v1
+ invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+ const-string v1, "|"
+ invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+ invoke-virtual {p0}, Lcom/vlessforu/vpn/core/ServerProfile;->getOutboundJson()Ljava/lang/String;
+ move-result-object v1
+ if-eqz v1, :key_raw
+ invoke-virtual {v1}, Ljava/lang/String;->isEmpty()Z
+ move-result v2
+ if-eqz v2, :key_normalize
+ :key_raw
+ invoke-virtual {p0}, Lcom/vlessforu/vpn/core/ServerProfile;->getRawUrl()Ljava/lang/String;
+ move-result-object v1
+ goto :key_append
+ :key_normalize
+ const-string v2, "\"tag\"\\s*:\\s*\"[^\"]*\"\\s*,?"
+ const-string v3, ""
+ invoke-virtual {v1, v2, v3}, Ljava/lang/String;->replaceAll(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+ move-result-object v1
+ :key_append
+ invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+ invoke-virtual {v0}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+ move-result-object v0
+ return-object v0
+.end method
+.method public static filterForCurrentMode(Ljava/util/List;)Ljava/util/List;
+ .locals 5
+ new-instance v0, Ljava/util/ArrayList;
+ invoke-direct {v0}, Ljava/util/ArrayList;-><init>()V
+ invoke-static {}, Lcom/vlessforu/vpn/data/WarpMode;->isEnabled()Z
+ move-result v1
+ invoke-interface {p0}, Ljava/util/List;->iterator()Ljava/util/Iterator;
+ move-result-object v2
+ :warp_filter_loop
+ invoke-interface {v2}, Ljava/util/Iterator;->hasNext()Z
+ move-result v3
+ if-eqz v3, :warp_filter_done
+ invoke-interface {v2}, Ljava/util/Iterator;->next()Ljava/lang/Object;
+ move-result-object v3
+ check-cast v3, Lcom/vlessforu/vpn/core/ServerProfile;
+ invoke-static {v3}, Lcom/vlessforu/vpn/data/WarpProfile;->isWarp(Lcom/vlessforu/vpn/core/ServerProfile;)Z
+ move-result v4
+ if-ne v4, v1, :warp_filter_loop
+ invoke-virtual {v0, v3}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z
+ goto :warp_filter_loop
+ :warp_filter_done
+ return-object v0
+.end method
+.method public static mapPings(Ljava/util/Map;Ljava/util/List;Ljava/util/List;)Ljava/util/Map;
+ .locals 9
+ new-instance v0, Ljava/util/HashMap;
+ invoke-direct {v0}, Ljava/util/HashMap;-><init>()V
+ invoke-interface {p1}, Ljava/util/List;->iterator()Ljava/util/Iterator;
+ move-result-object v1
+ :warp_ping_source
+ invoke-interface {v1}, Ljava/util/Iterator;->hasNext()Z
+ move-result v2
+ if-eqz v2, :warp_ping_done
+ invoke-interface {v1}, Ljava/util/Iterator;->next()Ljava/lang/Object;
+ move-result-object v2
+ check-cast v2, Lcom/vlessforu/vpn/core/ServerProfile;
+ invoke-virtual {v2}, Lcom/vlessforu/vpn/core/ServerProfile;->getId()Ljava/lang/String;
+ move-result-object v3
+ invoke-interface {p0, v3}, Ljava/util/Map;->get(Ljava/lang/Object;)Ljava/lang/Object;
+ move-result-object v4
+ if-nez v4, :warp_ping_put
+ invoke-static {v2}, Lcom/vlessforu/vpn/data/WarpProfile;->key(Lcom/vlessforu/vpn/core/ServerProfile;)Ljava/lang/String;
+ move-result-object v5
+ invoke-interface {p2}, Ljava/util/List;->iterator()Ljava/util/Iterator;
+ move-result-object v6
+ :warp_ping_match
+ invoke-interface {v6}, Ljava/util/Iterator;->hasNext()Z
+ move-result v7
+ if-eqz v7, :warp_ping_put
+ invoke-interface {v6}, Ljava/util/Iterator;->next()Ljava/lang/Object;
+ move-result-object v7
+ check-cast v7, Lcom/vlessforu/vpn/core/ServerProfile;
+ invoke-static {v7}, Lcom/vlessforu/vpn/data/WarpProfile;->key(Lcom/vlessforu/vpn/core/ServerProfile;)Ljava/lang/String;
+ move-result-object v8
+ invoke-virtual {v5, v8}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ move-result v8
+ if-eqz v8, :warp_ping_match
+ invoke-virtual {v7}, Lcom/vlessforu/vpn/core/ServerProfile;->getId()Ljava/lang/String;
+ move-result-object v8
+ invoke-interface {p0, v8}, Ljava/util/Map;->get(Ljava/lang/Object;)Ljava/lang/Object;
+ move-result-object v4
+ :warp_ping_put
+ if-eqz v4, :warp_ping_source
+ invoke-interface {v0, v3, v4}, Ljava/util/Map;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+ goto :warp_ping_source
+ :warp_ping_done
+ return-object v0
+.end method
+"""
+p = smali / "com/vlessforu/vpn/data/WarpProfile.smali"
+p.parent.mkdir(parents=True, exist_ok=True)
+write(p, warp_helper)
+
+# Replace the aggregate pool: include LOCAL/file imports, filter by mode, dedupe canonical configs.
+p, s = read("com/vlessforu/vpn/data/ServerRepository.smali")
+get_all = r""".method public static getAllSubscriptionServers()Ljava/util/List;
+ .locals 9
+ new-instance v0, Ljava/util/LinkedHashMap;
+ invoke-direct {v0}, Ljava/util/LinkedHashMap;-><init>()V
+ sget-object v1, Lcom/vlessforu/vpn/data/SubscriptionStore;->_subscriptions:Lkotlinx/coroutines/flow/StateFlowImpl;
+ invoke-virtual {v1}, Lkotlinx/coroutines/flow/StateFlowImpl;->getValue()Ljava/lang/Object;
+ move-result-object v1
+ check-cast v1, Ljava/util/List;
+ invoke-static {}, Lcom/vlessforu/vpn/data/WarpMode;->isEnabled()Z
+ move-result v8
+ invoke-interface {v1}, Ljava/util/List;->iterator()Ljava/util/Iterator;
+ move-result-object v2
+ :warp_all_subs
+ invoke-interface {v2}, Ljava/util/Iterator;->hasNext()Z
+ move-result v3
+ if-eqz v3, :warp_all_done
+ invoke-interface {v2}, Ljava/util/Iterator;->next()Ljava/lang/Object;
+ move-result-object v3
+ check-cast v3, Lcom/vlessforu/vpn/data/Subscription;
+ invoke-static {v3}, Lcom/vlessforu/vpn/data/ServerRepository;->loadServers(Lcom/vlessforu/vpn/data/Subscription;)Ljava/util/List;
+ move-result-object v4
+ invoke-interface {v4}, Ljava/util/List;->iterator()Ljava/util/Iterator;
+ move-result-object v5
+ :warp_all_servers
+ invoke-interface {v5}, Ljava/util/Iterator;->hasNext()Z
+ move-result v6
+ if-eqz v6, :warp_all_subs
+ invoke-interface {v5}, Ljava/util/Iterator;->next()Ljava/lang/Object;
+ move-result-object v6
+ check-cast v6, Lcom/vlessforu/vpn/core/ServerProfile;
+ invoke-static {v6}, Lcom/vlessforu/vpn/data/WarpProfile;->isWarp(Lcom/vlessforu/vpn/core/ServerProfile;)Z
+ move-result v7
+ if-ne v7, v8, :warp_all_servers
+ invoke-static {v6}, Lcom/vlessforu/vpn/data/WarpProfile;->key(Lcom/vlessforu/vpn/core/ServerProfile;)Ljava/lang/String;
+ move-result-object v7
+ invoke-interface {v0, v7}, Ljava/util/Map;->containsKey(Ljava/lang/Object;)Z
+ move-result v7
+ if-nez v7, :warp_all_servers
+ invoke-static {v6}, Lcom/vlessforu/vpn/data/WarpProfile;->key(Lcom/vlessforu/vpn/core/ServerProfile;)Ljava/lang/String;
+ move-result-object v7
+ invoke-interface {v0, v7, v6}, Ljava/util/Map;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+ goto :warp_all_servers
+ :warp_all_done
+ new-instance v1, Ljava/util/ArrayList;
+ invoke-interface {v0}, Ljava/util/Map;->values()Ljava/util/Collection;
+ move-result-object v2
+ invoke-direct {v1, v2}, Ljava/util/ArrayList;-><init>(Ljava/util/Collection;)V
+ return-object v1
+.end method"""
+s = replace_method_exact(s, ".method public static getAllSubscriptionServers()Ljava/util/List;", get_all)
+
+rebuild = r""".method public static rebuildScanPool()V
+ .locals 3
+ invoke-static {}, Lcom/vlessforu/vpn/data/ScanAllSubscriptions;->isEnabled()Z
+ move-result v0
+ if-eqz v0, :warp_pool_active
+ invoke-static {}, Lcom/vlessforu/vpn/data/ServerRepository;->getAllSubscriptionServers()Ljava/util/List;
+ move-result-object v1
+ goto :warp_pool_filter
+ :warp_pool_active
+ invoke-static {}, Lcom/vlessforu/vpn/data/SubscriptionStore;->getActive()Lcom/vlessforu/vpn/data/Subscription;
+ move-result-object v0
+ invoke-static {v0}, Lcom/vlessforu/vpn/data/ServerRepository;->loadServers(Lcom/vlessforu/vpn/data/Subscription;)Ljava/util/List;
+ move-result-object v1
+ invoke-static {v1}, Lcom/vlessforu/vpn/data/WarpProfile;->filterForCurrentMode(Ljava/util/List;)Ljava/util/List;
+ move-result-object v1
+ :warp_pool_filter
+ sget-object v0, Lcom/vlessforu/vpn/data/ServerRepository;->_servers:Lkotlinx/coroutines/flow/StateFlowImpl;
+ const/4 v2, 0x0
+ invoke-virtual {v0, v2, v1}, Lkotlinx/coroutines/flow/StateFlowImpl;->updateState(Ljava/lang/Object;Ljava/lang/Object;)Z
+ return-void
+.end method"""
+s = replace_method_exact(s, ".method public static rebuildScanPool()V", rebuild)
+
+update_all = r""".method public static updatePingsAllSubscriptions(Ljava/util/Map;)V
+ .locals 6
+ invoke-static {}, Lcom/vlessforu/vpn/data/ServerRepository;->getAllSubscriptionServers()Ljava/util/List;
+ move-result-object v0
+ sget-object v1, Lcom/vlessforu/vpn/data/SubscriptionStore;->_subscriptions:Lkotlinx/coroutines/flow/StateFlowImpl;
+ invoke-virtual {v1}, Lkotlinx/coroutines/flow/StateFlowImpl;->getValue()Ljava/lang/Object;
+ move-result-object v1
+ check-cast v1, Ljava/util/List;
+ invoke-interface {v1}, Ljava/util/List;->iterator()Ljava/util/Iterator;
+ move-result-object v2
+ :warp_ping_all_subs
+ invoke-interface {v2}, Ljava/util/Iterator;->hasNext()Z
+ move-result v3
+ if-eqz v3, :warp_ping_all_done
+ invoke-interface {v2}, Ljava/util/Iterator;->next()Ljava/lang/Object;
+ move-result-object v3
+ check-cast v3, Lcom/vlessforu/vpn/data/Subscription;
+ invoke-static {v3}, Lcom/vlessforu/vpn/data/ServerRepository;->loadServers(Lcom/vlessforu/vpn/data/Subscription;)Ljava/util/List;
+ move-result-object v4
+ invoke-static {p0, v4, v0}, Lcom/vlessforu/vpn/data/WarpProfile;->mapPings(Ljava/util/Map;Ljava/util/List;Ljava/util/List;)Ljava/util/Map;
+ move-result-object v5
+ invoke-static {v5, v3}, Lcom/vlessforu/vpn/data/ServerRepository;->updatePingsForSubscription(Ljava/util/Map;Lcom/vlessforu/vpn/data/Subscription;)V
+ goto :warp_ping_all_subs
+ :warp_ping_all_done
+ return-void
+.end method"""
+s = replace_method_exact(s, ".method public static updatePingsAllSubscriptions(Ljava/util/Map;)V", update_all)
+write(p, s)
+
+# The WARP switch is compact and sits immediately to the left of the blacklist/whitelist control.
+p, s = read("com/vlessforu/vpn/ui/components/ModeBarKt.smali")
+# Remove the earlier full-width switch insertion; the compact control below replaces it.
+full_block = """    const-string v0, "WARP / VPN"
+    const-string v1, "WARP — только WireGuard-профили"
+    invoke-static {}, Lcom/vlessforu/vpn/data/WarpMode;->isEnabled()Z
+    move-result v2
+    new-instance v3, Lcom/vlessforu/vpn/ui/WarpModeToggleCallback;
+    invoke-direct {v3}, Lcom/vlessforu/vpn/ui/WarpModeToggleCallback;-><init>()V
+    const/4 v4, 0x0
+    move-object v5, p5
+    const/16 v6, 0x30
+    const/16 v7, 0x10
+    invoke-static/range {v0 .. v7}, Lcom/vlessforu/vpn/ui/components/ModeBarKt;->SwitchRow(Ljava/lang/String;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;ZLandroidx/compose/runtime/GapComposer;II)V
+"""
+s = s.replace(full_block, "")
+# Width branch only for the WARP title; every other SwitchRow keeps its original full-width behavior.
+width_anchor = """    const/high16 v7, 0x3f800000    # 1.0f
+
+    .line 119
+    invoke-static {v6, v7}, Landroidx/compose/foundation/layout/SizeKt;->fillMaxWidth(Landroidx/compose/ui/Modifier;F)Landroidx/compose/ui/Modifier;
+
+    .line 120
+    .line 121
+    .line 122
+    move-result-object v6"""
+width_replacement = """    const-string v7, "WARP / VPN"
+    invoke-virtual {v1, v7}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    move-result v7
+    if-eqz v7, :warp_switch_full_width
+    const/high16 v7, 0x43000000    # 128.0f
+    invoke-static {v6, v7}, Landroidx/compose/foundation/layout/SizeKt;->width-3ABfNKs(Landroidx/compose/ui/Modifier;F)Landroidx/compose/ui/Modifier;
+    move-result-object v6
+    goto :warp_switch_width_ready
+    :warp_switch_full_width
+    const/high16 v7, 0x3f800000    # 1.0f
+    invoke-static {v6, v7}, Landroidx/compose/foundation/layout/SizeKt;->fillMaxWidth(Landroidx/compose/ui/Modifier;F)Landroidx/compose/ui/Modifier;
+    move-result-object v6
+    :warp_switch_width_ready"""
+if "warp_switch_full_width" not in s:
+    if width_anchor not in s:
+        raise SystemExit("SwitchRow width anchor changed")
+    s = s.replace(width_anchor, width_replacement, 1)
+write(p, s)
+
+# Add a composable wrapper using the existing Material switch-row visual.
+p = smali / "com/vlessforu/vpn/ui/WarpModeToggle.smali"
+write(p, r""".class public final Lcom/vlessforu/vpn/ui/WarpModeToggle;
+.super Ljava/lang/Object;
+.method public static final Show(Landroidx/compose/runtime/GapComposer;I)V
+ .locals 10
+ const-string v2, "WARP / VPN"
+ const-string v3, ""
+ invoke-static {}, Lcom/vlessforu/vpn/data/WarpMode;->isEnabled()Z
+ move-result v4
+ new-instance v5, Lcom/vlessforu/vpn/ui/WarpModeToggleCallback;
+ invoke-direct {v5}, Lcom/vlessforu/vpn/ui/WarpModeToggleCallback;-><init>()V
+ const/4 v6, 0x0
+ move-object v7, p0
+ move v8, p1
+ const/4 v9, 0x0
+ invoke-static/range {v2 .. v9}, Lcom/vlessforu/vpn/ui/components/ModeBarKt;->SwitchRow(Ljava/lang/String;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;ZLandroidx/compose/runtime/GapComposer;II)V
+ return-void
+.end method
+""")
+# Insert in both responsive layouts before the existing blacklist/whitelist toggle.
+p, s = read("com/vlessforu/vpn/ui/components/ModeBarKt$$ExternalSyntheticLambda0.smali")
+mode_call = "    invoke-static {v5, p0, v7, p2, v4}, Lcom/vlessforu/vpn/ui/components/ServerCardKt;->ModeToggleSwitch(ZLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/GapComposer;I)V"
+if "WarpModeToggle;->Show" not in s:
+    if s.count(mode_call) != 2:
+        raise SystemExit("ModeBar switch callsites changed; refusing to place WARP control")
+    s = s.replace(mode_call, "    invoke-static {p2, v4}, Lcom/vlessforu/vpn/ui/WarpModeToggle;->Show(Landroidx/compose/runtime/GapComposer;I)V\n" + mode_call)
+write(p, s)
+
+# Reduce the original two-segment switch so both controls fit on the same row.
+p, s = read("com/vlessforu/vpn/ui/components/ServerCardKt.smali")
+sig = ".method public static final ModeToggleSwitch(ZLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/GapComposer;I)V"
+a = s.find(sig)
+b = s.find(".end method", a)
+if a < 0 or b < 0:
+    raise SystemExit("ModeToggleSwitch method missing")
+body = s[a:b]
+body = body.replace("const/high16 v4, 0x43780000    # 248.0f", "const/high16 v4, 0x43160000    # 150.0f", 1)
+if "0x43160000" not in body:
+    raise SystemExit("Could not compact blacklist/whitelist switch")
+s = s[:a] + body + s[b:]
+write(p, s)
+
+print("WARP/VPN switch is now compact and left of blacklist/whitelist; all local profiles are included, canonical duplicates removed, and pings persisted to source subscriptions.")
