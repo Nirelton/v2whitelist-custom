@@ -79,10 +79,10 @@ if "AutoRecovery;->prepare" not in s:
     replacement = """    iget-object v1, p0, Lcom/vlessforu/vpn/net/NetworkProbe$observe$2;->L$5:Ljava/lang/Object;
     check-cast v1, Lcom/vlessforu/vpn/core/ServerProfile;
     invoke-static {v0, v1}, Lcom/vlessforu/vpn/service/AutoRecovery;->prepare(Lcom/vlessforu/vpn/service/VlessForUVpnService;Lcom/vlessforu/vpn/core/ServerProfile;)Ljava/lang/String;
-    move-result-object v6
+    move-result-object v5
     const/16 v2, 0xe
     const/4 v4, 0x0
-    invoke-static {v0, v6, v6, v4, v2}, Lcom/vlessforu/vpn/service/VlessForUVpnService;->connect$default(Lcom/vlessforu/vpn/service/VlessForUVpnService;Ljava/lang/String;Lcom/vlessforu/vpn/core/ConnectionMode;ZI)V"""
+    invoke-static {v0, v5, v6, v4, v2}, Lcom/vlessforu/vpn/service/VlessForUVpnService;->connect$default(Lcom/vlessforu/vpn/service/VlessForUVpnService;Ljava/lang/String;Lcom/vlessforu/vpn/core/ConnectionMode;ZI)V"""
     call_end = s.find("\n", call_at)
     if call_end < 0:
         raise SystemExit("Automatic failover call line is unterminated")
