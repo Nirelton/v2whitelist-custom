@@ -162,7 +162,7 @@ if "updatePingsForSubscription(Ljava/util/Map;Lcom/vlessforu/vpn/data/Subscripti
     invoke-static {v2, v0}, Lcom/vlessforu/vpn/data/ServerRepository;->persist(Lcom/vlessforu/vpn/data/Subscription;Ljava/util/List;)V
 
     :cond_4""" + c[tail_end + len("    :cond_4"):]
-    s += "\\n" + c
+    s += "\n" + c
 
 if "updatePingsAllSubscriptions(Ljava/util/Map;)V" not in s:
     s += """
