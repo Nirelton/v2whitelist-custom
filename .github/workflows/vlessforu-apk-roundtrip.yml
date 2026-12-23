@@ -89,6 +89,7 @@ jobs:
             okhttp3/Request.smali \
             okhttp3/Request\$Builder.smali \
             okhttp3/Dispatcher.smali \
+            okhttp3/ConnectionPool.smali \
             okhttp3/HttpUrl.smali \
             okhttp3/Headers.smali \
             okhttp3/ResponseBody\$Companion\$asResponseBody\$1.smali \
