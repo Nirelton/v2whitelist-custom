@@ -252,6 +252,35 @@ if "getAllSubscriptionServers()Ljava/util/List;" not in body:
     s = s[:a] + body + s[b:]
 put(p, s)
 
+# Keep the shared pool coherent when the active subscription or subscription set changes.
+p, s = file("com/vlessforu/vpn/data/ServerRepository.smali")
+a = s.find(".method public static activate(Ljava/lang/String;)V")
+b = s.find(".end method", a)
+body = s[a:b]
+if "rebuildScanPool()V" not in body:
+    marker = "    monitor-exit v0"
+    if marker not in body: raise SystemExit("activate tail changed")
+    body = body.replace(marker, "    invoke-static {}, Lcom/vlessforu/vpn/data/ServerRepository;->rebuildScanPool()V\n\n" + marker, 1)
+    s = s[:a] + body + s[b:]
+put(p, s)
+
+p, s = file("com/vlessforu/vpn/data/SubscriptionStore.smali")
+a = s.find(".method public static publish()V")
+b = s.find(".end method", a)
+body = s[a:b]
+if "rebuildScanPool()V" not in body:
+    marker = "    return-void"
+    inject = """    invoke-static {}, Lcom/vlessforu/vpn/data/ScanAllSubscriptions;->isEnabled()Z
+    move-result v3
+    if-eqz v3, :publish_pool_done
+    invoke-static {}, Lcom/vlessforu/vpn/data/ServerRepository;->rebuildScanPool()V
+    :publish_pool_done
+    return-void"""
+    if marker not in body: raise SystemExit("SubscriptionStore.publish tail changed")
+    body = body.replace(marker, inject, 1)
+    s = s[:a] + body + s[b:]
+put(p, s)
+
 # Visible setting in the existing Subscriptions settings page.
 p, s = file("com/vlessforu/vpn/ui/components/ModeBarKt.smali")
 a = s.find(".method public static final SubscriptionsPage(")
