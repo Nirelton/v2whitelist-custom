@@ -17,10 +17,10 @@ if end < 0:
     raise SystemExit("isUnhealthy terminator not found")
 body = source[start:end]
 
-old_consecutive = "    const/4 v3, 0x2\n\n    .line 81"
-new_consecutive = "    const/4 v3, 0x3\n\n    .line 81"
-old_total = "    const/4 p1, 0x3\n\n    .line 127"
-new_total = "    const/4 p1, 0x4\n\n    .line 127"
+old_consecutive = "    const/4 v3, 0x2\n\n    .line 82"
+new_consecutive = "    const/4 v3, 0x3\n\n    .line 82"
+old_total = "    const/4 p1, 0x3\n\n    .line 128"
+new_total = "    const/4 p1, 0x4\n\n    .line 128"
 
 if new_consecutive in body and new_total in body:
     print("Watchdog hysteresis already patched")
@@ -33,6 +33,7 @@ else:
     raise SystemExit("Unexpected isUnhealthy thresholds; refusing unsafe patch")
 
 check = target.read_text(encoding="utf-8")
-check_body = check[check.find(signature):check.find(".end method", check.find(signature))]
+check_start = check.find(signature)
+check_body = check[check_start:check.find(".end method", check_start)]
 if new_consecutive not in check_body or new_total not in check_body:
     raise SystemExit("Watchdog hysteresis post-patch verification failed")
