@@ -238,6 +238,7 @@ if "ScanAllSubscriptionsToggle" not in body:
     const/4 v9, 0x0
     const/4 v10, 0x0
     invoke-static/range {v3 .. v10}, Lcom/vlessforu/vpn/ui/components/ModeBarKt;->SwitchRow(Ljava/lang/String;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;ZLandroidx/compose/runtime/GapComposer;II)V
+    move-object v7, v8
     invoke-static {v12, v7}, Lcom/vlessforu/vpn/ui/components/ModeBarKt;->Divider(ILandroidx/compose/runtime/GapComposer;)V
     .line 90"""
     if anchor not in body: raise SystemExit("SubscriptionsPage UI insertion anchor changed")
