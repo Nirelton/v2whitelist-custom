@@ -447,15 +447,15 @@ warp_helper = r""".class public final Lcom/vlessforu/vpn/data/WarpProfile;
  return-object v0
 .end method
 .method public static mapPings(Ljava/util/Map;Ljava/util/List;Ljava/util/List;)Ljava/util/Map;
- .locals 9
+ .locals 6
  new-instance v0, Ljava/util/HashMap;
  invoke-direct {v0}, Ljava/util/HashMap;-><init>()V
- invoke-interface {p1}, Ljava/util/List;->iterator()Ljava/util/Iterator;
+ invoke-interface {p2}, Ljava/util/List;->iterator()Ljava/util/Iterator;
  move-result-object v1
- :warp_ping_source
+ :warp_ping_build
  invoke-interface {v1}, Ljava/util/Iterator;->hasNext()Z
  move-result v2
- if-eqz v2, :warp_ping_done
+ if-eqz v2, :warp_ping_apply_start
  invoke-interface {v1}, Ljava/util/Iterator;->next()Ljava/lang/Object;
  move-result-object v2
  check-cast v2, Lcom/vlessforu/vpn/core/ServerProfile;
@@ -463,33 +463,34 @@ warp_helper = r""".class public final Lcom/vlessforu/vpn/data/WarpProfile;
  move-result-object v3
  invoke-interface {p0, v3}, Ljava/util/Map;->get(Ljava/lang/Object;)Ljava/lang/Object;
  move-result-object v4
- if-nez v4, :warp_ping_put
+ if-eqz v4, :warp_ping_build
  invoke-static {v2}, Lcom/vlessforu/vpn/data/WarpProfile;->key(Lcom/vlessforu/vpn/core/ServerProfile;)Ljava/lang/String;
- move-result-object v5
- invoke-interface {p2}, Ljava/util/List;->iterator()Ljava/util/Iterator;
- move-result-object v6
- :warp_ping_match
- invoke-interface {v6}, Ljava/util/Iterator;->hasNext()Z
- move-result v7
- if-eqz v7, :warp_ping_put
- invoke-interface {v6}, Ljava/util/Iterator;->next()Ljava/lang/Object;
- move-result-object v7
- check-cast v7, Lcom/vlessforu/vpn/core/ServerProfile;
- invoke-static {v7}, Lcom/vlessforu/vpn/data/WarpProfile;->key(Lcom/vlessforu/vpn/core/ServerProfile;)Ljava/lang/String;
- move-result-object v8
- invoke-virtual {v5, v8}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
- move-result v8
- if-eqz v8, :warp_ping_match
- invoke-virtual {v7}, Lcom/vlessforu/vpn/core/ServerProfile;->getId()Ljava/lang/String;
- move-result-object v8
- invoke-interface {p0, v8}, Ljava/util/Map;->get(Ljava/lang/Object;)Ljava/lang/Object;
- move-result-object v4
- :warp_ping_put
- if-eqz v4, :warp_ping_source
+ move-result-object v3
  invoke-interface {v0, v3, v4}, Ljava/util/Map;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
- goto :warp_ping_source
+ goto :warp_ping_build
+ :warp_ping_apply_start
+ new-instance v5, Ljava/util/HashMap;
+ invoke-direct {v5}, Ljava/util/HashMap;-><init>()V
+ invoke-interface {p1}, Ljava/util/List;->iterator()Ljava/util/Iterator;
+ move-result-object v1
+ :warp_ping_apply
+ invoke-interface {v1}, Ljava/util/Iterator;->hasNext()Z
+ move-result v2
+ if-eqz v2, :warp_ping_done
+ invoke-interface {v1}, Ljava/util/Iterator;->next()Ljava/lang/Object;
+ move-result-object v2
+ check-cast v2, Lcom/vlessforu/vpn/core/ServerProfile;
+ invoke-static {v2}, Lcom/vlessforu/vpn/data/WarpProfile;->key(Lcom/vlessforu/vpn/core/ServerProfile;)Ljava/lang/String;
+ move-result-object v3
+ invoke-interface {v0, v3}, Ljava/util/Map;->get(Ljava/lang/Object;)Ljava/lang/Object;
+ move-result-object v4
+ if-eqz v4, :warp_ping_apply
+ invoke-virtual {v2}, Lcom/vlessforu/vpn/core/ServerProfile;->getId()Ljava/lang/String;
+ move-result-object v3
+ invoke-interface {v5, v3, v4}, Ljava/util/Map;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+ goto :warp_ping_apply
  :warp_ping_done
- return-object v0
+ return-object v5
 .end method
 """
 p = smali / "com/vlessforu/vpn/data/WarpProfile.smali"
@@ -624,6 +625,7 @@ wb = s.find(".end method", wa)
 if wa < 0 or wb < 0:
     raise SystemExit("SwitchRow method missing")
 switch_body = s[wa:wb]
+switch_body = switch_body.replace(".locals 27", ".locals 33", 1)
 if "warp_switch_full_width" not in switch_body:
     needle = "invoke-static {v6, v7}, Landroidx/compose/foundation/layout/SizeKt;->fillMaxWidth(Landroidx/compose/ui/Modifier;F)Landroidx/compose/ui/Modifier;"
     end_needle = "move-result-object v6"
@@ -639,6 +641,14 @@ if "warp_switch_full_width" not in switch_body:
     if-eqz v7, :warp_switch_full_width
     const/high16 v7, 0x43000000
     invoke-static {v6, v7}, Landroidx/compose/foundation/layout/SizeKt;->width-3ABfNKs(Landroidx/compose/ui/Modifier;F)Landroidx/compose/ui/Modifier;
+    move-result-object v6
+    move-object/from16 v27, v6
+    const/4 v28, 0x0
+    const/4 v29, 0x0
+    const/high16 v30, 0x43140000
+    const/4 v31, 0x0
+    const/4 v32, 0x0
+    invoke-static/range {v27 .. v32}, Landroidx/compose/foundation/layout/OffsetKt;->padding-qDBjuR0$default(Landroidx/compose/ui/Modifier;FFFFI)Landroidx/compose/ui/Modifier;
     move-result-object v6
     goto :warp_switch_width_ready
     :warp_switch_full_width
@@ -671,12 +681,24 @@ write(p, r""".class public final Lcom/vlessforu/vpn/ui/WarpModeToggle;
 .end method
 """)
 # Insert in both responsive layouts before the existing blacklist/whitelist toggle.
-p, s = read("com/vlessforu/vpn/ui/components/ModeBarKt$$ExternalSyntheticLambda0.smali")
+p, s = read("com/vlessforu/vpn/ui/components/ModeBarKt$ExternalSyntheticLambda0.smali")
+s = s.replace(".locals 12", ".locals 18", 1)
 mode_call = "    invoke-static {v5, p0, v7, p2, v4}, Lcom/vlessforu/vpn/ui/components/ServerCardKt;->ModeToggleSwitch(ZLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/GapComposer;I)V"
+mode_replacement = """    invoke-static {p2, v4}, Lcom/vlessforu/vpn/ui/WarpModeToggle;->Show(Landroidx/compose/runtime/GapComposer;I)V
+    sget-object v7, Landroidx/compose/ui/Modifier$Companion;->$INSTANCE:Landroidx/compose/ui/Modifier$Companion;
+    move-object/from16 v12, v7
+    const/4 v13, 0x0
+    const/4 v14, 0x0
+    const/high16 v15, 0x43140000
+    const/4 v16, 0x0
+    const/4 v17, 0x0
+    invoke-static/range {v12 .. v17}, Landroidx/compose/foundation/layout/OffsetKt;->padding-qDBjuR0$default(Landroidx/compose/ui/Modifier;FFFFI)Landroidx/compose/ui/Modifier;
+    move-result-object v7
+""" + mode_call
 if "WarpModeToggle;->Show" not in s:
     if s.count(mode_call) != 2:
         raise SystemExit("ModeBar switch callsites changed; refusing to place WARP control")
-    s = s.replace(mode_call, "    invoke-static {p2, v4}, Lcom/vlessforu/vpn/ui/WarpModeToggle;->Show(Landroidx/compose/runtime/GapComposer;I)V\n" + mode_call)
+    s = s.replace(mode_call, mode_replacement)
 write(p, s)
 
 # Reduce the original two-segment switch so both controls fit on the same row.
