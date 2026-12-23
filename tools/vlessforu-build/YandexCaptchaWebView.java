@@ -124,7 +124,7 @@ public final class YandexCaptchaWebView {
             try {
                 webView.evaluateJavascript(SOLVER_JS, value -> {
                     if (finished) return;
-                    String status = value == null ? "" : value.replace("\", "").trim();
+                    String status = value == null ? "" : value.replace("\"", "").trim();
                     String cookie = collectCookies();
                     boolean validSession = cookie.contains("spravka=") || cookie.contains("yandexuid=");
                     boolean pagePassed = "CONFIGS_FOUND".equals(status) || "CLEAN_TRANSLATE".equals(status);
