@@ -50,7 +50,7 @@ put(p, """.class public final Lcom/vlessforu/vpn/data/ScanAllSubscriptions;
  invoke-static {v0}, Landroidx/compose/runtime/Updater;->mutableStateOf$default(Ljava/lang/Object;)Landroidx/compose/runtime/ParcelableSnapshotMutableState;
  move-result-object v0
  sput-object v0, Lcom/vlessforu/vpn/data/ScanAllSubscriptions;->enabledState:Landroidx/compose/runtime/ParcelableSnapshotMutableState;
- invoke-static {}, Lcom/vlessforu/vpn/data/ServerRepository;->rebuildScanPool()V
+ # Do not touch SubscriptionStore while this class is being initialized.
  return-void
 .end method
 .method public static isEnabled()Z
