@@ -59,7 +59,6 @@ jobs:
           apktool d -f input/vlessforu-original.apk -o output/decoded
           python3 tools/vlessforu-build/patch_stability.py output/decoded
           python3 tools/vlessforu-build/patch_scan_all.py output/decoded
-          python3 tools/vlessforu-build/patch_yandex.py output/decoded
           python3 tools/vlessforu-build/patch_refresh_all.py output/decoded
           python3 tools/vlessforu-build/patch_network_gate.py output/decoded
           python3 tools/vlessforu-build/rename_package.py output/decoded
