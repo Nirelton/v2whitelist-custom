@@ -16,7 +16,7 @@ if f'package="{old}"' not in xml:
 # Update package identity and package-scoped permissions/provider authorities.
 xml = xml.replace(f'package="{old}"', f'package="{new}"', 1)
 xml = xml.replace(old, new)
-xml = re.sub(r'android:versionName="[^"]+"', 'android:versionName="3.0-custom"', xml, count=1)
+xml = re.sub(r'android:versionName="[^"]+"', 'android:versionName="3.0.c"', xml, count=1)
 
 # Android 14+ requires the service's declared FGS type to include SPECIAL_USE
 # when the app calls startForeground(..., FOREGROUND_SERVICE_TYPE_SPECIAL_USE).
@@ -103,7 +103,7 @@ if 'android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE' not in final_manifest:
 # Keep Android version metadata consistent with the custom app identity.
 apktool_yml = root / "apktool.yml"
 yml = apktool_yml.read_text(encoding="utf-8")
-yml, version_count = re.subn(r"(?m)^(\s*versionName:\s*).+$", r"\g<1>3.0-custom", yml, count=1)
+yml, version_count = re.subn(r"(?m)^(\s*versionName:\s*).+$", r"\g<1>3.0.c", yml, count=1)
 if version_count != 1:
     raise SystemExit("Could not update apktool versionName")
 yml, code_count = re.subn(r"(?m)^(\s*versionCode:\s*).+$", r"\g<1>300", yml, count=1)
