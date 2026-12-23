@@ -1,0 +1,246 @@
+#!/usr/bin/env python3
+"""Add a persisted all-subscriptions scan mode without modifying scanner internals."""
+from pathlib import Path
+import re, sys
+
+root = Path(sys.argv[1])
+smali = root / "smali"
+
+def file(rel):
+    p = smali / rel
+    if not p.exists():
+        raise SystemExit("Missing expected file: " + str(p))
+    return p, p.read_text(encoding="utf-8")
+
+def put(p, s):
+    p.write_text(s, encoding="utf-8")
+
+# A separate MMKV flag; the existing delegated-property entry is reused only as
+# the non-null KProperty argument required by the delegate implementation.
+p, s = file("com/vlessforu/vpn/data/Prefs.smali")
+if "scanAllSubscriptions$delegate" not in s:
+    anchor = ".field public static final sortServersByPing$delegate:Lcom/vlessforu/vpn/data/Prefs$bool$1;"
+    if anchor not in s: raise SystemExit("Prefs field anchor changed")
+    s = s.replace(anchor, anchor + "\n.field public static final scanAllSubscriptions$delegate:Lcom/vlessforu/vpn/data/Prefs$bool$1;", 1)
+    anchor = "    sput-object v0, Lcom/vlessforu/vpn/data/Prefs;->backgroundSubscriptionCheck$delegate:Lcom/vlessforu/vpn/data/Prefs$bool$1;"
+    init = anchor + """
+    new-instance v0, Lcom/vlessforu/vpn/data/Prefs$bool$1;
+    const-string v2, "scan_all_subscriptions"
+    const/4 v3, 0x0
+    invoke-direct {v0, v2, v3}, Lcom/vlessforu/vpn/data/Prefs$bool$1;-><init>(Ljava/lang/String;Z)V
+    sput-object v0, Lcom/vlessforu/vpn/data/Prefs;->scanAllSubscriptions$delegate:Lcom/vlessforu/vpn/data/Prefs$bool$1;"""
+    if anchor not in s: raise SystemExit("Prefs init anchor changed")
+    put(p, s.replace(anchor, init, 1))
+
+# Observable bridge: Compose observes this state; writes are persisted in MMKV.
+p = smali / "com/vlessforu/vpn/data/ScanAllSubscriptions.smali"
+p.parent.mkdir(parents=True, exist_ok=True)
+put(p, """.class public final Lcom/vlessforu/vpn/data/ScanAllSubscriptions;
+.super Ljava/lang/Object;
+.field private static final enabledState:Landroidx/compose/runtime/ParcelableSnapshotMutableState;
+.method static constructor <clinit>()V
+ .locals 4
+ sget-object v0, Lcom/vlessforu/vpn/data/Prefs;->INSTANCE:Lcom/vlessforu/vpn/data/Prefs;
+ sget-object v1, Lcom/vlessforu/vpn/data/Prefs;->scanAllSubscriptions$delegate:Lcom/vlessforu/vpn/data/Prefs$bool$1;
+ sget-object v2, Lcom/vlessforu/vpn/data/Prefs;->$$delegatedProperties:[Lkotlin/reflect/KProperty;
+ const/4 v3, 0x3
+ aget-object v2, v2, v3
+ invoke-virtual {v1, v0, v2}, Lcom/vlessforu/vpn/data/Prefs$bool$1;->getValue(Ljava/lang/Object;Lkotlin/reflect/KProperty;)Ljava/lang/Boolean;
+ move-result-object v0
+ invoke-static {v0}, Landroidx/compose/runtime/Updater;->mutableStateOf$default(Ljava/lang/Object;)Landroidx/compose/runtime/ParcelableSnapshotMutableState;
+ move-result-object v0
+ sput-object v0, Lcom/vlessforu/vpn/data/ScanAllSubscriptions;->enabledState:Landroidx/compose/runtime/ParcelableSnapshotMutableState;
+ return-void
+.end method
+.method public static isEnabled()Z
+ .locals 1
+ sget-object v0, Lcom/vlessforu/vpn/data/ScanAllSubscriptions;->enabledState:Landroidx/compose/runtime/ParcelableSnapshotMutableState;
+ invoke-virtual {v0}, Landroidx/compose/runtime/ParcelableSnapshotMutableState;->getValue()Ljava/lang/Object;
+ move-result-object v0
+ check-cast v0, Ljava/lang/Boolean;
+ invoke-virtual {v0}, Ljava/lang/Boolean;->booleanValue()Z
+ move-result v0
+ return v0
+.end method
+.method public static setEnabled(Z)V
+ .locals 4
+ sget-object v0, Lcom/vlessforu/vpn/data/Prefs;->INSTANCE:Lcom/vlessforu/vpn/data/Prefs;
+ sget-object v1, Lcom/vlessforu/vpn/data/Prefs;->scanAllSubscriptions$delegate:Lcom/vlessforu/vpn/data/Prefs$bool$1;
+ sget-object v2, Lcom/vlessforu/vpn/data/Prefs;->$$delegatedProperties:[Lkotlin/reflect/KProperty;
+ const/4 v3, 0x3
+ aget-object v2, v2, v3
+ invoke-virtual {v1, v0, v2, p0}, Lcom/vlessforu/vpn/data/Prefs$bool$1;->setValue(Ljava/lang/Object;Lkotlin/reflect/KProperty;Z)V
+ invoke-static {p0}, Ljava/lang/Boolean;->valueOf(Z)Ljava/lang/Boolean;
+ move-result-object v0
+ sget-object v1, Lcom/vlessforu/vpn/data/ScanAllSubscriptions;->enabledState:Landroidx/compose/runtime/ParcelableSnapshotMutableState;
+ invoke-virtual {v1, v0}, Landroidx/compose/runtime/ParcelableSnapshotMutableState;->setValue(Ljava/lang/Object;)V
+ return-void
+.end method
+""")
+
+# Compose switch callback.
+p = smali / "com/vlessforu/vpn/ui/ScanAllSubscriptionsToggle.smali"
+p.parent.mkdir(parents=True, exist_ok=True)
+put(p, """.class public final Lcom/vlessforu/vpn/ui/ScanAllSubscriptionsToggle;
+.super Ljava/lang/Object;
+.implements Lkotlin/jvm/functions/Function1;
+.method public constructor <init>()V
+ .locals 0
+ invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+ return-void
+.end method
+.method public bridge synthetic invoke(Ljava/lang/Object;)Ljava/lang/Object;
+ .locals 1
+ check-cast p1, Ljava/lang/Boolean;
+ invoke-virtual {p1}, Ljava/lang/Boolean;->booleanValue()Z
+ move-result v0
+ invoke-static {v0}, Lcom/vlessforu/vpn/data/ScanAllSubscriptions;->setEnabled(Z)V
+ sget-object v0, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;
+ return-object v0
+.end method
+""")
+
+# Temporary aggregate from all non-local subscriptions; persisted stores remain separate.
+p, s = file("com/vlessforu/vpn/data/ServerRepository.smali")
+if "getAllSubscriptionServers()Ljava/util/List;" not in s:
+    method = """
+.method public static getAllSubscriptionServers()Ljava/util/List;
+ .locals 5
+ new-instance v0, Ljava/util/ArrayList;
+ invoke-direct {v0}, Ljava/util/ArrayList;-><init>()V
+ sget-object v1, Lcom/vlessforu/vpn/data/SubscriptionStore;->_subscriptions:Lkotlinx/coroutines/flow/StateFlowImpl;
+ invoke-virtual {v1}, Lkotlinx/coroutines/flow/StateFlowImpl;->getValue()Ljava/lang/Object;
+ move-result-object v1
+ check-cast v1, Ljava/util/List;
+ invoke-interface {v1}, Ljava/util/List;->iterator()Ljava/util/Iterator;
+ move-result-object v2
+ :scan_all_loop
+ invoke-interface {v2}, Ljava/util/Iterator;->hasNext()Z
+ move-result v3
+ if-eqz v3, :scan_all_done
+ invoke-interface {v2}, Ljava/util/Iterator;->next()Ljava/lang/Object;
+ move-result-object v3
+ check-cast v3, Lcom/vlessforu/vpn/data/Subscription;
+ invoke-virtual {v3}, Lcom/vlessforu/vpn/data/Subscription;->isLocal()Z
+ move-result v4
+ if-nez v4, :scan_all_loop
+ invoke-static {v3}, Lcom/vlessforu/vpn/data/ServerRepository;->loadServers(Lcom/vlessforu/vpn/data/Subscription;)Ljava/util/List;
+ move-result-object v4
+ invoke-virtual {v0, v4}, Ljava/util/ArrayList;->addAll(Ljava/util/Collection;)Z
+ goto :scan_all_loop
+ :scan_all_done
+ return-object v0
+.end method
+"""
+    anchor = ".method public static getCurrent()Ljava/util/List;"
+    if anchor not in s: raise SystemExit("ServerRepository.getCurrent anchor changed")
+    s = s.replace(anchor, method + "\n" + anchor, 1)
+
+# Generalize the existing, proven ping-copy/persist routine for an arbitrary subscription.
+if "updatePingsForSubscription(Ljava/util/Map;Lcom/vlessforu/vpn/data/Subscription;)V" not in s:
+    m = re.search(r"(?ms)^\\.method public static updatePings\\(Ljava/util/Map;Z\\)V\\n.*?^\\.end method\\n", s)
+    if not m: raise SystemExit("updatePings method not found")
+    c = m.group(0).replace(".method public static updatePings(Ljava/util/Map;Z)V",
+        ".method public static updatePingsForSubscription(Ljava/util/Map;Lcom/vlessforu/vpn/data/Subscription;)V", 1)
+    c = c.replace("invoke-static {}, Lcom/vlessforu/vpn/data/ServerRepository;->getCurrent()Ljava/util/List;",
+        "invoke-static {p1}, Lcom/vlessforu/vpn/data/ServerRepository;->loadServers(Lcom/vlessforu/vpn/data/Subscription;)Ljava/util/List;")
+    c = c.replace("invoke-static {}, Lcom/vlessforu/vpn/data/SubscriptionStore;->getActive()Lcom/vlessforu/vpn/data/Subscription;",
+        "move-object v2, p1")
+    c = c.replace("invoke-static {v2, v0}, Lcom/vlessforu/vpn/data/ServerRepository;->persist(Lcom/vlessforu/vpn/data/Subscription;Ljava/util/List;)V",
+        "invoke-static {p1, v0}, Lcom/vlessforu/vpn/data/ServerRepository;->persist(Lcom/vlessforu/vpn/data/Subscription;Ljava/util/List;)V")
+    if c.count("loadServers(Lcom/vlessforu/vpn/data/Subscription;)Ljava/util/List;") != 2:
+        raise SystemExit("Per-subscription ping updater clone validation failed")
+    s += "\n" + c
+
+if "updatePingsAllSubscriptions(Ljava/util/Map;)V" not in s:
+    s += """
+.method public static updatePingsAllSubscriptions(Ljava/util/Map;)V
+ .locals 4
+ sget-object v0, Lcom/vlessforu/vpn/data/SubscriptionStore;->_subscriptions:Lkotlinx/coroutines/flow/StateFlowImpl;
+ invoke-virtual {v0}, Lkotlinx/coroutines/flow/StateFlowImpl;->getValue()Ljava/lang/Object;
+ move-result-object v0
+ check-cast v0, Ljava/util/List;
+ invoke-interface {v0}, Ljava/util/List;->iterator()Ljava/util/Iterator;
+ move-result-object v1
+ :update_all_ping_loop
+ invoke-interface {v1}, Ljava/util/Iterator;->hasNext()Z
+ move-result v2
+ if-eqz v2, :update_all_ping_done
+ invoke-interface {v1}, Ljava/util/Iterator;->next()Ljava/lang/Object;
+ move-result-object v2
+ check-cast v2, Lcom/vlessforu/vpn/data/Subscription;
+ invoke-virtual {v2}, Lcom/vlessforu/vpn/data/Subscription;->isLocal()Z
+ move-result v3
+ if-nez v3, :update_all_ping_loop
+ invoke-static {p0, v2}, Lcom/vlessforu/vpn/data/ServerRepository;->updatePingsForSubscription(Ljava/util/Map;Lcom/vlessforu/vpn/data/Subscription;)V
+ goto :update_all_ping_loop
+ :update_all_ping_done
+ return-void
+.end method
+"""
+
+# Only persist all-subscription results when updatePings is called with persist=true and the switch is ON.
+a = s.find(".method public static updatePings(Ljava/util/Map;Z)V")
+b = s.find(".end method", a)
+body = s[a:b]
+if "updatePingsAllSubscriptions(Ljava/util/Map;)V" not in body:
+    anchor = "    :cond_4\\n    monitor-exit v1"
+    inject = """    :cond_4
+    if-eqz p1, :skip_scan_all_persist
+    invoke-static {}, Lcom/vlessforu/vpn/data/ScanAllSubscriptions;->isEnabled()Z
+    move-result v0
+    if-eqz v0, :skip_scan_all_persist
+    invoke-static/range {p0 .. p0}, Lcom/vlessforu/vpn/data/ServerRepository;->updatePingsAllSubscriptions(Ljava/util/Map;)V
+    :skip_scan_all_persist
+    monitor-exit v1"""
+    if anchor not in body: raise SystemExit("updatePings persistence tail changed")
+    body = body.replace(anchor, inject, 1)
+    s = s[:a] + body + s[b:]
+put(p, s)
+
+# Alter only the list passed into the existing scan coordinator.
+p, s = file("com/vlessforu/vpn/ui/MainViewModel.smali")
+a = s.find(".method public final testPingAll()V")
+b = s.find(".end method", a)
+body = s[a:b]
+if "getAllSubscriptionServers()Ljava/util/List;" not in body:
+    anchor = "    check-cast v0, Ljava/util/List;\\n\\n    .line 10"
+    inject = """    check-cast v0, Ljava/util/List;
+    invoke-static {}, Lcom/vlessforu/vpn/data/ScanAllSubscriptions;->isEnabled()Z
+    move-result v1
+    if-eqz v1, :scan_all_input_ready
+    invoke-static {}, Lcom/vlessforu/vpn/data/ServerRepository;->getAllSubscriptionServers()Ljava/util/List;
+    move-result-object v0
+    :scan_all_input_ready
+    .line 10"""
+    if anchor not in body: raise SystemExit("testPingAll insertion anchor changed")
+    body = body.replace(anchor, inject, 1)
+    s = s[:a] + body + s[b:]
+put(p, s)
+
+# Visible setting in the existing Subscriptions settings page.
+p, s = file("com/vlessforu/vpn/ui/components/ModeBarKt.smali")
+a = s.find(".method public static final SubscriptionsPage(")
+b = s.find(".end method", a)
+body = s[a:b]
+if "ScanAllSubscriptionsToggle" not in body:
+    anchor = "    invoke-static {v12, v7}, Lcom/vlessforu/vpn/ui/components/ModeBarKt;->Divider(ILandroidx/compose/runtime/GapComposer;)V\\n\\n    .line 90"
+    inject = """    invoke-static {v12, v7}, Lcom/vlessforu/vpn/ui/components/ModeBarKt;->Divider(ILandroidx/compose/runtime/GapComposer;)V
+    const-string v3, "Сканировать все подписки"
+    const-string v4, "Проверять серверы из всех добавленных подписок, не объединяя их хранение"
+    invoke-static {}, Lcom/vlessforu/vpn/data/ScanAllSubscriptions;->isEnabled()Z
+    move-result v5
+    new-instance v6, Lcom/vlessforu/vpn/ui/ScanAllSubscriptionsToggle;
+    invoke-direct {v6}, Lcom/vlessforu/vpn/ui/ScanAllSubscriptionsToggle;-><init>()V
+    const/4 v8, 0x1
+    const/4 v9, 0x0
+    const/4 v10, 0x0
+    invoke-static/range {v3 .. v10}, Lcom/vlessforu/vpn/ui/components/ModeBarKt;->SwitchRow(Ljava/lang/String;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;ZLandroidx/compose/runtime/GapComposer;II)V
+    invoke-static {v12, v7}, Lcom/vlessforu/vpn/ui/components/ModeBarKt;->Divider(ILandroidx/compose/runtime/GapComposer;)V
+    .line 90"""
+    if anchor not in body: raise SystemExit("SubscriptionsPage UI insertion anchor changed")
+    body = body.replace(anchor, inject, 1)
+    s = s[:a] + body + s[b:]
+put(p, s)
+
+print("Scan-all integration patched; scanner internals and WARP untouched.")
