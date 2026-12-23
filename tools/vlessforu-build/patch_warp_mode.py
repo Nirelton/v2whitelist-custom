@@ -743,11 +743,11 @@ wb = s.find(".end method", wa)
 if wa < 0 or wb < 0:
     raise SystemExit("wakeUp method missing during WARP recovery guard")
 wbody = s[wa:wb]
-teardown = "    invoke-virtual {p0}, Lcom/vlessforu/vpn/service/VlessForUVpnService;->teardownLocked()V"
-if "WarpMode;->isActiveWarp" not in wbody and teardown in wbody:
-    wbody = wbody.replace(teardown, """    invoke-static {p0}, Lcom/vlessforu/vpn/data/WarpMode;->isActiveWarp(Lcom/vlessforu/vpn/service/VlessForUVpnService;)Z
+lock_start = "    iget-object v0, p0, Lcom/vlessforu/vpn/service/VlessForUVpnService;->tunnelLock:Ljava/lang/Object;"
+if "WarpMode;->isActiveWarp" not in wbody and lock_start in wbody:
+    wbody = wbody.replace(lock_start, """    invoke-static {p0}, Lcom/vlessforu/vpn/data/WarpMode;->isActiveWarp(Lcom/vlessforu/vpn/service/VlessForUVpnService;)Z
     move-result v1
     if-nez v1, :auto_recovery_reset_done
-    invoke-virtual {p0}, Lcom/vlessforu/vpn/service/VlessForUVpnService;->teardownLocked()V""", 1)
+    iget-object v0, p0, Lcom/vlessforu/vpn/service/VlessForUVpnService;->tunnelLock:Ljava/lang/Object;""", 1)
     s = s[:wa] + wbody + s[wb:]
 write(p, s)
