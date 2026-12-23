@@ -69,7 +69,7 @@ jobs:
             -keyalg RSA -keysize 2048 -validity 3650 \
             -dname "CN=VlessForU 3.0 Custom,O=Local Build,C=US"
           zipalign -f -p 4 output/vlessforu-custom-unsigned.apk output/vlessforu-custom-aligned.apk
-          apksigner sign --ks output/custom-test.jks --ks-pass pass:changeit \
+          apksigner sign --ks output/vlessforu-3-custom-test.jks --ks-pass pass:changeit \
             --key-pass pass:changeit --out output/vlessforu-custom.apk \
             output/vlessforu-custom-aligned.apk
           apksigner verify --verbose --print-certs output/vlessforu-custom.apk | tee output/signature-verification.txt
