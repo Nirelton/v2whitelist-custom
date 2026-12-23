@@ -139,3 +139,27 @@ The older Yandex Cloud Function experiment is not the ProBel mechanism: its endp
 - The user explicitly rejects accumulating superficial UI/code patches. If a control is absent or a feature is wired incorrectly, refactor the underlying integration rather than adding another duplicate workaround.
 - Existing scanner internals are a hard freeze. Only change the list supplied to it and the persistence/ownership plumbing around its results.
 - The 60-second retry delay has already been removed; the maximum delay is 30 seconds. Do not make aggressive VPN lifecycle changes without evidence.
+
+
+## Integrated VlessForU 3.0 Custom build — 2026-12-23
+
+Build commit: `1d97c9f3cdd705a16ef3db7622987d92e194e7ba`  
+CI run: `51215928482` (success)  
+Artifact: `17612754418` (`vlessforu-3-custom-side-by-side`)
+
+### Implemented
+
+- **Scan all subscriptions**: a persisted switch is added to the subscription/settings UI. OFF scans the active subscription; ON supplies the existing scanner with a temporary aggregate of all non-local subscriptions. The underlying scanner and its timing/parallelism/selection rules are unchanged. Ping results are written back to each original subscription store by server ID; subscriptions remain separate.
+- **Refresh all subscriptions**: a row is added to the subscription sheet. It walks non-local subscriptions sequentially through the existing `refreshFromNetwork` pipeline, uses its existing refresh mutex and route fallback, isolates ordinary per-subscription failures, and does not change the active subscription. The existing refresh state drives the progress indicator.
+- **Yandex fallback**: when whitelist mode is active, a Yandex Translate transport is appended after the ordinary tunnel/direct routes (after their existing ordering logic). It encodes the subscription URL, extracts translated `<pre>` content, decodes HTML entities, rejects CAPTCHA/rate-limit/error/invalid responses, and returns validated text to the existing parser/persistence path. Normal TLS validation remains enabled. It is not attempted before the normal routes.
+- **Reconnect recovery**: failover delay is capped at 30 seconds. A wake-up event no longer cancels the pending retry and connects immediately while NetworkProbe explicitly reports `OFFLINE`; `LIMITED` and `RESTRICTED_LTE` are deliberately allowed so strict-whitelist networks are not blocked.
+- **Package identity**: `com.vlessforu.vpn.custom`, label `VlessForU 3.0 Custom`, version `3.0-custom` / code `300`. The original VlessForU package remains separate. WARP code and configuration handling were not modified.
+
+### Verification and limitations
+
+- CI successfully decoded, patched, rebuilt, zip-aligned, signed, and verified the APK.
+- APK SHA-256: `88525e80f9e605c20d7793290dd20513af563c4f76720a28cdc4007402d366e6`.
+- Signature verification: APK Signature Scheme v2 and v3 both valid.
+- Package metadata was checked: package ID and version match the values above; target SDK 35.
+- This is a build/structural verification, not a runtime test on the user's phone. Yandex availability/captcha behavior and the new UI actions still require device testing.
+- CI currently creates an ephemeral signing key. Do not install an intermediate build if you need seamless in-place updates: a later APK signed with a different key cannot update it. A persistent private key must be arranged separately; never commit it to this public repository.
