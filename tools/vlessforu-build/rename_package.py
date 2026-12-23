@@ -40,4 +40,14 @@ if f'package="{new}"' not in manifest.read_text(encoding="utf-8"):
     raise SystemExit("Package identity verification failed")
 if old in xml:
     raise SystemExit("Old package identity remains in manifest")
+# Keep Android version metadata consistent with the custom app identity.
+apktool_yml = root / "apktool.yml"
+yml = apktool_yml.read_text(encoding="utf-8")
+yml, version_count = re.subn(r"(?m)^(\\s*versionName:\\s*).+$", r"\\g<1>3.0-custom", yml, count=1)
+if version_count != 1:
+    raise SystemExit("Could not update apktool versionName")
+yml, code_count = re.subn(r"(?m)^(\\s*versionCode:\\s*).+$", r"\\g<1>300", yml, count=1)
+if code_count != 1:
+    raise SystemExit("Could not update apktool versionCode")
+apktool_yml.write_text(yml, encoding="utf-8")
 print(f"Renamed package {old} -> {new}; updated {label_count} app-name resource(s).")
