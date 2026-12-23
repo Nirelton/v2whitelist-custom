@@ -26,7 +26,6 @@ replacement = (
     + "        0x0\n"
     + "        0x1388\n"
     + "        0x3a98\n"
-    + "        0x3a98\n"
     + match.group(3)
 )
 text = text[:match.start()] + replacement + text[match.end():]
