@@ -100,7 +100,7 @@ helper.write_text(r""".class public final Lcom/vlessforu/vpn/data/PhantomSubscri
     move v9, v1
     const/4 v10, 0x0
     const/4 v11, 0x0
-    invoke-static {}, Lkotlin/collections/CollectionsKt;->emptyList()Ljava/util/List;
+    invoke-static {}, Ljava/util/Collections;->emptyList()Ljava/util/List;
     move-result-object v12
     invoke-direct/range {v2 .. v12}, Lcom/vlessforu/vpn/data/Subscription;-><init>(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/vlessforu/vpn/data/SubscriptionKind;JILcom/vlessforu/vpn/happ/SubscriptionUserInfo;ZLjava/util/List;)V
 
