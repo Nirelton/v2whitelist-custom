@@ -625,7 +625,7 @@ wb = s.find(".end method", wa)
 if wa < 0 or wb < 0:
     raise SystemExit("SwitchRow method missing")
 switch_body = s[wa:wb]
-switch_body = switch_body.replace(".locals 33", ".locals 27", 1)
+switch_body = switch_body.replace(".locals 27", ".locals 33", 1)
 if "warp_switch_full_width" not in switch_body:
     needle = "invoke-static {v6, v7}, Landroidx/compose/foundation/layout/SizeKt;->fillMaxWidth(Landroidx/compose/ui/Modifier;F)Landroidx/compose/ui/Modifier;"
     end_needle = "move-result-object v6"
@@ -641,6 +641,14 @@ if "warp_switch_full_width" not in switch_body:
     if-eqz v7, :warp_switch_full_width
     const/high16 v7, 0x43000000
     invoke-static {v6, v7}, Landroidx/compose/foundation/layout/SizeKt;->width-3ABfNKs(Landroidx/compose/ui/Modifier;F)Landroidx/compose/ui/Modifier;
+    move-result-object v6
+    move-object/from16 v27, v6
+    const/4 v28, 0x0
+    const/4 v29, 0x0
+    const/high16 v30, 0x43140000
+    const/4 v31, 0x0
+    const/4 v32, 0x0
+    invoke-static/range {v27 .. v32}, Landroidx/compose/foundation/layout/OffsetKt;->padding-qDBjuR0$default(Landroidx/compose/ui/Modifier;FFFFI)Landroidx/compose/ui/Modifier;
     move-result-object v6
     goto :warp_switch_width_ready
     :warp_switch_full_width
@@ -782,12 +790,18 @@ if la < 0 or lb < 0:
     raise SystemExit("loadServers method missing during local duplicate cleanup")
 load_body = s[la:lb]
 if "WarpProfile;->dedupe" not in load_body:
-    if load_body.count("return-object v0") != 3:
-        raise SystemExit("loadServers return shape changed; refusing unsafe dedupe insertion")
-    load_body = load_body.replace(
-        "return-object v0",
-        "invoke-static {v0}, Lcom/vlessforu/vpn/data/WarpProfile;->dedupe(Ljava/util/List;)Ljava/util/List;\n    move-result-object v0\n    return-object v0"
-    )
+    import re
+    returns = list(re.finditer(r"(?m)^(\\s*)return-object (v\\d+)$", load_body))
+    if not returns:
+        raise SystemExit("loadServers has no List return to normalize")
+    for idx, match in reversed(list(enumerate(returns))):
+        indent, reg = match.group(1), match.group(2)
+        replacement = (indent + "if-eqz " + reg + ", :warp_dedupe_null_" + str(idx) + "\\n"
+            + indent + "invoke-static {" + reg + "}, Lcom/vlessforu/vpn/data/WarpProfile;->dedupe(Ljava/util/List;)Ljava/util/List;\\n"
+            + indent + "move-result-object " + reg + "\\n"
+            + indent + ":warp_dedupe_null_" + str(idx) + "\\n"
+            + indent + "return-object " + reg)
+        load_body = load_body[:match.start()] + replacement + load_body[match.end():]
     s = s[:la] + load_body + s[lb:]
     write(p, s)
 
