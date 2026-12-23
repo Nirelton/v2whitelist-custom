@@ -51,6 +51,11 @@ Because the original signing private key is not available, a modified APK signed
 - Manual connect/disconnect and kill-switch behaviour remain correct.
 - Regression checks for restricted LTE / whitelist classification and Wi-Fi auto-resume.
 
-## Status
+## Status — integrated build 2026-12-23
 
-Investigation only. No APK behaviour has been patched yet. The offline gate and its resume path must be implemented together; changing the backoff array alone is not considered a sufficient fix.
+- The failover backoff is patched to `[0, 5, 15, 30]` seconds; the 60-second step is removed.
+- `wakeUp()` now checks `NetworkProbe.condition` and does not cancel the pending failover job or launch an immediate connection while the state is explicitly `OFFLINE`.
+- `LIMITED` and `RESTRICTED_LTE` are not blocked. The existing failover job remains responsible for its scheduled retry, so this patch does not strand the service by returning from the failover coroutine.
+- No signal-strength threshold, scanner timing, ping cutoff, or VPN/TUN lifecycle logic was changed.
+- CI build `51215928482` passed Apktool rebuild, zipalign, and APK signature verification.
+- Runtime behaviour still requires phone testing, especially whether the existing NetworkProbe/network callbacks promptly leave `OFFLINE` after mobile data returns and whether the 30-second fallback is acceptable on the user's carrier.
