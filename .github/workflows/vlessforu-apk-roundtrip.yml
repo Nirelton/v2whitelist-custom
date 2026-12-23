@@ -93,7 +93,12 @@ jobs:
             okhttp3/ResponseBody\$Companion.smali \
             okhttp3/internal/http/RealInterceptorChain.smali \
             com/vlessforu/vpn/net/Http.smali \
-            com/vlessforu/vpn/data/ServerRepository.smali; do
+            com/vlessforu/vpn/data/ServerRepository.smali \
+            com/vlessforu/vpn/data/Subscription.smali \
+            com/vlessforu/vpn/data/SubscriptionStore.smali \
+            com/vlessforu/vpn/ui/components/ModeBarKt.smali \
+            com/vlessforu/vpn/ui/MainViewModel.smali \
+            com/vlessforu/vpn/data/Prefs.smali; do
             if [ -f "output/decoded/smali/$f" ]; then
               echo "===== $f =====" >> output/yandex-diagnostics/api.txt
               cat "output/decoded/smali/$f" >> output/yandex-diagnostics/api.txt
