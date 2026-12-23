@@ -205,19 +205,19 @@ if "__refresh_all__" not in s:
 p, s = get("com/vlessforu/vpn/ui/components/SubscriptionsSheetKt$$ExternalSyntheticLambda0.smali")
 if "RefreshAllSubscriptionsAction" not in s:
     anchor = "    const v2, -0x6421a529"
-    inject = """    move-object/from16 v24, p0
-    iget-object v24, v24, Lcom/vlessforu/vpn/ui/components/SubscriptionsSheetKt$$ExternalSyntheticLambda0;->f$7:Lkotlin/jvm/functions/Function1;
-    new-instance v25, Lcom/vlessforu/vpn/ui/RefreshAllSubscriptionsAction;
-    move-object/from16 v26, v24
-    invoke-direct/range {v25 .. v26}, Lcom/vlessforu/vpn/ui/RefreshAllSubscriptionsAction;-><init>(Lkotlin/jvm/functions/Function1;)V
-    const-string v27, "Обновить все подписки"
-    const-string v28, "Последовательно, без переключения активной подписки"
-    move-object/from16 v29, v25
-    const/4 v30, 0x0
-    move-object/from16 v31, v12
-    const/4 v32, 0x0
-    const/4 v33, 0x0
-    invoke-static/range {v27 .. v33}, Lcom/vlessforu/vpn/ui/components/ModeBarKt;->NavigationRow(Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function0;ZLandroidx/compose/runtime/GapComposer;II)V
+    inject = """    move-object/from16 v3, p0
+    iget-object v3, v3, Lcom/vlessforu/vpn/ui/components/SubscriptionsSheetKt$ExternalSyntheticLambda0;->f$7:Lkotlin/jvm/functions/Function1;
+    new-instance v4, Lcom/vlessforu/vpn/ui/RefreshAllSubscriptionsAction;
+    move-object v5, v3
+    invoke-direct {v4, v5}, Lcom/vlessforu/vpn/ui/RefreshAllSubscriptionsAction;-><init>(Lkotlin/jvm/functions/Function1;)V
+    const-string v5, "Обновить все подписки"
+    const-string v6, "Последовательно, без переключения активной подписки"
+    move-object v7, v4
+    const/4 v8, 0x0
+    move-object v9, v12
+    const/4 v10, 0x0
+    const/4 v11, 0x0
+    invoke-static/range {v5 .. v11}, Lcom/vlessforu/vpn/ui/components/ModeBarKt;->NavigationRow(Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function0;ZLandroidx/compose/runtime/GapComposer;II)V
 
     const v2, -0x6421a529"""
     if anchor not in s:
