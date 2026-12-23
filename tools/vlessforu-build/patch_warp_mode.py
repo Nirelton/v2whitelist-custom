@@ -681,7 +681,7 @@ write(p, r""".class public final Lcom/vlessforu/vpn/ui/WarpModeToggle;
 .end method
 """)
 # Insert in both responsive layouts before the existing blacklist/whitelist toggle.
-p, s = read("com/vlessforu/vpn/ui/components/ModeBarKt$ExternalSyntheticLambda0.smali")
+p, s = read("com/vlessforu/vpn/ui/components/ModeBarKt$$ExternalSyntheticLambda0.smali")
 s = s.replace(".locals 12", ".locals 18", 1)
 mode_call = "    invoke-static {v5, p0, v7, p2, v4}, Lcom/vlessforu/vpn/ui/components/ServerCardKt;->ModeToggleSwitch(ZLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/GapComposer;I)V"
 mode_replacement = """    invoke-static {p2, v4}, Lcom/vlessforu/vpn/ui/WarpModeToggle;->Show(Landroidx/compose/runtime/GapComposer;I)V
