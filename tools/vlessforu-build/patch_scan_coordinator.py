@@ -14,18 +14,11 @@ b = s.find(".end method", a)
 if a < 0 or b < 0:
     raise SystemExit("Scanner flush method not found")
 body = s[a:b]
+# updatePings() now performs one source-aware fan-out when ScanAllSubscriptions is enabled.
+# Avoid a second identical fan-out from this coordinator flush.
 call = "    invoke-static {v0, p0}, Lcom/vlessforu/vpn/data/ServerRepository;->updatePings(Ljava/util/Map;Z)V"
-if "updatePingsAllSubscriptions(Ljava/util/Map;)V" not in body:
-    if call not in body:
-        raise SystemExit("Scanner flush updatePings call changed")
-    inject = call + """
-    invoke-static {}, Lcom/vlessforu/vpn/data/ScanAllSubscriptions;->isEnabled()Z
-    move-result v1
-    if-eqz v1, :scan_all_flush_done
-    invoke-static {v0}, Lcom/vlessforu/vpn/data/ServerRepository;->updatePingsAllSubscriptions(Ljava/util/Map;)V
-    :scan_all_flush_done"""
-    body = body.replace(call, inject, 1)
-    s = s[:a] + body + s[b:]
+if call not in body:
+    raise SystemExit("Scanner flush updatePings call changed")
 
 # The original finalizer persists getCurrent() to the active subscription.
 # Locate that exact finalizer by its getActive -> getCurrent -> persist sequence.
