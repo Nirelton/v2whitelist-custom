@@ -821,3 +821,55 @@ if "dedupe(Ljava/util/List;)Ljava/util/List;" not in load_body[load_body.find(pe
     invoke-static {v1, v0}, Lcom/vlessforu/vpn/data/ServerRepository;->persist(Lcom/vlessforu/vpn/data/Subscription;Ljava/util/List;)V""", 1)
     s = s[:la] + load_body + s[lb:]
     write(p, s)
+
+
+# Some file imports store a WireGuard outbound JSON even when the display protocol
+# label is generic. Detect those too, without classifying unrelated VLESS nodes.
+p, s = read("com/vlessforu/vpn/data/WarpMode.smali")
+is_warp = r""".method public static isWarpProfile(Lcom/vlessforu/vpn/core/ServerProfile;)Z
+ .locals 3
+ if-eqz p0, :not_warp_json
+ invoke-virtual {p0}, Lcom/vlessforu/vpn/core/ServerProfile;->getProtocol()Ljava/lang/String;
+ move-result-object v0
+ if-eqz v0, :check_warp_json
+ const-string v1, "wireguard"
+ invoke-virtual {v0, v1}, Ljava/lang/String;->equalsIgnoreCase(Ljava/lang/String;)Z
+ move-result v2
+ if-nez v2, :is_warp_json
+ const-string v1, "amneziawg"
+ invoke-virtual {v0, v1}, Ljava/lang/String;->equalsIgnoreCase(Ljava/lang/String;)Z
+ move-result v2
+ if-nez v2, :is_warp_json
+ const-string v1, "awg"
+ invoke-virtual {v0, v1}, Ljava/lang/String;->equalsIgnoreCase(Ljava/lang/String;)Z
+ move-result v2
+ if-nez v2, :is_warp_json
+ const-string v1, "warp"
+ invoke-virtual {v0, v1}, Ljava/lang/String;->equalsIgnoreCase(Ljava/lang/String;)Z
+ move-result v2
+ if-nez v2, :is_warp_json
+ :check_warp_json
+ invoke-virtual {p0}, Lcom/vlessforu/vpn/core/ServerProfile;->getOutboundJson()Ljava/lang/String;
+ move-result-object v0
+ if-eqz v0, :not_warp_json
+ const-string v1, "wireguard"
+ invoke-virtual {v0, v1}, Ljava/lang/String;->contains(Ljava/lang/CharSequence;)Z
+ move-result v2
+ if-nez v2, :is_warp_json
+ const-string v1, "amneziawg"
+ invoke-virtual {v0, v1}, Ljava/lang/String;->contains(Ljava/lang/CharSequence;)Z
+ move-result v2
+ if-nez v2, :is_warp_json
+ const-string v1, "\"protocol\":\"warp\""
+ invoke-virtual {v0, v1}, Ljava/lang/String;->contains(Ljava/lang/CharSequence;)Z
+ move-result v2
+ if-nez v2, :is_warp_json
+ :not_warp_json
+ const/4 v0, 0x0
+ return v0
+ :is_warp_json
+ const/4 v0, 0x1
+ return v0
+.end method"""
+s = replace_method_exact(s, ".method public static isWarpProfile(Lcom/vlessforu/vpn/core/ServerProfile;)Z", is_warp)
+write(p, s)
