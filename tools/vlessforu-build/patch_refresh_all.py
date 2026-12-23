@@ -186,18 +186,15 @@ if "refreshAllSubscriptions()V" not in s:
 
 p, s = get("com/vlessforu/vpn/ui/MainViewModel$$ExternalSyntheticLambda1.smali")
 if "__refresh_all__" not in s:
-    anchor = "    check-cast v6, Ljava/lang/String;\n\n    .line 353"
-    inject = """    check-cast v6, Ljava/lang/String;
-    const-string v7, "__refresh_all__"
+    anchor = "    check-cast v6, Ljava/lang/String;"
+    inject = """    const-string v7, "__refresh_all__"
     invoke-virtual {v6, v7}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
     move-result v7
     if-eqz v7, :normal_subscription_selection
     invoke-virtual {v1}, Lcom/vlessforu/vpn/ui/MainViewModel;->refreshAllSubscriptions()V
     sget-object v0, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;
     return-object v0
-    :normal_subscription_selection
-
-    .line 353"""
+    :normal_subscription_selection"""
     if anchor not in s:
         raise SystemExit("Subscription selection lambda anchor changed")
     put(p, s.replace(anchor, inject, 1))
