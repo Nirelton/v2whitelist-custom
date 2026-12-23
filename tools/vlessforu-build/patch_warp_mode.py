@@ -692,7 +692,7 @@ if a < 0 or b < 0:
     raise SystemExit("ModeToggleSwitch method missing")
 body = s[a:b]
 if not any(width in body for width in ("0x43160000", "0x43100000", "0x430c0000")):
-    body, changed = re.subn(r"const/high16 v\\d+, 0x43780000", "const/high16 v4, 0x43160000", body, count=1)
+    body, changed = re.subn(r"const/high16 v\d+, 0x43780000", "const/high16 v4, 0x43160000", body, count=1)
     if changed != 1:
         raise SystemExit("Could not locate original blacklist/whitelist switch width")
 s = s[:a] + body + s[b:]
