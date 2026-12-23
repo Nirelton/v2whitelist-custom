@@ -64,6 +64,7 @@ jobs:
           apktool d -f input/vlessforu-original.apk -t android35 -o output/decoded
           python3 tools/vlessforu-build/patch_stability.py output/decoded
           python3 tools/vlessforu-build/patch_scan_all.py output/decoded
+          python3 tools/vlessforu-build/patch_warp_mode.py output/decoded
           python3 tools/vlessforu-build/patch_scan_coordinator.py output/decoded
           python3 tools/vlessforu-build/patch_network_gate.py output/decoded
           python3 tools/vlessforu-build/patch_reconnect.py output/decoded
