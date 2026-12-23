@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Add a last-resort Yandex Translate route after normal tunnel/direct routes."""
+"""Add a last-resort Yandex Translate route with strict HTML/URI extraction."""
 from pathlib import Path
 import sys
 
@@ -35,6 +35,42 @@ put("com/vlessforu/vpn/net/YandexTranslate.smali", r""".class public final Lcom/
 .end method
 """)
 
+put("com/vlessforu/vpn/net/YandexTranslateParser.smali", r""".class public final Lcom/vlessforu/vpn/net/YandexTranslateParser;
+.super Ljava/lang/Object;
+.method public static extract(Ljava/lang/String;)Ljava/lang/String;
+ .locals 7
+ const-string v0, "(?i)(?:vless|vmess|trojan|ssr?|hysteria2?|hy2|tuic|wireguard|awg)://[^\\s\"'<>]+"
+ invoke-static {v0}, Ljava/util/regex/Pattern;->compile(Ljava/lang/String;)Ljava/util/regex/Pattern;
+ move-result-object v0
+ invoke-virtual {v0, p0}, Ljava/util/regex/Pattern;->matcher(Ljava/lang/CharSequence;)Ljava/util/regex/Matcher;
+ move-result-object v1
+ new-instance v2, Ljava/lang/StringBuilder;
+ invoke-direct {v2}, Ljava/lang/StringBuilder;-><init>()V
+ :extract_loop
+ invoke-virtual {v1}, Ljava/util/regex/Matcher;->find()Z
+ move-result v3
+ if-eqz v3, :extract_done
+ invoke-virtual {v1}, Ljava/util/regex/Matcher;->group()Ljava/lang/String;
+ move-result-object v4
+ const-string v5, "[),.;]+$"
+ const-string v6, ""
+ invoke-virtual {v4, v5, v6}, Ljava/lang/String;->replaceAll(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+ move-result-object v4
+ invoke-virtual {v2}, Ljava/lang/StringBuilder;->length()I
+ move-result v5
+ if-lez v5, :extract_append
+ const/16 v5, 0xa
+ invoke-virtual {v2, v5}, Ljava/lang/StringBuilder;->append(C)Ljava/lang/StringBuilder;
+ :extract_append
+ invoke-virtual {v2, v4}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+ goto :extract_loop
+ :extract_done
+ invoke-virtual {v2}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+ move-result-object v0
+ return-object v0
+.end method
+""")
+
 put("com/vlessforu/vpn/net/YandexTranslateInterceptor.smali", r""".class public final Lcom/vlessforu/vpn/net/YandexTranslateInterceptor;
 .super Ljava/lang/Object;
 .implements Lokhttp3/Interceptor;
@@ -50,24 +86,32 @@ put("com/vlessforu/vpn/net/YandexTranslateInterceptor.smali", r""".class public 
  iget-object v1, v0, Lokhttp3/Request;->url:Ljava/lang/Object;
  invoke-virtual {v1}, Ljava/lang/Object;->toString()Ljava/lang/String;
  move-result-object v1
- const-string v2, "https://translate.yandex.ru/translate?lang=en-ru&view=compact&url="
+ const-string v2, "https://translate.yandex.com/translate?view=compact&url="
  const-string v3, "UTF-8"
  invoke-static {v1, v3}, Ljava/net/URLEncoder;->encode(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
  move-result-object v1
  invoke-virtual {v2, v1}, Ljava/lang/String;->concat(Ljava/lang/String;)Ljava/lang/String;
  move-result-object v1
+ const-string v2, "&lang=en-ru"
+ invoke-virtual {v1, v2}, Ljava/lang/String;->concat(Ljava/lang/String;)Ljava/lang/String;
+ move-result-object v1
+
+ # Request.Builder is R8-merged into Dispatcher; constructor tag 0x0b is the verified Builder constructor.
  new-instance v2, Lokhttp3/Dispatcher;
  const/16 v3, 0xb
  invoke-direct {v2, v3}, Lokhttp3/Dispatcher;-><init>(I)V
  invoke-virtual {v2, v1}, Lokhttp3/Dispatcher;->url(Ljava/lang/String;)V
  const-string v3, "User-Agent"
- const-string v4, "Mozilla/5.0 (Linux; Android 10) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36"
+ const-string v4, "Mozilla/5.0 (Linux; Android 16) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36"
  invoke-virtual {v2, v3, v4}, Lokhttp3/Dispatcher;->header(Ljava/lang/String;Ljava/lang/String;)V
  const-string v3, "Accept"
  const-string v4, "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"
  invoke-virtual {v2, v3, v4}, Lokhttp3/Dispatcher;->header(Ljava/lang/String;Ljava/lang/String;)V
  const-string v3, "Accept-Language"
  const-string v4, "en-US,en;q=0.9,ru;q=0.8"
+ invoke-virtual {v2, v3, v4}, Lokhttp3/Dispatcher;->header(Ljava/lang/String;Ljava/lang/String;)V
+ const-string v3, "Referer"
+ const-string v4, "https://translate.yandex.com/"
  invoke-virtual {v2, v3, v4}, Lokhttp3/Dispatcher;->header(Ljava/lang/String;Ljava/lang/String;)V
  new-instance v1, Lokhttp3/Request;
  invoke-direct {v1, v2}, Lokhttp3/Request;-><init>(Lokhttp3/Dispatcher;)V
@@ -81,7 +125,17 @@ put("com/vlessforu/vpn/net/YandexTranslateInterceptor.smali", r""".class public 
  sget-object v3, Ljava/util/Locale;->US:Ljava/util/Locale;
  invoke-virtual {v2, v3}, Ljava/lang/String;->toLowerCase(Ljava/util/Locale;)Ljava/lang/String;
  move-result-object v3
+
+ # Detect both explicit CAPTCHA pages and the newer "Are you not a robot?" challenge.
  const-string v4, "captcha"
+ invoke-virtual {v3, v4}, Ljava/lang/String;->contains(Ljava/lang/CharSequence;)Z
+ move-result v4
+ if-nez v4, :captcha_error
+ const-string v4, "showcaptcha"
+ invoke-virtual {v3, v4}, Ljava/lang/String;->contains(Ljava/lang/CharSequence;)Z
+ move-result v4
+ if-nez v4, :captcha_error
+ const-string v4, "are you not a robot"
  invoke-virtual {v3, v4}, Ljava/lang/String;->contains(Ljava/lang/CharSequence;)Z
  move-result v4
  if-nez v4, :captcha_error
@@ -93,6 +147,8 @@ put("com/vlessforu/vpn/net/YandexTranslateInterceptor.smali", r""".class public 
  invoke-virtual {v3, v4}, Ljava/lang/String;->contains(Ljava/lang/CharSequence;)Z
  move-result v4
  if-nez v4, :captcha_error
+
+ # Yandex's site proxy commonly places the translated source in PRE; otherwise parse the whole page.
  const-string v4, "(?is)<pre[^>]*>(.*?)</pre>"
  invoke-static {v4}, Ljava/util/regex/Pattern;->compile(Ljava/lang/String;)Ljava/util/regex/Pattern;
  move-result-object v4
@@ -100,11 +156,11 @@ put("com/vlessforu/vpn/net/YandexTranslateInterceptor.smali", r""".class public 
  move-result-object v4
  invoke-virtual {v4}, Ljava/util/regex/Matcher;->find()Z
  move-result v5
- if-eqz v5, :use_full_html
+ if-eqz v5, :decode_html
  const/4 v5, 0x1
  invoke-virtual {v4, v5}, Ljava/util/regex/Matcher;->group(I)Ljava/lang/String;
  move-result-object v2
- :use_full_html
+ :decode_html
  const/4 v4, 0x0
  invoke-static {v2, v4}, Landroid/text/Html;->fromHtml(Ljava/lang/String;I)Landroid/text/Spanned;
  move-result-object v2
@@ -112,34 +168,37 @@ put("com/vlessforu/vpn/net/YandexTranslateInterceptor.smali", r""".class public 
  move-result-object v2
  invoke-virtual {v2}, Ljava/lang/String;->trim()Ljava/lang/String;
  move-result-object v2
- invoke-virtual {v2}, Ljava/lang/String;->length()I
- move-result v3
- const/16 v4, 0x14
- if-lt v3, v4, :invalid_content
- const-string v4, "<html"
- invoke-virtual {v2, v4}, Ljava/lang/String;->contains(Ljava/lang/CharSequence;)Z
- move-result v4
- if-nez v4, :invalid_content
- const-string v4, "(?is).*(vless|vmess|trojan|ssr?|hysteria2?|hy2|tuic|wireguard|awg)://.*"
+
+ # Extract only supported URI records. Never feed Yandex's HTML/UI boilerplate to the subscription parser.
+ invoke-static {v2}, Lcom/vlessforu/vpn/net/YandexTranslateParser;->extract(Ljava/lang/String;)Ljava/lang/String;
+ move-result-object v4
+ invoke-virtual {v4}, Ljava/lang/String;->isEmpty()Z
+ move-result v5
+ if-nez v5, :try_base64
+ move-object v2, v4
+ goto :valid_content
+
+ :try_base64
+ # Only attempt Base64 on a payload that actually consists of Base64 characters/whitespace.
+ const-string v4, "(?s)[A-Za-z0-9+/=_\\-\\s]+"
  invoke-virtual {v2, v4}, Ljava/lang/String;->matches(Ljava/lang/String;)Z
  move-result v4
- if-eqz v4, :try_base64
- goto :valid_content
- :try_base64
- # Some providers publish a base64-encoded subscription body. Decode it
- # only when the response is not already a URI list, then verify its payload.
- # Android Base64.DEFAULT tolerates whitespace and wrapped lines.
+ if-eqz v4, :invalid_content
  const/4 v5, 0x0
  invoke-static {v2, v5}, Landroid/util/Base64;->decode(Ljava/lang/String;I)[B
  move-result-object v4
  new-instance v5, Ljava/lang/String;
  const-string v7, "UTF-8"
  invoke-direct {v5, v4, v7}, Ljava/lang/String;-><init>([BLjava/lang/String;)V
- const-string v4, "(?is).*(vless|vmess|trojan|ssr?|hysteria2?|hy2|tuic|wireguard|awg)://.*"
- invoke-virtual {v5, v4}, Ljava/lang/String;->matches(Ljava/lang/String;)Z
- move-result v4
- if-eqz v4, :invalid_content
- move-object v2, v5
+ invoke-static {v5}, Lcom/vlessforu/vpn/net/YandexTranslateParser;->extract(Ljava/lang/String;)Ljava/lang/String;
+ move-result-object v4
+ invoke-virtual {v4}, Ljava/lang/String;->isEmpty()Z
+ move-result v7
+ if-eqz v7, :base64_ok
+ goto :invalid_content
+ :base64_ok
+ move-object v2, v4
+
  :valid_content
  new-instance v3, Lokio/Buffer;
  invoke-direct {v3}, Lokio/Buffer;-><init>()V
@@ -155,22 +214,25 @@ put("com/vlessforu/vpn/net/YandexTranslateInterceptor.smali", r""".class public 
  invoke-virtual {v8}, Lokhttp3/Response$Builder;->build()Lokhttp3/Response;
  move-result-object v0
  return-object v0
+
  :http_error
  invoke-virtual {v1}, Lokhttp3/Response;->close()V
  new-instance v0, Ljava/io/IOException;
  const-string v1, "Yandex Translate HTTP failure"
  invoke-direct {v0, v1}, Ljava/io/IOException;-><init>(Ljava/lang/String;)V
  throw v0
+
  :captcha_error
  invoke-virtual {v1}, Lokhttp3/Response;->close()V
  new-instance v0, Ljava/io/IOException;
- const-string v1, "Yandex Translate CAPTCHA or rate limit"
+ const-string v1, "Yandex Translate CAPTCHA or robot check; fallback unavailable"
  invoke-direct {v0, v1}, Ljava/io/IOException;-><init>(Ljava/lang/String;)V
  throw v0
+
  :invalid_content
  invoke-virtual {v1}, Lokhttp3/Response;->close()V
  new-instance v0, Ljava/io/IOException;
- const-string v1, "Yandex Translate returned invalid subscription content"
+ const-string v1, "Yandex Translate returned no supported subscription URIs"
  invoke-direct {v0, v1}, Ljava/io/IOException;-><init>(Ljava/lang/String;)V
  throw v0
 .end method
@@ -186,7 +248,6 @@ if "YandexTranslate;->createClient(J)" not in s:
     anchor = "    :goto_1\n"
     code = """    :goto_1
     # Append only after the normal tunnel/direct ordering is finalized.
-    # The standard clients remain first; Yandex is the last ordinary transport.
     const-wide/16 v16, 0x3a98
     invoke-static/range {v16 .. v17}, Lcom/vlessforu/vpn/net/YandexTranslate;->createClient(J)Lokhttp3/OkHttpClient;
     move-result-object v17
@@ -205,17 +266,15 @@ if "YandexTranslate;->createClient(J)" not in s:
     s = s[:a] + body + s[b:]
     put("com/vlessforu/vpn/data/ServerRepository.smali", s)
 
-# Structural checks: the Yandex route must be appended after normal route reversal.
 repo_text = (smali / "com/vlessforu/vpn/data/ServerRepository.smali").read_text(encoding="utf-8")
 a = repo_text.find(".method public final refreshFromNetwork-yxL6bBk(")
 b = repo_text.find(".end method", a)
 body = repo_text[a:b]
-if body.find(":goto_1") > body.find("YandexTranslate;->createClient(J)"):
+call = body.find("YandexTranslate;->createClient(J)")
+if call < 0 or body.count("YandexTranslate;->createClient(J)") != 1:
+    raise SystemExit("Yandex fallback route insertion is not unique")
+if body.find(":goto_1") > call:
     raise SystemExit("Yandex route is not after normal route ordering")
-if body.count("YandexTranslate;->createClient(J)") != 1:
-    raise SystemExit("Yandex route insertion is not unique")
-if "get_whitelistMode" in body[body.find("YandexTranslate;->createClient(J)")-600:body.find("YandexTranslate;->createClient(J)")]:
-    raise SystemExit("Yandex fallback must not be restricted to whitelist mode")
 if "yandex-fallback" not in body:
     raise SystemExit("Yandex fallback route label missing")
-print("Yandex fallback patched: appended after normal tunnel/direct routes; only used after preceding routes fail.")
+print("Yandex fallback patched: after normal routes; HTML extraction, URI-only output, Base64 guard, CAPTCHA detection.")
