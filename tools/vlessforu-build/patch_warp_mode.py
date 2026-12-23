@@ -702,7 +702,6 @@ write(p, s)
 for rel in (
     "com/vlessforu/vpn/ui/WarpModeToggle.smali",
     "com/vlessforu/vpn/ui/components/ModeBarKt.smali",
-    "com/vlessforu/vpn/ui/components/ModeBarKt" + "$" + "ExternalSyntheticLambda0.smali",
     "com/vlessforu/vpn/ui/components/ServerCardKt.smali",
 ):
     _, check_text = read(rel)
