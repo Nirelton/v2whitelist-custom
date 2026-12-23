@@ -30,8 +30,8 @@ if "updatePingsAllSubscriptions(Ljava/util/Map;)V" not in body:
 # The original finalizer persists getCurrent() to the active subscription.
 # In shared-pool mode getCurrent() is the aggregate, so skip this active-only write.
 if "scan_all_skip_final_persist" not in s:
-    marker_start = "    :try_start_3"
-    marker_end = "    :try_end_3"
+    marker_start = "    :try_start_3\\n"
+    marker_end = "    :try_end_3\\n"
     if s.count(marker_start) != 1 or s.count(marker_end) != 1:
         raise SystemExit("Scanner final persist try-region changed")
     s = s.replace(marker_start, marker_start + """
