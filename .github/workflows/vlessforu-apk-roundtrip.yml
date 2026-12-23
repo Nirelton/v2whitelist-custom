@@ -48,7 +48,7 @@ jobs:
           sdkmanager "platform-tools" "build-tools;35.0.0"
           APKTOOL_URL="$(curl -fsSL https://api.github.com/repos/iBotPeaches/Apktool/releases/latest | jq -r '.assets[] | select(.name | test("^apktool_.*\\.jar$")) | .browser_download_url' | head -n1)"
           test -n "$APKTOOL_URL"
-          curl -fL --retry 3 "$APKTOOL_URL" -o tools/apktool.jar
+          curl -fL --retry 5 --retry-all-errors --retry-delay 2 -H "User-Agent: VlessForU-CI" "$APKTOOL_URL" -o tools/apktool.jar
           echo "$ANDROID_HOME/build-tools/35.0.0" >> "$GITHUB_PATH"
 
       - name: Decode and apply custom stability patch
