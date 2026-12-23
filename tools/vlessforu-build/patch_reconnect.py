@@ -37,9 +37,6 @@ helper.write_text(r""".class public final Lcom/vlessforu/vpn/service/AutoRecover
  invoke-static {p1}, Lcom/vlessforu/vpn/data/WarpProfile;->isWarp(Lcom/vlessforu/vpn/core/ServerProfile;)Z
  move-result v0
  if-eqz v0, :reset_tunnel
- invoke-static {}, Lcom/vlessforu/vpn/data/WarpMode;->isEnabled()Z
- move-result v0
- if-eqz v0, :reset_tunnel
  invoke-virtual {p1}, Lcom/vlessforu/vpn/core/ServerProfile;->getId()Ljava/lang/String;
  move-result-object v0
  return-object v0
