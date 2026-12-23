@@ -488,19 +488,19 @@ warp_helper = r""".class public final Lcom/vlessforu/vpn/data/WarpProfile;
  const/4 v13, 0x0
  const/4 v14, 0x0
  const/4 v15, 0x0
- const/4 v16, 0x0
- const/4 v17, 0x0
- const/4 v18, 0x0
- const/4 v19, 0x0
- const/4 v20, 0x0
- const/4 v21, 0x0
+ const/16 v16, 0x0
+ const/16 v17, 0x0
+ const/16 v18, 0x0
+ const/16 v19, 0x0
+ const/16 v20, 0x0
+ const/16 v21, 0x0
  const-wide/16 v22, 0x0
  const-wide/16 v24, 0x0
- const/4 v26, 0x0
- const/4 v27, 0x0
- const/4 v28, 0x0
+ const/16 v26, 0x0
+ const/16 v27, 0x0
+ const/16 v28, 0x0
  const v29, 0x3fffffe
- const/4 v30, 0x0
+ const/16 v30, 0x0
  invoke-static/range {v0 .. v30}, Lcom/vlessforu/vpn/core/ServerProfile;->copy$default(Lcom/vlessforu/vpn/core/ServerProfile;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JJLjava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/vlessforu/vpn/core/ServerProfile;
  move-result-object v0
  return-object v0
@@ -848,6 +848,8 @@ if "warp_auto_candidates_ready" not in method_body:
 else:
     if "WarpMode;->isEnabled()Z" not in method_body:
         raise SystemExit("WARP auto-select marker exists without mode guard")
+if re.search(r"(?m)^\\s*const/4 v(?:1[6-9]|2[0-9]|3[01]),", helper):
+    raise SystemExit("copyWithPoolId uses const/4 with an out-of-range 4-bit register")
 print("WARP auto-select uses the complete mode-filtered pool and retains sequential fallback.")
 
 # WARP profiles are pinned, not abandoned: retry the same profile without tearing its tunnel down.
