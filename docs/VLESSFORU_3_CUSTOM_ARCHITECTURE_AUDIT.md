@@ -9,10 +9,9 @@ Working branch: `vlessforu-mod`. ProBel branches remain separate.
 
 1. Add a user-facing `Scan all subscriptions` toggle. OFF: scan only the currently selected subscription (preserve current behavior). ON: scan profiles from all enabled subscriptions through the same scan coordinator. Do not merge subscriptions in storage or erase their identity; every result must retain its source subscription so users can manage it normally. Blacklist/Whitelist remains a scan policy, not a separate scanner.
 2. One refresh-all action for all configured subscriptions.
-3. AmneziaWG/WARP profiles participate in the same selection pipeline, but expose a per-profile routing mode: proxy/split routing versus full-device VPN.
-4. Subscription refresh fallback through a Yandex-hosted relay so restricted-network users do not need a second VPN.
-5. Find and remove any effective 256-server cap without creating unbounded concurrency or memory use.
-6. Robust adaptive reconnect behavior on unstable or unavailable networks.
+3. Subscription refresh fallback through Yandex Translate when the normal direct/current-tunnel/temp-tunnel routes fail, with strict validation and no destructive empty updates.
+4. Robust automatic reconnect on unstable or unavailable networks, with a maximum retry delay of 30 seconds.
+5. Optimize connection recovery without changing the existing scanner algorithm, thresholds, batching, timing, concurrency, or selection logic.
 
 ## Confirmed existing foundations
 
@@ -41,9 +40,7 @@ Working branch: `vlessforu-mod`. ProBel branches remain separate.
 
 ### AmneziaWG/WARP transport
 - Keep the existing AmneziaWG parser and engine integration.
-- Add an explicit per-profile route mode. Proxy/split mode must route only selected traffic; full VPN mode must route the device's default traffic through the tunnel.
-- Do not infer this setting from the protocol name alone. Verify Android VPN routing, DNS, IPv4/IPv6, and kill-switch interactions.
-- A WARP endpoint must not be declared working merely because the interface starts; validate actual reachability of required destinations and preserve the user's distinction between AI-compatible full VPN and WARP/proxy use.
+- WARP already works in the current VlessForU build according to the user's latest test. Do not modify its parser, engine, or routing in this phase.
 
 ### Refresh-all and Yandex relay
 - Add a refresh-all coordinator that processes every eligible remote subscription independently, reports per-subscription results, and never discards a previously saved list on a failed refresh.
@@ -65,13 +62,12 @@ Working branch: `vlessforu-mod`. ProBel branches remain separate.
 
 ## Implementation order
 
-1. Finish static trace of subscription refresh UI/coroutine call paths, routing and AmneziaWG engine integration. Leave the existing scanner implementation and scan logic unchanged.
-2. Create reproducible APK round-trip build and verify signature/installability before changing behavior.
-3. Implement and test `Scan all subscriptions` toggle and refresh-all, preserving subscription identity.
-4. Implement relay interface and Yandex transport only after relay contract and endpoint security are established.
-6. Implement network recovery gate shared by failover and wake-up paths.
-7. Add per-profile WARP route mode and verify full VPN vs proxy semantics.
-8. Build side-by-side APK under a distinct package ID, sign consistently, verify with apksigner, and publish test artifact.
+1. Complete static tracing of subscription refresh and scan-result persistence.
+2. Implement the scan-all toggle at the input boundary, keeping subscription storage separate and persisting ping results back to each source subscription. Do not edit scanner internals.
+3. Implement refresh-all as independent per-subscription operations with partial-failure isolation.
+4. Add Yandex Translate fallback after existing transport routes, validating response content before parsing or persistence.
+5. Improve reconnect gating consistently across normal failover and wake-up paths; keep 30-second maximum delay and allow limited/restricted connectivity.
+6. Build side-by-side APK, run static checks, verify signature and metadata, then test on device.
 
 ## Safety and release constraints
 
@@ -112,10 +108,10 @@ Reuse the transport concept and robust response handling, not the entire ProBel 
 The older Yandex Cloud Function experiment is not the ProBel mechanism: its endpoint returned HTTP 204 in connectivity tests and no bidirectional relay was verified. Do not reuse that unproven endpoint.
 
 ### Scope guard
-- Existing scanner implementation is frozen.
-- 256-server cap investigation is deferred.
+- Existing scanner implementation and all scan parameters are frozen.
+- 256-server cap investigation is explicitly out of scope.
+- WARP already works and is out of scope; do not modify it.
 - No ProBel classes are copied blindly into VlessForU.
-- WARP routing must preserve the existing profile parser and use two genuinely different routing configurations (proxy/split vs full-device VPN), not just a label.
 
 ## Stability patch — 2026-12-23
 
@@ -134,3 +130,12 @@ The older Yandex Cloud Function experiment is not the ProBel mechanism: its endp
 - App label is `VlessForU 3.0 Custom`; version metadata is set to `3.0-custom` / versionCode `300`.
 - This gives the custom APK its own Android app sandbox and allows it to be installed beside the original.
 - The CI key is currently ephemeral. A future APK signed with a different key cannot update this side-by-side installation; a persistent private signing key must be arranged before distributing iterative update builds. The public repository must not contain that private key.
+
+
+## User scope confirmation — 2026-12-23 (latest)
+
+- WARP is already working in VlessForU; no WARP changes are requested.
+- Implement the requested feature set as a coherent pass before asking for routine testing: scan all subscriptions, refresh all subscriptions, Yandex-based refresh fallback, connection recovery optimization, and stable automatic reconnect.
+- The user explicitly rejects accumulating superficial UI/code patches. If a control is absent or a feature is wired incorrectly, refactor the underlying integration rather than adding another duplicate workaround.
+- Existing scanner internals are a hard freeze. Only change the list supplied to it and the persistence/ownership plumbing around its results.
+- The 60-second retry delay has already been removed; the maximum delay is 30 seconds. Do not make aggressive VPN lifecycle changes without evidence.
