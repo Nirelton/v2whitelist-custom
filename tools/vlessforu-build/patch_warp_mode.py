@@ -554,11 +554,7 @@ rebuild = r""".method public static rebuildScanPool()V
  .locals 3
  invoke-static {}, Lcom/vlessforu/vpn/data/ScanAllSubscriptions;->isEnabled()Z
  move-result v0
- if-nez v0, :warp_pool_all
- invoke-static {}, Lcom/vlessforu/vpn/data/WarpMode;->isEnabled()Z
- move-result v0
  if-eqz v0, :warp_pool_active
- :warp_pool_all
  invoke-static {}, Lcom/vlessforu/vpn/data/ServerRepository;->getAllSubscriptionServers()Ljava/util/List;
  move-result-object v1
  goto :warp_pool_filter
