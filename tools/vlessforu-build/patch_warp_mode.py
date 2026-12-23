@@ -893,3 +893,54 @@ is_warp = r""".method public static isWarpProfile(Lcom/vlessforu/vpn/core/Server
 .end method"""
 s = replace_method_exact(s, ".method public static isWarpProfile(Lcom/vlessforu/vpn/core/ServerProfile;)Z", is_warp)
 write(p, s)
+
+
+# File importers sometimes expose a generic label while retaining a WireGuard outbound.
+p, s = read("com/vlessforu/vpn/data/WarpMode.smali")
+is_warp = r""".method public static isWarpProfile(Lcom/vlessforu/vpn/core/ServerProfile;)Z
+ .locals 3
+ if-eqz p0, :not_warp_json
+ invoke-virtual {p0}, Lcom/vlessforu/vpn/core/ServerProfile;->getProtocol()Ljava/lang/String;
+ move-result-object v0
+ if-eqz v0, :check_warp_json
+ const-string v1, "wireguard"
+ invoke-virtual {v0, v1}, Ljava/lang/String;->equalsIgnoreCase(Ljava/lang/String;)Z
+ move-result v2
+ if-nez v2, :is_warp_json
+ const-string v1, "amneziawg"
+ invoke-virtual {v0, v1}, Ljava/lang/String;->equalsIgnoreCase(Ljava/lang/String;)Z
+ move-result v2
+ if-nez v2, :is_warp_json
+ const-string v1, "awg"
+ invoke-virtual {v0, v1}, Ljava/lang/String;->equalsIgnoreCase(Ljava/lang/String;)Z
+ move-result v2
+ if-nez v2, :is_warp_json
+ const-string v1, "warp"
+ invoke-virtual {v0, v1}, Ljava/lang/String;->equalsIgnoreCase(Ljava/lang/String;)Z
+ move-result v2
+ if-nez v2, :is_warp_json
+ :check_warp_json
+ invoke-virtual {p0}, Lcom/vlessforu/vpn/core/ServerProfile;->getOutboundJson()Ljava/lang/String;
+ move-result-object v0
+ if-eqz v0, :not_warp_json
+ const-string v1, "wireguard"
+ invoke-virtual {v0, v1}, Ljava/lang/String;->contains(Ljava/lang/CharSequence;)Z
+ move-result v2
+ if-nez v2, :is_warp_json
+ const-string v1, "amneziawg"
+ invoke-virtual {v0, v1}, Ljava/lang/String;->contains(Ljava/lang/CharSequence;)Z
+ move-result v2
+ if-nez v2, :is_warp_json
+ const-string v1, "\"protocol\":\"warp\""
+ invoke-virtual {v0, v1}, Ljava/lang/String;->contains(Ljava/lang/CharSequence;)Z
+ move-result v2
+ if-nez v2, :is_warp_json
+ :not_warp_json
+ const/4 v0, 0x0
+ return v0
+ :is_warp_json
+ const/4 v0, 0x1
+ return v0
+.end method"""
+s = replace_method_exact(s, ".method public static isWarpProfile(Lcom/vlessforu/vpn/core/ServerProfile;)Z", is_warp)
+write(p, s)
