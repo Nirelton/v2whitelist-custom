@@ -724,8 +724,8 @@ wbody = s[wa:wb]
 teardown = "    invoke-virtual {p0}, Lcom/vlessforu/vpn/service/VlessForUVpnService;->teardownLocked()V"
 if "WarpMode;->isActiveWarp" not in wbody and teardown in wbody:
     wbody = wbody.replace(teardown, """    invoke-static {p0}, Lcom/vlessforu/vpn/data/WarpMode;->isActiveWarp(Lcom/vlessforu/vpn/service/VlessForUVpnService;)Z
-    move-result v0
-    if-nez v0, :auto_recovery_reset_done
+    move-result v1
+    if-nez v1, :auto_recovery_reset_done
     invoke-virtual {p0}, Lcom/vlessforu/vpn/service/VlessForUVpnService;->teardownLocked()V""", 1)
     s = s[:wa] + wbody + s[wb:]
 write(p, s)
