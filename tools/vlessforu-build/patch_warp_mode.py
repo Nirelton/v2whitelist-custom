@@ -719,14 +719,8 @@ if fa < 0 or fb < 0:
     raise SystemExit("failover method missing during WARP pinning finalization")
 fbody = s[fa:fb]
 guard_start = "    invoke-static {p0}, Lcom/vlessforu/vpn/data/WarpMode;->isActiveWarp(Lcom/vlessforu/vpn/service/VlessForUVpnService;)Z"
-if guard_start in fbody:
-    ga = fbody.find(guard_start)
-    ge = fbody.find(":warp_failover_allowed", ga)
-    if ge < 0:
-        raise SystemExit("WARP failover guard terminator missing")
-    ge = fbody.find("\n", ge)
-    fbody = fbody[:ga] + fbody[ge + 1:]
-    s = s[:fa] + fbody + s[fb:]
+if guard_start not in fbody or ":warp_failover_allowed" not in fbody:
+    raise SystemExit("WARP failover guard missing; refusing to build an unpinned WARP mode")
 
 # The three-attempt hard reset is for ordinary VPN only. WARP retries stay on the
 # same active WireGuard profile, preserving its selection and live VpnService.
