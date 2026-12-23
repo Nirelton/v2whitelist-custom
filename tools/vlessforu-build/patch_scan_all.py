@@ -308,31 +308,4 @@ if "rebuildScanPool()V" not in body:
     s = s[:a] + body + s[b:]
 put(p, s)
 
-# Visible setting in the existing Subscriptions settings page.
-p, s = file("com/vlessforu/vpn/ui/components/ModeBarKt.smali")
-a = s.find(".method public static final SubscriptionsPage(")
-b = s.find(".end method", a)
-body = s[a:b]
-if "ScanAllSubscriptionsToggle" not in body:
-    anchor = "    invoke-static {v12, v7}, Lcom/vlessforu/vpn/ui/components/ModeBarKt;->Divider(ILandroidx/compose/runtime/GapComposer;)V\n\n    .line 90"
-    inject = """    invoke-static {v12, v7}, Lcom/vlessforu/vpn/ui/components/ModeBarKt;->Divider(ILandroidx/compose/runtime/GapComposer;)V
-    const-string v3, "Общий пул подписок"
-    const-string v4, "Объединять серверы всех подписок в один список и сканировать их вместе; хранение остаётся раздельным"
-    invoke-static {}, Lcom/vlessforu/vpn/data/ScanAllSubscriptions;->isEnabled()Z
-    move-result v5
-    new-instance v6, Lcom/vlessforu/vpn/ui/ScanAllSubscriptionsToggle;
-    invoke-direct {v6}, Lcom/vlessforu/vpn/ui/ScanAllSubscriptionsToggle;-><init>()V
-    move-object v8, v7
-    const/4 v7, 0x1
-    const/4 v9, 0x0
-    const/4 v10, 0x0
-    invoke-static/range {v3 .. v10}, Lcom/vlessforu/vpn/ui/components/ModeBarKt;->SwitchRow(Ljava/lang/String;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;ZLandroidx/compose/runtime/GapComposer;II)V
-    move-object v7, v8
-    invoke-static {v12, v7}, Lcom/vlessforu/vpn/ui/components/ModeBarKt;->Divider(ILandroidx/compose/runtime/GapComposer;)V
-    .line 90"""
-    if anchor not in body: raise SystemExit("SubscriptionsPage UI insertion anchor changed")
-    body = body.replace(anchor, inject, 1)
-    s = s[:a] + body + s[b:]
-put(p, s)
-
 print("Scan-all integration patched; scanner internals and WARP untouched.")
