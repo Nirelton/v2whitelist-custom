@@ -625,7 +625,7 @@ if wa < 0 or wb < 0:
     raise SystemExit("SwitchRow method missing")
 switch_body = s[wa:wb]
 if "warp_switch_full_width" not in switch_body:
-    pattern = r'const/high16 v7, 0x3f800000[^\\n]*\\n(?:\\s*\\.line \\d+\\s*)*invoke-static \\{v6, v7\\}, Landroidx/compose/foundation/layout/SizeKt;->fillMaxWidth\\(Landroidx/compose/ui/Modifier;F\\)Landroidx/compose/ui/Modifier;\\s*(?:\\.line \\d+\\s*)*move-result-object v6'
+    pattern = r'const/high16 v7, 0x3f800000[^\n]*\n(?:\s*\.line \d+\s*)*invoke-static \{v6, v7\}, Landroidx/compose/foundation/layout/SizeKt;->fillMaxWidth\(Landroidx/compose/ui/Modifier;F\)Landroidx/compose/ui/Modifier;\s*(?:\.line \d+\s*)*move-result-object v6'
     replacement = """const-string v7, "WARP / VPN"
     invoke-virtual {v1, v7}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
     move-result v7
