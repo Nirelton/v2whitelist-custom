@@ -86,6 +86,15 @@ jobs:
           test -f output/decoded/smali/com/vlessforu/vpn/ui/RefreshAllSubscriptions.smali
           grep -q 'refreshAllSubscriptions()V' output/decoded/smali/com/vlessforu/vpn/ui/MainViewModel.smali
           grep -F -A1 'check-cast v6, Ljava/lang/String;' output/decoded/smali*/com/vlessforu/vpn/ui/MainViewModel\$\$ExternalSyntheticLambda1.smali | grep -F 'const-string v7, "__refresh_all__"' >/dev/null
+          # Validate WARP/VPN control order, unique pool IDs, WARP auto-select, and source-safe ping persistence.
+          python3 -m py_compile tools/vlessforu-build/patch_warp_mode.py tools/vlessforu-build/patch_scan_all.py tools/vlessforu-build/patch_scan_coordinator.py
+          grep -F 'poolId(Lcom/vlessforu/vpn/data/Subscription;Lcom/vlessforu/vpn/core/ServerProfile;)' output/decoded/smali*/com/vlessforu/vpn/data/WarpProfile.smali >/dev/null
+          grep -F 'copyWithPoolId' output/decoded/smali*/com/vlessforu/vpn/data/WarpProfile.smali >/dev/null
+          grep -F 'mapPingsForSubscription' output/decoded/smali*/com/vlessforu/vpn/data/WarpProfile.smali >/dev/null
+          grep -F 'bestForAutoSelect()Lcom/vlessforu/vpn/core/ServerProfile;' output/decoded/smali*/com/vlessforu/vpn/ui/MainViewModel.smali >/dev/null
+          grep -F 'if-nez v3, :cond_4' output/decoded/smali*/com/vlessforu/vpn/data/ServerRepository.smali >/dev/null
+          test "$(grep -F -c 'RowKt;->rowMeasurePolicy' output/decoded/smali*/com/vlessforu/vpn/ui/components/ModeBarKt\$\$ExternalSyntheticLambda0.smali)" -ge 2
+          grep -F 'const/high16 v7, 0x42e00000' output/decoded/smali*/com/vlessforu/vpn/ui/components/ModeBarKt.smali >/dev/null
                     python3 tools/vlessforu-build/rename_package.py output/decoded
           cp "$ANDROID_HOME/build-tools/35.0.0/aapt2" "$RUNNER_TEMP/aapt2"
           chmod +x "$RUNNER_TEMP/aapt2"
