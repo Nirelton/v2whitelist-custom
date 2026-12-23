@@ -28,31 +28,17 @@ if "updatePingsAllSubscriptions(Ljava/util/Map;)V" not in body:
     s = s[:a] + body + s[b:]
 
 # The original finalizer persists getCurrent() to the active subscription.
-# In shared-pool mode getCurrent() is the aggregate, so that would overwrite the
-# active subscription with every subscription's servers. Each flush has already
-# persisted its batch to the owning stores; skip only this active-only final write.
-needle = """    :try_start_3
-    invoke-static {}, Lcom/vlessforu/vpn/data/SubscriptionStore;->getActive()Lcom/vlessforu/vpn/data/Subscription;
-    move-result-object v0
-    invoke-static {}, Lcom/vlessforu/vpn/data/ServerRepository;->getCurrent()Ljava/util/List;
-    move-result-object v4
-    invoke-static {v0, v4}, Lcom/vlessforu/vpn/data/ServerRepository;->persist(Lcom/vlessforu/vpn/data/Subscription;Ljava/util/List;)V
-    :try_end_3"""
-replacement = """    :try_start_3
+# In shared-pool mode getCurrent() is the aggregate, so skip this active-only write.
+if "scan_all_skip_final_persist" not in s:
+    marker_start = "    :try_start_3"
+    marker_end = "    :try_end_3"
+    if s.count(marker_start) != 1 or s.count(marker_end) != 1:
+        raise SystemExit("Scanner final persist try-region changed")
+    s = s.replace(marker_start, marker_start + """
     invoke-static {}, Lcom/vlessforu/vpn/data/ScanAllSubscriptions;->isEnabled()Z
     move-result v0
-    if-nez v0, :scan_all_skip_final_persist
-    invoke-static {}, Lcom/vlessforu/vpn/data/SubscriptionStore;->getActive()Lcom/vlessforu/vpn/data/Subscription;
-    move-result-object v0
-    invoke-static {}, Lcom/vlessforu/vpn/data/ServerRepository;->getCurrent()Ljava/util/List;
-    move-result-object v4
-    invoke-static {v0, v4}, Lcom/vlessforu/vpn/data/ServerRepository;->persist(Lcom/vlessforu/vpn/data/Subscription;Ljava/util/List;)V
-    :scan_all_skip_final_persist
-    :try_end_3"""
-if "scan_all_skip_final_persist" not in s:
-    if needle not in s:
-        raise SystemExit("Scanner final active-only persist block changed")
-    s = s.replace(needle, replacement, 1)
+    if-nez v0, :scan_all_skip_final_persist""", 1)
+    s = s.replace(marker_end, "    :scan_all_skip_final_persist\n" + marker_end, 1)
 
 p.write_text(s, encoding="utf-8")
 print("Scan-all results now update each source subscription per scanner flush; aggregate is never written into active subscription.")
