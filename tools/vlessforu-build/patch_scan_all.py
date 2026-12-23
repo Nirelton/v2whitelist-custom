@@ -135,7 +135,7 @@ if "getAllSubscriptionServers()Ljava/util/List;" not in s:
  return-object v0
 .end method
 """
-    s += "\n" + method
+    s += chr(10) + method
 
 # This method is deliberately installed independently of getAllSubscriptionServers().
 # The previous patch accidentally reused a Prefs insertion anchor here, so the call
@@ -162,7 +162,7 @@ if "rebuildScanPool()V" not in s:
  return-void
 .end method
 """
-    s += "\n" + pool_method
+    s += chr(10) + pool_method
 
 if "getAllSubscriptionServers()Ljava/util/List;" not in s or "rebuildScanPool()V" not in s:
     raise SystemExit("Shared-pool repository methods failed post-insertion validation")
