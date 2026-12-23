@@ -47,23 +47,23 @@ jobs:
         run: |
           set -euo pipefail
           sdkmanager "platform-tools" "build-tools;35.0.0"
-          APKTOOL_URL="$(curl -fsSL https://api.github.com/repos/iBotPeaches/Apktool/releases/latest | jq -r '.assets[] | select(.name | test("^apktool_.*\\.jar$")) | .browser_download_url' | head -n1)"
-          test -n "$APKTOOL_URL"
-          curl -fL --retry 5 --retry-all-errors --retry-delay 2 -H "User-Agent: VlessForU-CI" "$APKTOOL_URL" -o tools/apktool.jar
+          sudo apt-get update
+          sudo apt-get install -y apktool
+          apktool --version
           echo "$ANDROID_HOME/build-tools/35.0.0" >> "$GITHUB_PATH"
 
       - name: Decode and apply custom stability patch
         shell: bash
         run: |
           set -euo pipefail
-          java -jar tools/apktool.jar d -f input/vlessforu-original.apk -o output/decoded
+          apktool d -f input/vlessforu-original.apk -o output/decoded
           python3 tools/vlessforu-build/patch_stability.py output/decoded
           python3 tools/vlessforu-build/patch_scan_all.py output/decoded
           python3 tools/vlessforu-build/patch_yandex.py output/decoded
           python3 tools/vlessforu-build/patch_refresh_all.py output/decoded
           python3 tools/vlessforu-build/patch_network_gate.py output/decoded
           python3 tools/vlessforu-build/rename_package.py output/decoded
-          java -jar tools/apktool.jar b output/decoded -o output/vlessforu-custom-unsigned.apk
+          apktool b --use-aapt2 output/decoded -o output/vlessforu-custom-unsigned.apk
 
       - name: Align, sign, and verify round-trip APK
         shell: bash
