@@ -639,7 +639,7 @@ if "warp_switch_full_width" not in switch_body:
     invoke-virtual {v1, v7}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
     move-result v7
     if-eqz v7, :warp_switch_full_width
-    const/high16 v7, 0x43000000
+    const/high16 v7, 0x43100000
     invoke-static {v6, v7}, Landroidx/compose/foundation/layout/SizeKt;->width-3ABfNKs(Landroidx/compose/ui/Modifier;F)Landroidx/compose/ui/Modifier;
     move-result-object v6
     move-object/from16 v27, v6
