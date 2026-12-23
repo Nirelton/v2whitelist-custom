@@ -686,7 +686,7 @@ b = s.find(".end method", a)
 if a < 0 or b < 0:
     raise SystemExit("ModeToggleSwitch method missing")
 body = s[a:b]
-body = body.replace("const/high16 v4, 0x43780000    # 248.0f", "const/high16 v4, 0x43160000    # 150.0f", 1)
+body = body.replace("const/high16 v4, 0x43780000", "const/high16 v4, 0x43160000", 1)
 if "0x43160000" not in body:
     raise SystemExit("Could not compact blacklist/whitelist switch")
 s = s[:a] + body + s[b:]
