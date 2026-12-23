@@ -206,7 +206,7 @@ p, s = get("com/vlessforu/vpn/ui/components/SubscriptionsSheetKt$$ExternalSynthe
 if "RefreshAllSubscriptionsAction" not in s:
     anchor = "    const v2, -0x6421a529"
     inject = """    move-object/from16 v3, p0
-    iget-object v3, v3, Lcom/vlessforu/vpn/ui/components/SubscriptionsSheetKt$ExternalSyntheticLambda0;->f$7:Lkotlin/jvm/functions/Function1;
+    iget-object v3, v3, Lcom/vlessforu/vpn/ui/components/SubscriptionsSheetKt$$ExternalSyntheticLambda0;->f$7:Lkotlin/jvm/functions/Function1;
     new-instance v4, Lcom/vlessforu/vpn/ui/RefreshAllSubscriptionsAction;
     move-object v5, v3
     invoke-direct {v4, v5}, Lcom/vlessforu/vpn/ui/RefreshAllSubscriptionsAction;-><init>(Lkotlin/jvm/functions/Function1;)V
