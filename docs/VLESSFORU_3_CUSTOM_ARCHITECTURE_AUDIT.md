@@ -53,11 +53,7 @@ Working branch: `vlessforu-mod`. ProBel branches remain separate.
 - Respect TLS validation, response-size limits, timeouts, redirects, and provider error isolation.
 
 ### Large subscriptions
-- The 4 MiB response limit is confirmed, but it does not explain a scan stopping at exactly 256 parsed servers unless the subscription response itself is truncated or the parser produces only 256 entries.
-- User has observed a real scan stopping at server 256 in a subscription containing thousands. Treat this as an unresolved reproducible symptom, not as disproven by the initial source search. Trace every boundary: raw response length/decompression, parser output count, database insert/query paging, active-subscription selection, `take`/`limit`/array conversions, scan batch construction, native bridge argument serialization, progress counters, and UI result pagination.
-- Add diagnostic counters at each boundary: downloaded bytes, parsed unique profiles, persisted profiles, queued profiles, tested profiles, and displayed results. The first stage whose count becomes 256 identifies the truncation point. Test with a fixture containing at least 1,000 unique profiles and assert that all are queued and processed across bounded batches.
-- If no server-count limit exists, improve the scan queue to process all profiles in bounded chunks with stable progress and resumability.
-- Avoid simply raising body limits without streaming/size safeguards and memory testing.
+- - Avoid simply raising body limits without streaming/size safeguards and memory testing.
 
 ### Network resilience
 - Distinguish device-wide offline/unvalidated network from a reachable internet connection with an unreachable VPN endpoint.
@@ -69,11 +65,10 @@ Working branch: `vlessforu-mod`. ProBel branches remain separate.
 
 ## Implementation order
 
-1. Finish static trace: scan pipeline and the observed 256-server stop, subscription refresh UI and coroutine call paths, routing and AmneziaWG engine integration. Add boundary counters before changing limits.
+1. Finish static trace of subscription refresh UI/coroutine call paths, routing and AmneziaWG engine integration. Leave the existing scanner implementation and scan logic unchanged.
 2. Create reproducible APK round-trip build and verify signature/installability before changing behavior.
-3. Implement and test aggregate pool + refresh-all, preserving subscription identity.
-4. Implement bounded full-list scanning and remove any confirmed truncation/size bottleneck safely.
-5. Implement relay interface and Yandex transport only after relay contract and endpoint security are established.
+3. Implement and test `Scan all subscriptions` toggle and refresh-all, preserving subscription identity.
+4. Implement relay interface and Yandex transport only after relay contract and endpoint security are established.
 6. Implement network recovery gate shared by failover and wake-up paths.
 7. Add per-profile WARP route mode and verify full VPN vs proxy semantics.
 8. Build side-by-side APK under a distinct package ID, sign consistently, verify with apksigner, and publish test artifact.
