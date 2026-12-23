@@ -138,7 +138,7 @@ if "getAllSubscriptionServers()Ljava/util/List;" not in s:
 
 # Generalize the existing, proven ping-copy/persist routine for an arbitrary subscription.
 if "updatePingsForSubscription(Ljava/util/Map;Lcom/vlessforu/vpn/data/Subscription;)V" not in s:
-    m = re.search(r"(?ms)^\\.method public static updatePings\\(Ljava/util/Map;Z\\)V\\n.*?^\\.end method\\n", s)
+    m = re.search(r"(?ms)^\.method public static updatePings\(Ljava/util/Map;Z\)V\n.*?^\.end method\n", s)
     if not m: raise SystemExit("updatePings method not found")
     c = m.group(0).replace(".method public static updatePings(Ljava/util/Map;Z)V",
         ".method public static updatePingsForSubscription(Ljava/util/Map;Lcom/vlessforu/vpn/data/Subscription;)V", 1)
@@ -184,7 +184,7 @@ a = s.find(".method public static updatePings(Ljava/util/Map;Z)V")
 b = s.find(".end method", a)
 body = s[a:b]
 if "updatePingsAllSubscriptions(Ljava/util/Map;)V" not in body:
-    anchor = "    :cond_4\\n    monitor-exit v1"
+    anchor = "    :cond_4\n    monitor-exit v1"
     inject = """    :cond_4
     if-eqz p1, :skip_scan_all_persist
     invoke-static {}, Lcom/vlessforu/vpn/data/ScanAllSubscriptions;->isEnabled()Z
@@ -204,7 +204,7 @@ a = s.find(".method public final testPingAll()V")
 b = s.find(".end method", a)
 body = s[a:b]
 if "getAllSubscriptionServers()Ljava/util/List;" not in body:
-    anchor = "    check-cast v0, Ljava/util/List;\\n\\n    .line 10"
+    anchor = "    check-cast v0, Ljava/util/List;\n\n    .line 10"
     inject = """    check-cast v0, Ljava/util/List;
     invoke-static {}, Lcom/vlessforu/vpn/data/ScanAllSubscriptions;->isEnabled()Z
     move-result v1
@@ -224,7 +224,7 @@ a = s.find(".method public static final SubscriptionsPage(")
 b = s.find(".end method", a)
 body = s[a:b]
 if "ScanAllSubscriptionsToggle" not in body:
-    anchor = "    invoke-static {v12, v7}, Lcom/vlessforu/vpn/ui/components/ModeBarKt;->Divider(ILandroidx/compose/runtime/GapComposer;)V\\n\\n    .line 90"
+    anchor = "    invoke-static {v12, v7}, Lcom/vlessforu/vpn/ui/components/ModeBarKt;->Divider(ILandroidx/compose/runtime/GapComposer;)V\n\n    .line 90"
     inject = """    invoke-static {v12, v7}, Lcom/vlessforu/vpn/ui/components/ModeBarKt;->Divider(ILandroidx/compose/runtime/GapComposer;)V
     const-string v3, "Сканировать все подписки"
     const-string v4, "Проверять серверы из всех добавленных подписок, не объединяя их хранение"
