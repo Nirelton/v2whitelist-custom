@@ -257,6 +257,20 @@ if "updatePingsAllSubscriptions(Ljava/util/Map;)V" not in body:
     if anchor not in body: raise SystemExit("updatePings persistence tail changed")
     body = body.replace(anchor, inject, 1)
     s = s[:a] + body + s[b:]
+# Prevent the synthetic all-subscriptions pool from being persisted as the active real subscription.
+a = s.find(".method public static updatePings(Ljava/util/Map;Z)V")
+b = s.find(".end method", a)
+body = s[a:b]
+persist_anchor = "    if-eqz p1, :cond_4"
+persist_guard = persist_anchor + """
+    invoke-static {}, Lcom/vlessforu/vpn/data/ScanAllSubscriptions;->isEnabled()Z
+    move-result v3
+    if-nez v3, :cond_4"""
+if "if-nez v3, :cond_4" not in body:
+    if a < 0 or b < 0 or body.count(persist_anchor) != 1:
+        raise SystemExit("Active subscription persistence branch changed")
+    body = body.replace(persist_anchor, persist_guard, 1)
+    s = s[:a] + body + s[b:]
 put(p, s)
 
 # Alter only the list passed into the existing scan coordinator.
