@@ -295,12 +295,8 @@ sig = ".method public final wakeUp(Ljava/lang/String;)V"
 a = s.find(sig)
 b = s.find(".end method", a)
 body = s[a:b]
-retry_anchor = """    if-nez v0, :cond_5
-
-    .line 61
-    sget-object v0, Lcom/vlessforu/vpn/diagnostics/AppLog;->buffer:Lkotlin/collections/ArrayDeque;"""
-retry_insert = """    if-nez v0, :cond_5
-
+retry_anchor = "    if-nez v0, :cond_5"
+retry_insert = """
     iget v0, p0, Lcom/vlessforu/vpn/service/VlessForUVpnService;->autoRecoveryCount:I
     add-int/lit8 v0, v0, 0x1
     iput v0, p0, Lcom/vlessforu/vpn/service/VlessForUVpnService;->autoRecoveryCount:I
@@ -313,13 +309,11 @@ retry_insert = """    if-nez v0, :cond_5
     invoke-virtual {p0}, Lcom/vlessforu/vpn/service/VlessForUVpnService;->teardownLocked()V
     monitor-exit v0
     :auto_recovery_reset_done
-
-    .line 61
-    sget-object v0, Lcom/vlessforu/vpn/diagnostics/AppLog;->buffer:Lkotlin/collections/ArrayDeque;"""
+"""
 if "auto_recovery_reset_done" not in body:
-    if retry_anchor not in body:
+    if body.count(retry_anchor) != 1:
         raise SystemExit("wakeUp retry insertion anchor changed")
-    body = body.replace(retry_anchor, retry_insert, 1)
+    body = body.replace(retry_anchor, retry_anchor + retry_insert, 1)
     s = s[:a] + body + s[b:]
 # Reset escalation counter only after a real connection succeeds.
 sig = ".method public final onConnected(Lcom/vlessforu/vpn/core/TunnelPlan;Z)V"
