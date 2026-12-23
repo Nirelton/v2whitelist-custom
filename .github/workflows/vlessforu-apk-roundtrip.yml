@@ -67,6 +67,7 @@ jobs:
           python3 tools/vlessforu-build/patch_scan_coordinator.py output/decoded
           python3 tools/vlessforu-build/patch_refresh_all.py output/decoded
           python3 tools/vlessforu-build/patch_network_gate.py output/decoded
+          python3 tools/vlessforu-build/patch_yandex.py output/decoded
           python3 tools/vlessforu-build/rename_package.py output/decoded
           mkdir -p output/diagnostics
           cp output/decoded/smali/com/vlessforu/vpn/data/ServerRepository.smali output/diagnostics/
