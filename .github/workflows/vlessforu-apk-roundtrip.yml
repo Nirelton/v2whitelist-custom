@@ -67,6 +67,7 @@ jobs:
           python3 tools/vlessforu-build/patch_refresh_all.py output/decoded
           python3 tools/vlessforu-build/patch_network_gate.py output/decoded
           python3 tools/vlessforu-build/rename_package.py output/decoded
+          chmod +x "$ANDROID_HOME/build-tools/35.0.0/aapt2"
           apktool b --aapt "$ANDROID_HOME/build-tools/35.0.0/aapt2" output/decoded -o output/vlessforu-custom-unsigned.apk
 
       - name: Align, sign, and verify round-trip APK
