@@ -147,7 +147,7 @@ if "updatePingsForSubscription(Ljava/util/Map;Lcom/vlessforu/vpn/data/Subscripti
     c = c.replace("invoke-static {}, Lcom/vlessforu/vpn/data/ServerRepository;->getCurrent()Ljava/util/List;",
         "invoke-static/range {p1 .. p1}, Lcom/vlessforu/vpn/data/ServerRepository;->loadServers(Lcom/vlessforu/vpn/data/Subscription;)Ljava/util/List;")
     c = c.replace("if-eqz p1, :cond_4", "nop")
-    c = re.sub(r"invoke-static \\{\\}, Lcom/vlessforu/vpn/data/SubscriptionStore;->getActive\\(\\)Lcom/vlessforu/vpn/data/Subscription;\\n(?:\\s*\\.line \\d+\\n)*\\s*move-result-object v2",
+    c = re.sub(r"invoke-static \{\}, Lcom/vlessforu/vpn/data/SubscriptionStore;->getActive\(\)Lcom/vlessforu/vpn/data/Subscription;\n(?:\s*\.line \d+\n)*\s*move-result-object v2",
         "move-object/from16 v2, p1", c)
     if c.count("loadServers(Lcom/vlessforu/vpn/data/Subscription;)Ljava/util/List;") != 2:
         raise SystemExit("Per-subscription ping updater clone validation failed")
