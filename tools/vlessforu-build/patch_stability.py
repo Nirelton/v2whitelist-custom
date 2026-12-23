@@ -26,7 +26,7 @@ replacement = (
     + "        0x0\n"
     + "        0x1388\n"
     + "        0x3a98\n"
-    + "        0x7530\n"
+    + "        0x3a98\n"
     + match.group(3)
 )
 text = text[:match.start()] + replacement + text[match.end():]
@@ -35,13 +35,13 @@ text = text[:match.start()] + replacement + text[match.end():]
 length_pattern = re.compile(
     r"(const/4 v0, )0x5(\s*\n\s*\.line 52\s*\n\s*new-array v0, v0, \[J)"
 )
-text, count = length_pattern.subn(r"\g<1>0x4\2", text, count=1)
+text, count = length_pattern.subn(r"\g<1>0x3\2", text, count=1)
 if count != 1:
     raise SystemExit("Could not safely adjust failover array length")
 
 target.write_text(text, encoding="utf-8")
 check = re.search(pattern, text)
 new_values = re.findall(r"^\s*(0x[0-9a-fA-F]+|0x0)\s*$", check.group(2), re.M) if check else []
-if new_values != ["0x0", "0x1388", "0x3a98", "0x7530"]:
+if new_values != ["0x0", "0x1388", "0x3a98"]:
     raise SystemExit(f"Post-patch verification failed: {new_values!r}")
-print("Patched failover backoff: 0s, 5s, 15s, 30s (60s removed).")
+print("Patched failover backoff: 0s, 5s, 15s (30s and 60s removed).")
