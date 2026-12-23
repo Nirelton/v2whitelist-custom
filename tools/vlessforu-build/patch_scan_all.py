@@ -108,9 +108,11 @@ p, s = file("com/vlessforu/vpn/data/ServerRepository.smali")
 if "getAllSubscriptionServers()Ljava/util/List;" not in s:
     method = """
 .method public static getAllSubscriptionServers()Ljava/util/List;
- .locals 5
- new-instance v0, Ljava/util/ArrayList;
- invoke-direct {v0}, Ljava/util/ArrayList;-><init>()V
+ .locals 7
+ # Use a LinkedHashMap keyed by ServerProfile.id. Different subscriptions can
+ # contain the same profile ID; exposing duplicates crashes Compose LazyColumn.
+ new-instance v0, Ljava/util/LinkedHashMap;
+ invoke-direct {v0}, Ljava/util/LinkedHashMap;-><init>()V
  sget-object v1, Lcom/vlessforu/vpn/data/SubscriptionStore;->_subscriptions:Lkotlinx/coroutines/flow/StateFlowImpl;
  invoke-virtual {v1}, Lkotlinx/coroutines/flow/StateFlowImpl;->getValue()Ljava/lang/Object;
  move-result-object v1
@@ -129,10 +131,25 @@ if "getAllSubscriptionServers()Ljava/util/List;" not in s:
  if-nez v4, :scan_all_loop
  invoke-static {v3}, Lcom/vlessforu/vpn/data/ServerRepository;->loadServers(Lcom/vlessforu/vpn/data/Subscription;)Ljava/util/List;
  move-result-object v4
- invoke-virtual {v0, v4}, Ljava/util/ArrayList;->addAll(Ljava/util/Collection;)Z
- goto :scan_all_loop
+ invoke-interface {v4}, Ljava/util/List;->iterator()Ljava/util/Iterator;
+ move-result-object v5
+ :scan_all_servers_loop
+ invoke-interface {v5}, Ljava/util/Iterator;->hasNext()Z
+ move-result v6
+ if-eqz v6, :scan_all_loop
+ invoke-interface {v5}, Ljava/util/Iterator;->next()Ljava/lang/Object;
+ move-result-object v6
+ check-cast v6, Lcom/vlessforu/vpn/core/ServerProfile;
+ invoke-virtual {v6}, Lcom/vlessforu/vpn/core/ServerProfile;->getId()Ljava/lang/String;
+ move-result-object v3
+ invoke-interface {v0, v3, v6}, Ljava/util/Map;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+ goto :scan_all_servers_loop
  :scan_all_done
- return-object v0
+ new-instance v1, Ljava/util/ArrayList;
+ invoke-interface {v0}, Ljava/util/Map;->values()Ljava/util/Collection;
+ move-result-object v2
+ invoke-direct {v1, v2}, Ljava/util/ArrayList;-><init>(Ljava/util/Collection;)V
+ return-object v1
 .end method
 """
     s += chr(10) + method
