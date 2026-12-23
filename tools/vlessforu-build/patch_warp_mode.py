@@ -674,19 +674,8 @@ write(p, r""".class public final Lcom/vlessforu/vpn/ui/WarpModeToggle;
 """)
 # Insert in both responsive layouts before the existing blacklist/whitelist toggle.
 p, s = read("com/vlessforu/vpn/ui/components/ModeBarKt$$ExternalSyntheticLambda0.smali")
-s = s.replace(".locals 12", ".locals 18", 1)
 mode_call = "    invoke-static {v5, p0, v7, p2, v4}, Lcom/vlessforu/vpn/ui/components/ServerCardKt;->ModeToggleSwitch(ZLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/GapComposer;I)V"
-mode_replacement = """    invoke-static {p2, v4}, Lcom/vlessforu/vpn/ui/WarpModeToggle;->Show(Landroidx/compose/runtime/GapComposer;I)V
-    sget-object v7, Landroidx/compose/ui/Modifier$Companion;->$$INSTANCE:Landroidx/compose/ui/Modifier$Companion;
-    move-object/from16 v12, v7
-    const/4 v13, 0x0
-    const/4 v14, 0x0
-    const/high16 v15, 0x43140000
-    const/4 v16, 0x0
-    const/4 v17, 0x0
-    invoke-static/range {v12 .. v17}, Landroidx/compose/foundation/layout/OffsetKt;->padding-qDBjuR0$default(Landroidx/compose/ui/Modifier;FFFFI)Landroidx/compose/ui/Modifier;
-    move-result-object v7
-""" + mode_call
+mode_replacement = "    invoke-static {p2, v4}, Lcom/vlessforu/vpn/ui/WarpModeToggle;->Show(Landroidx/compose/runtime/GapComposer;I)V\n" + mode_call
 if "WarpModeToggle;->Show" not in s:
     if s.count(mode_call) != 2:
         raise SystemExit("ModeBar switch callsites changed; refusing to place WARP control")
