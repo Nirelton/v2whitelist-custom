@@ -558,7 +558,7 @@ warp_helper = r""".class public final Lcom/vlessforu/vpn/data/WarpProfile;
  cmp-long v11, v7, v9
  if-lez v11, :warp_auto_loop
  cmp-long v11, v7, v3
- if-ltz v11, :warp_auto_loop
+ if-gez v11, :warp_auto_loop
  move-wide v3, v7
  move-object v2, v6
  goto :warp_auto_loop
@@ -760,7 +760,7 @@ write(p, s)
 
 # The wide layout previously used a Box, so WARP was overlaid with the whitelist switch.
 # Give it the same horizontal Row policy as the narrow layout.
-p, s = read("com/vlessforu/vpn/ui/components/ModeBarKt$ExternalSyntheticLambda0.smali")
+p, s = read("com/vlessforu/vpn/ui/components/ModeBarKt$$ExternalSyntheticLambda0.smali")
 wide_box = """    sget-object p3, Landroidx/compose/ui/Alignment$Companion;->Center:Landroidx/compose/ui/BiasAlignment;
     invoke-static {p3, v4}, Landroidx/compose/foundation/layout/BoxKt;->maybeCachedBoxMeasurePolicy(Landroidx/compose/ui/BiasAlignment;Z)Landroidx/compose/ui/layout/MeasurePolicy;
     move-result-object p3"""
