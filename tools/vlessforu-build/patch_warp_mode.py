@@ -940,3 +940,25 @@ is_warp = r""".method public static isWarpProfile(Lcom/vlessforu/vpn/core/Server
 .end method"""
 s = replace_method_exact(s, ".method public static isWarpProfile(Lcom/vlessforu/vpn/core/ServerProfile;)Z", is_warp)
 write(p, s)
+
+
+# Pin the tunnel only while the explicit WARP mode is selected.
+p, s = read("com/vlessforu/vpn/data/WarpMode.smali")
+is_active_warp = r""".method public static isActiveWarp(Lcom/vlessforu/vpn/service/VlessForUVpnService;)Z
+ .locals 2
+ invoke-static {}, Lcom/vlessforu/vpn/data/WarpMode;->isEnabled()Z
+ move-result v0
+ if-eqz v0, :not_active_warp
+ iget-object v0, p0, Lcom/vlessforu/vpn/service/VlessForUVpnService;->plan:Lcom/vlessforu/vpn/core/TunnelPlan;
+ if-eqz v0, :not_active_warp
+ invoke-virtual {v0}, Lcom/vlessforu/vpn/core/TunnelPlan;->getPrimary()Lcom/vlessforu/vpn/core/ServerProfile;
+ move-result-object v1
+ invoke-static {v1}, Lcom/vlessforu/vpn/data/WarpMode;->isWarpProfile(Lcom/vlessforu/vpn/core/ServerProfile;)Z
+ move-result v0
+ return v0
+ :not_active_warp
+ const/4 v0, 0x0
+ return v0
+.end method"""
+s = replace_method_exact(s, ".method public static isActiveWarp(Lcom/vlessforu/vpn/service/VlessForUVpnService;)Z", is_active_warp)
+write(p, s)
