@@ -797,7 +797,7 @@ if "WarpProfile;->dedupe" not in load_body:
     for idx, match in reversed(list(enumerate(returns))):
         indent, reg = match.group(1), match.group(2)
         replacement = (indent + "if-eqz " + reg + ", :warp_dedupe_null_" + str(idx) + "\n"
-            + indent + "invoke-static {" + reg + "}, Lcom/vlessforu/vpn/data/WarpProfile;->dedupe(Ljava/util/List;)Ljava/util/List;\\n"
+            + indent + "invoke-static {" + reg + "}, Lcom/vlessforu/vpn/data/WarpProfile;->dedupe(Ljava/util/List;)Ljava/util/List;\n"
             + indent + "move-result-object " + reg + "\n"
             + indent + ":warp_dedupe_null_" + str(idx) + "\n"
             + indent + "return-object " + reg)
