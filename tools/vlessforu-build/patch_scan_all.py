@@ -138,9 +138,11 @@ if "getAllSubscriptionServers()Ljava/util/List;" not in s:
 
 # Generalize the existing, proven ping-copy/persist routine for an arbitrary subscription.
 if "updatePingsForSubscription(Ljava/util/Map;Lcom/vlessforu/vpn/data/Subscription;)V" not in s:
-    m = re.search(r"(?ms)^\.method public static updatePings\(Ljava/util/Map;Z\)V\n.*?^\.end method\n", s)
-    if not m: raise SystemExit("updatePings method not found")
-    c = m.group(0).replace(".method public static updatePings(Ljava/util/Map;Z)V",
+    a0 = s.find(".method public static updatePings(Ljava/util/Map;Z)V")
+    b0 = s.find(".end method", a0)
+    if a0 < 0 or b0 < 0: raise SystemExit("updatePings method not found")
+    c = s[a0:b0 + len(".end method")] + "\\n"
+    c = c.replace(".method public static updatePings(Ljava/util/Map;Z)V",
         ".method public static updatePingsForSubscription(Ljava/util/Map;Lcom/vlessforu/vpn/data/Subscription;)V", 1)
     c = c.replace("invoke-static {}, Lcom/vlessforu/vpn/data/ServerRepository;->getCurrent()Ljava/util/List;",
         "invoke-static {p1}, Lcom/vlessforu/vpn/data/ServerRepository;->loadServers(Lcom/vlessforu/vpn/data/Subscription;)Ljava/util/List;")
