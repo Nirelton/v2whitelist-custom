@@ -180,3 +180,25 @@ Artifact: `17630970315`
 APK SHA-256: `aec0bef802bc48d054741e846aebba92e1ad904904e8982c18cf9e06945ba1eb`
 
 Verification: Apktool rebuild, zipalign, APK Signature Scheme v2/v3 verification, and package metadata check all passed. This remains structural/build verification only; the fixed APK has not been run on the user's device yet. The CI signing key remains ephemeral, so uninstall the previous custom build before installing this one; the original VlessForU app remains untouched.
+
+
+## Shared subscription pool scan fix — 2026-12-23
+
+- User reported that full scan did not work in the prior build.
+- Root cause confirmed in the original scan coordinator: it accepted the supplied aggregate list, but each scanner flush called `updatePings(map, false)`, which updated only the active in-memory server list. At completion, the coroutine persisted `getCurrent()` only to the active subscription. Thus non-active subscription ping results were not retained.
+- The toggle is now a live in-memory **shared subscription pool**:
+  - ON: `ServerRepository._servers` is rebuilt from every non-local subscription. The server list and existing scan coordinator operate on the combined pool.
+  - OFF: the repository restores the active subscription's original server list.
+  - Subscription records and persisted server lists remain separate; no subscription URL or source store is merged.
+  - Pool rebuilds on toggle changes, active-subscription changes, and subscription-list publication/refresh.
+- Each scanner result batch is routed back through the existing ping-copy/persistence routine for every source subscription. The scanner algorithm, concurrency, batches, timing, ping thresholds, selection, and WARP code remain unchanged.
+- In shared-pool mode, the scanner's original final active-only persistence is skipped so the aggregate list cannot overwrite the active subscription. Per-subscription stores are updated from each flush instead.
+- The visible control is renamed to **Общий пул подписок** and explains that the displayed server pool is unified while storage remains separate.
+- Yandex refresh remains deferred to the final implementation stage; no Yandex code is included in this build.
+
+Build commit: `e6de08ec6456af0e7d4a221de2d38654b405135f`  
+CI run: `51289579553` (success)  
+Artifact: `17643694699`  
+APK SHA-256: `b3c179ba4ead8eb10bb57e591437fdebad7c58b1ad8258227f3c277c4b84ad94`
+
+Verification: Apktool rebuild, Android 35 AAPT2 resource linking, zipalign, APK Signature Scheme v2/v3 verification, and package metadata check passed. Runtime behavior still requires device testing.
