@@ -83,7 +83,10 @@ if "AutoRecovery;->prepare" not in s:
     const/16 v2, 0xe
     const/4 v4, 0x0
     invoke-static {v0, v6, v6, v4, v2}, Lcom/vlessforu/vpn/service/VlessForUVpnService;->connect$default(Lcom/vlessforu/vpn/service/VlessForUVpnService;Ljava/lang/String;Lcom/vlessforu/vpn/core/ConnectionMode;ZI)V"""
-    s = s[:const_at] + replacement + s[call_at + len(call):]
+    call_end = s.find("\n", call_at)
+    if call_end < 0:
+        raise SystemExit("Automatic failover call line is unterminated")
+    s = s[:const_at] + replacement + s[call_end + 1:]
     probe.write_text(s, encoding="utf-8")
     print("Automatic failover resets stale TUN/core state; WARP mode pins the selected profile")
 else:
