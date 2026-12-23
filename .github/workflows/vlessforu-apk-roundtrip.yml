@@ -69,14 +69,8 @@ jobs:
           python3 tools/vlessforu-build/patch_network_gate.py output/decoded
           python3 tools/vlessforu-build/patch_yandex.py output/decoded
           python3 tools/vlessforu-build/rename_package.py output/decoded
-          mkdir -p output/diagnostics
-          cp output/decoded/smali/com/vlessforu/vpn/data/ServerRepository.smali output/diagnostics/
-          cp output/decoded/smali/com/vlessforu/vpn/net/Http.smali output/diagnostics/ 2>/dev/null || true
-          for cls in Dispatcher Request Response 'Response$Builder' 'OkHttpClient$Builder' MediaType; do
             find output/decoded/smali -name "$cls.smali" -print -quit | while read f; do [ -z "$f" ] || cp --parents "$f" output/diagnostics/; done
           done
-          find output/decoded/smali -path '*okhttp3*Request*Builder*.smali' -o -path '*okhttp3*ResponseBody*.smali' -o -path '*okhttp3*Interceptor*.smali' | head -n 30 | while read f; do cp --parents "$f" output/diagnostics/; done
-          grep -R -n 'method .*refreshFromNetwork\|method .*direct(J)\|method .*newBuilder\|method .*build()Lokhttp3/Request' output/decoded/smali/com/vlessforu/vpn output/decoded/smali/okhttp3 2>/dev/null > output/diagnostics/signatures.txt || true
           cp "$ANDROID_HOME/build-tools/35.0.0/aapt2" "$RUNNER_TEMP/aapt2"
           chmod +x "$RUNNER_TEMP/aapt2"
           apktool b --aapt "$RUNNER_TEMP/aapt2" output/decoded -o output/vlessforu-custom-unsigned.apk
@@ -106,6 +100,5 @@ jobs:
             output/signature-verification.txt
             output/package-metadata.txt
             output/SHA256SUMS.txt
-            output/diagnostics/**
           compression-level: 0
           retention-days: 7
