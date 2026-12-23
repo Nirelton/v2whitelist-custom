@@ -34,7 +34,7 @@ def declare_special_use(match):
             types.append("specialUse")
         opening = opening[:attr.start(1)] + "|".join(types) + opening[attr.end(1):]
     else:
-        opening += ' android:foregroundServiceType="specialUse"'
+        opening += ' android:foregroundServiceType="0x40000000"'
     return opening + closing
 
 xml, service_count = service_re.subn(declare_special_use, xml, count=1)
@@ -90,7 +90,7 @@ if f'package="{new}"' not in final_manifest:
     raise SystemExit("Package identity verification failed")
 if old in final_manifest:
     raise SystemExit("Old package identity remains in manifest")
-if 'android:foregroundServiceType="specialUse"' not in final_manifest:
+if 'android:foregroundServiceType="0x40000000"' not in final_manifest:
     raise SystemExit("SPECIAL_USE foreground service type missing")
 if "android.permission.FOREGROUND_SERVICE_SPECIAL_USE" not in final_manifest:
     raise SystemExit("SPECIAL_USE foreground service permission missing")
