@@ -782,7 +782,7 @@ if la < 0 or lb < 0:
     raise SystemExit("loadServers method missing during local duplicate cleanup")
 load_body = s[la:lb]
 if "WarpProfile;->dedupe" not in load_body:
-    if load_body.count("return-object v0") != 2:
+    if load_body.count("return-object v0") != 3:
         raise SystemExit("loadServers return shape changed; refusing unsafe dedupe insertion")
     load_body = load_body.replace(
         "return-object v0",
