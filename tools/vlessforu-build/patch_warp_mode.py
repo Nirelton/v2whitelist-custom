@@ -759,26 +759,33 @@ if "WarpModeToggle;->Show" not in s:
 write(p, s)
 
 # The wide layout previously used a Box, so WARP was overlaid with the whitelist switch.
-# Give it the same horizontal Row policy as the narrow layout.
+# Give it the same horizontal Row policy as the narrow layout. Avoid matching .line directives:
+# Apktool inserts variable amounts of line metadata and blank lines between these instructions.
 p, s = read("com/vlessforu/vpn/ui/components/ModeBarKt$$ExternalSyntheticLambda0.smali")
-wide_box_pattern = re.compile(
-    r"(?m)^    sget-object p3, Landroidx/compose/ui/Alignment\$Companion;->Center:Landroidx/compose/ui/BiasAlignment;\n"
-    r"(?:(?:[ \t]*\.line \d+[ \t]*|[ \t]*)\n)*"
-    r"    invoke-static \{p3, v4\}, Landroidx/compose/foundation/layout/BoxKt;->maybeCachedBoxMeasurePolicy\(Landroidx/compose/ui/BiasAlignment;Z\)Landroidx/compose/ui/layout/MeasurePolicy;\n"
-    r"(?:(?:[ \t]*\.line \d+[ \t]*|[ \t]*)\n)*"
-    r"    move-result-object p3"
-)
+wide_call = "invoke-static {p3, v4}, Landroidx/compose/foundation/layout/BoxKt;->maybeCachedBoxMeasurePolicy("
+box_at = s.find(wide_call)
+if box_at < 0:
+    raise SystemExit("Wide layout Box measure-policy call not found")
+align_text = "sget-object p3, Landroidx/compose/ui/Alignment$Companion;->Center:Landroidx/compose/ui/BiasAlignment;"
+align_at = s.rfind(align_text, 0, box_at)
+result_text = "move-result-object p3"
+result_at = s.find(result_text, box_at)
+if align_at < 0 or result_at < 0:
+    context_start = max(0, box_at - 500)
+    raise SystemExit("Could not locate wide Box policy block:\n" + s[context_start:box_at + 500])
+block_start = s.rfind("\n", 0, align_at) + 1
+result_end = s.find("\n", result_at)
+if result_end < 0:
+    result_end = len(s)
 wide_row = """    sget-object p3, Landroidx/compose/foundation/layout/OffsetKt;->Center:Landroidx/compose/foundation/layout/FlowRowOverflow;
     sget-object v8, Landroidx/compose/ui/Alignment$Companion;->CenterVertically:Landroidx/compose/ui/BiasAlignment$Vertical;
     const/16 v9, 0x36
     invoke-static {p3, v8, p2, v9}, Landroidx/compose/foundation/layout/RowKt;->rowMeasurePolicy(Landroidx/compose/foundation/layout/Arrangement$Horizontal;Landroidx/compose/ui/BiasAlignment$Vertical;Landroidx/compose/runtime/GapComposer;I)Landroidx/compose/foundation/layout/RowMeasurePolicy;
     move-result-object p3"""
-wide_matches = list(wide_box_pattern.finditer(s))
-if len(wide_matches) != 1:
-    raise SystemExit(f"Expected one wide Box overlay branch, found {len(wide_matches)}")
-if "rowMeasurePolicy" not in s[wide_matches[0].start():wide_matches[0].start() + 700]:
-    s = wide_box_pattern.sub(wide_row, s, count=1)
+if "rowMeasurePolicy" not in s[block_start:result_end]:
+    s = s[:block_start] + wide_row + s[result_end:]
 write(p, s)
+
 
 # Reduce the original two-segment switch so both controls fit on the same row.
 p, s = read("com/vlessforu/vpn/ui/components/ServerCardKt.smali")
