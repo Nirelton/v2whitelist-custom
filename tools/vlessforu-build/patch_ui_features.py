@@ -50,6 +50,32 @@ replacement = """.method public static getCurrentVersion()Ljava/lang/String;
 s = replace_method(s, sig, replacement)
 put(p, s)
 
+# Keep the semantic version used by update comparisons separate from the
+# short custom build label rendered in the app UI.
+if "getDisplayVersion()Ljava/lang/String;" not in s:
+    s += """
+.method public static getDisplayVersion()Ljava/lang/String;
+    .locals 1
+    const-string v0, "3.0.c"
+    return-object v0
+.end method
+"""
+    put(p, s)
+
+patched_ui_version_calls = 0
+for modebar in root.glob("smali*/com/vlessforu/vpn/ui/components/ModeBarKt.smali"):
+    data = modebar.read_text(encoding="utf-8")
+    data, count = re.subn(
+        r"invoke-static \{\}, Lcom/vlessforu/vpn/core/AppUpdateManager;->getCurrentVersion\(\)Ljava/lang/String;",
+        "invoke-static {}, Lcom/vlessforu/vpn/core/AppUpdateManager;->getDisplayVersion()Ljava/lang/String;",
+        data,
+    )
+    if count:
+        modebar.write_text(data, encoding="utf-8")
+        patched_ui_version_calls += count
+if patched_ui_version_calls < 1:
+    raise SystemExit("No main UI version display call was patched")
+
 # Synthetic subscription is presentation-only; it is never inserted into
 # SubscriptionStore or persisted to MMKV.
 helper = smali / "com/vlessforu/vpn/data/PhantomSubscription.smali"
@@ -143,4 +169,4 @@ if "phantom_real_subscription" not in s:
     s = s.replace(anchor, inject, 1)
 put(p, s)
 
-print("Telegram promos disabled; UI version set to 3.0.0; virtual all-servers subscription added.")
+print(f"Telegram promos disabled; launcher label preserved; UI version set to 3.0.c ({patched_ui_version_calls} UI call(s)); update comparison remains 3.0.0; virtual all-servers subscription added.")
