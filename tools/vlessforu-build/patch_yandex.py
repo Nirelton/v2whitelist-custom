@@ -123,17 +123,26 @@ put("com/vlessforu/vpn/net/YandexTranslateInterceptor.smali", r""".class public 
  const-string v4, "://"
  invoke-virtual {v2, v4}, Ljava/lang/String;->contains(Ljava/lang/CharSequence;)Z
  move-result v4
- if-nez v4, :valid_content
- const/16 v4, 0x64
- if-lt v3, v4, :invalid_content
- const-string v4, "<"
- invoke-virtual {v2, v4}, Ljava/lang/String;->contains(Ljava/lang/CharSequence;)Z
+ if-eqz v4, :try_base64
+ goto :valid_content
+ :try_base64
+ # Some providers publish a base64-encoded subscription body. Decode it
+ # only when the response is not already a URI list, then verify its payload.
+ const-string v5, "\\s+"
+ const-string v7, ""
+ invoke-virtual {v2, v5, v7}, Ljava/lang/String;->replaceAll(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+ move-result-object v4
+ const/4 v5, 0x2
+ invoke-static {v4, v5}, Landroid/util/Base64;->decode(Ljava/lang/String;I)[B
+ move-result-object v4
+ new-instance v5, Ljava/lang/String;
+ const-string v7, "UTF-8"
+ invoke-direct {v5, v4, v7}, Ljava/lang/String;-><init>([BLjava/lang/String;)V
+ const-string v4, "://"
+ invoke-virtual {v5, v4}, Ljava/lang/String;->contains(Ljava/lang/CharSequence;)Z
  move-result v4
- if-nez v4, :invalid_content
- const-string v4, ">"
- invoke-virtual {v2, v4}, Ljava/lang/String;->contains(Ljava/lang/CharSequence;)Z
- move-result v4
- if-nez v4, :invalid_content
+ if-eqz v4, :invalid_content
+ move-object v2, v5
  :valid_content
  new-instance v3, Lokio/Buffer;
  invoke-direct {v3}, Lokio/Buffer;-><init>()V
