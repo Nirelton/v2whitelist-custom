@@ -761,18 +761,23 @@ write(p, s)
 # The wide layout previously used a Box, so WARP was overlaid with the whitelist switch.
 # Give it the same horizontal Row policy as the narrow layout.
 p, s = read("com/vlessforu/vpn/ui/components/ModeBarKt$$ExternalSyntheticLambda0.smali")
-wide_box = """    sget-object p3, Landroidx/compose/ui/Alignment$Companion;->Center:Landroidx/compose/ui/BiasAlignment;
-    invoke-static {p3, v4}, Landroidx/compose/foundation/layout/BoxKt;->maybeCachedBoxMeasurePolicy(Landroidx/compose/ui/BiasAlignment;Z)Landroidx/compose/ui/layout/MeasurePolicy;
-    move-result-object p3"""
+wide_box_pattern = re.compile(
+    r"(?m)^    sget-object p3, Landroidx/compose/ui/Alignment\$Companion;->Center:Landroidx/compose/ui/BiasAlignment;\n"
+    r"(?:[ \t]*\.line \d+\n)*"
+    r"    invoke-static \{p3, v4\}, Landroidx/compose/foundation/layout/BoxKt;->maybeCachedBoxMeasurePolicy\(Landroidx/compose/ui/BiasAlignment;Z\)Landroidx/compose/ui/layout/MeasurePolicy;\n"
+    r"(?:[ \t]*\.line \d+\n)*"
+    r"    move-result-object p3"
+)
 wide_row = """    sget-object p3, Landroidx/compose/foundation/layout/OffsetKt;->Center:Landroidx/compose/foundation/layout/FlowRowOverflow;
     sget-object v8, Landroidx/compose/ui/Alignment$Companion;->CenterVertically:Landroidx/compose/ui/BiasAlignment$Vertical;
     const/16 v9, 0x36
     invoke-static {p3, v8, p2, v9}, Landroidx/compose/foundation/layout/RowKt;->rowMeasurePolicy(Landroidx/compose/foundation/layout/Arrangement$Horizontal;Landroidx/compose/ui/BiasAlignment$Vertical;Landroidx/compose/runtime/GapComposer;I)Landroidx/compose/foundation/layout/RowMeasurePolicy;
     move-result-object p3"""
-if wide_row not in s:
-    if s.count(wide_box) != 1:
-        raise SystemExit("Wide mode layout Box anchor changed")
-    s = s.replace(wide_box, wide_row, 1)
+wide_matches = list(wide_box_pattern.finditer(s))
+if len(wide_matches) != 1:
+    raise SystemExit(f"Expected one wide Box overlay branch, found {len(wide_matches)}")
+if "rowMeasurePolicy" not in s[wide_matches[0].start():wide_matches[0].start() + 700]:
+    s = wide_box_pattern.sub(wide_row, s, count=1)
 write(p, s)
 
 # Reduce the original two-segment switch so both controls fit on the same row.
