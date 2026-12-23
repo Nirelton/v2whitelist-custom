@@ -763,9 +763,9 @@ write(p, s)
 p, s = read("com/vlessforu/vpn/ui/components/ModeBarKt$$ExternalSyntheticLambda0.smali")
 wide_box_pattern = re.compile(
     r"(?m)^    sget-object p3, Landroidx/compose/ui/Alignment\$Companion;->Center:Landroidx/compose/ui/BiasAlignment;\n"
-    r"(?:[ \t]*\.line \d+[ \t]*\n(?:[ \t]*\n)*)*"
+    r"(?:(?:[ \t]*\.line \d+[ \t]*|[ \t]*)\n)*"
     r"    invoke-static \{p3, v4\}, Landroidx/compose/foundation/layout/BoxKt;->maybeCachedBoxMeasurePolicy\(Landroidx/compose/ui/BiasAlignment;Z\)Landroidx/compose/ui/layout/MeasurePolicy;\n"
-    r"(?:[ \t]*\.line \d+[ \t]*\n(?:[ \t]*\n)*)*"
+    r"(?:(?:[ \t]*\.line \d+[ \t]*|[ \t]*)\n)*"
     r"    move-result-object p3"
 )
 wide_row = """    sget-object p3, Landroidx/compose/foundation/layout/OffsetKt;->Center:Landroidx/compose/foundation/layout/FlowRowOverflow;
