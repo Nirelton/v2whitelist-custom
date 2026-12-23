@@ -848,7 +848,7 @@ if "warp_auto_candidates_ready" not in method_body:
 else:
     if "WarpMode;->isEnabled()Z" not in method_body:
         raise SystemExit("WARP auto-select marker exists without mode guard")
-if re.search(r"(?m)^\\s*const/4 v(?:1[6-9]|2[0-9]|3[01]),", helper):
+if re.search(r"(?m)^\s*const/4 v(?:1[6-9]|2[0-9]|3[01]),", warp_helper):
     raise SystemExit("copyWithPoolId uses const/4 with an out-of-range 4-bit register")
 print("WARP auto-select uses the complete mode-filtered pool and retains sequential fallback.")
 
