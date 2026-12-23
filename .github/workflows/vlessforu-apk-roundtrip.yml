@@ -46,23 +46,24 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          sdkmanager "platform-tools" "build-tools;35.0.0"
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
           sudo apt-get update
           sudo apt-get install -y apktool
           apktool --version
+          apktool if "$ANDROID_HOME/platforms/android-35/android.jar" -t android35
           echo "$ANDROID_HOME/build-tools/35.0.0" >> "$GITHUB_PATH"
 
       - name: Decode and apply custom stability patch
         shell: bash
         run: |
           set -euo pipefail
-          apktool d -f input/vlessforu-original.apk -o output/decoded
+          apktool d -f input/vlessforu-original.apk -t android35 -o output/decoded
           python3 tools/vlessforu-build/patch_stability.py output/decoded
           python3 tools/vlessforu-build/patch_scan_all.py output/decoded
           python3 tools/vlessforu-build/patch_refresh_all.py output/decoded
           python3 tools/vlessforu-build/patch_network_gate.py output/decoded
           python3 tools/vlessforu-build/rename_package.py output/decoded
-          apktool b --use-aapt2 output/decoded -o output/vlessforu-custom-unsigned.apk
+          apktool b --use-aapt2 -t android35 output/decoded -o output/vlessforu-custom-unsigned.apk
 
       - name: Align, sign, and verify round-trip APK
         shell: bash
