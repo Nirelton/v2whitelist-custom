@@ -10,6 +10,10 @@ on:
       - "tools/vlessforu-build/**"
   workflow_dispatch:
 
+concurrency:
+  group: vlessforu-3-custom-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
