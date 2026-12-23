@@ -146,10 +146,9 @@ if "updatePingsForSubscription(Ljava/util/Map;Lcom/vlessforu/vpn/data/Subscripti
         ".method public static updatePingsForSubscription(Ljava/util/Map;Lcom/vlessforu/vpn/data/Subscription;)V", 1)
     c = c.replace("invoke-static {}, Lcom/vlessforu/vpn/data/ServerRepository;->getCurrent()Ljava/util/List;",
         "invoke-static/range {p1 .. p1}, Lcom/vlessforu/vpn/data/ServerRepository;->loadServers(Lcom/vlessforu/vpn/data/Subscription;)Ljava/util/List;")
-    c = c.replace("invoke-static {}, Lcom/vlessforu/vpn/data/SubscriptionStore;->getActive()Lcom/vlessforu/vpn/data/Subscription;",
-        "move-object v2, p1")
-    c = c.replace("invoke-static {v2, v0}, Lcom/vlessforu/vpn/data/ServerRepository;->persist(Lcom/vlessforu/vpn/data/Subscription;Ljava/util/List;)V",
-        "invoke-static {v2, v0}, Lcom/vlessforu/vpn/data/ServerRepository;->persist(Lcom/vlessforu/vpn/data/Subscription;Ljava/util/List;)V")
+    c = c.replace("if-eqz p1, :cond_4", "nop")
+    c = re.sub(r"invoke-static \\{\\}, Lcom/vlessforu/vpn/data/SubscriptionStore;->getActive\\(\\)Lcom/vlessforu/vpn/data/Subscription;\\n(?:\\s*\\.line \\d+\\n)*\\s*move-result-object v2",
+        "move-object/from16 v2, p1", c)
     if c.count("loadServers(Lcom/vlessforu/vpn/data/Subscription;)Ljava/util/List;") != 2:
         raise SystemExit("Per-subscription ping updater clone validation failed")
     s += "\n" + c
