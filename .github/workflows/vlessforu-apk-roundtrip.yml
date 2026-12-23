@@ -73,6 +73,10 @@ jobs:
           chmod +x "$RUNNER_TEMP/aapt2"
           apktool b --aapt "$RUNNER_TEMP/aapt2" output/decoded -o output/vlessforu-custom-unsigned.apk
 
+      - name: Compile headless Yandex WebView helper
+        shell: bash
+        run: bash tools/vlessforu-build/compile_yandex_webview.sh
+
       - name: Capture OkHttp API diagnostics for Yandex patch
         shell: bash
         run: |
