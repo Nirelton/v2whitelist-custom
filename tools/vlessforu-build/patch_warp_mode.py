@@ -625,7 +625,14 @@ if wa < 0 or wb < 0:
     raise SystemExit("SwitchRow method missing")
 switch_body = s[wa:wb]
 if "warp_switch_full_width" not in switch_body:
-    pattern = r'const/high16 v7, 0x3f800000[^\n]*\n(?:\s*\.line \d+\s*)*invoke-static \{v6, v7\}, Landroidx/compose/foundation/layout/SizeKt;->fillMaxWidth\(Landroidx/compose/ui/Modifier;F\)Landroidx/compose/ui/Modifier;\s*(?:\.line \d+\s*)*move-result-object v6'
+    needle = "invoke-static {v6, v7}, Landroidx/compose/foundation/layout/SizeKt;->fillMaxWidth(Landroidx/compose/ui/Modifier;F)Landroidx/compose/ui/Modifier;"
+    end_needle = "move-result-object v6"
+    call_at = switch_body.find(needle)
+    start_at = switch_body.rfind("const/high16 v7, 0x3f800000", 0, call_at)
+    end_at = switch_body.find(end_needle, call_at)
+    if call_at < 0 or start_at < 0 or end_at < 0:
+        raise SystemExit("SwitchRow width anchor changed")
+    end_at += len(end_needle)
     replacement = """const-string v7, "WARP / VPN"
     invoke-virtual {v1, v7}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
     move-result v7
@@ -639,9 +646,7 @@ if "warp_switch_full_width" not in switch_body:
     invoke-static {v6, v7}, Landroidx/compose/foundation/layout/SizeKt;->fillMaxWidth(Landroidx/compose/ui/Modifier;F)Landroidx/compose/ui/Modifier;
     move-result-object v6
     :warp_switch_width_ready"""
-    switch_body, n = re.subn(pattern, replacement, switch_body, count=1)
-    if n != 1:
-        raise SystemExit("SwitchRow width anchor changed")
+    switch_body = switch_body[:start_at] + replacement + switch_body[end_at:]
     s = s[:wa] + switch_body + s[wb:]
 write(p, s)
 
