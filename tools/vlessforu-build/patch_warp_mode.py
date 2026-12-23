@@ -751,3 +751,56 @@ if "WarpMode;->isActiveWarp" not in wbody and lock_start in wbody:
     iget-object v0, p0, Lcom/vlessforu/vpn/service/VlessForUVpnService;->tunnelLock:Ljava/lang/Object;""", 1)
     s = s[:wa] + wbody + s[wb:]
 write(p, s)
+
+
+# File-import duplicates can also exist inside a single LOCAL subscription.
+# Normalize loadServers itself so the subscription editor, scanner and aggregate
+# view all receive the same de-duplicated profile set.
+p = smali / "com/vlessforu/vpn/data/WarpProfile.smali"
+dedupe_method = r""".method public static dedupe(Ljava/util/List;)Ljava/util/List;
+ .locals 6
+ new-instance v0, Ljava/util/LinkedHashMap;
+ invoke-direct {v0}, Ljava/util/LinkedHashMap;-><init>()V
+ invoke-interface {p0}, Ljava/util/List;->iterator()Ljava/util/Iterator;
+ move-result-object v1
+ :warp_dedupe_loop
+ invoke-interface {v1}, Ljava/util/Iterator;->hasNext()Z
+ move-result v2
+ if-eqz v2, :warp_dedupe_done
+ invoke-interface {v1}, Ljava/util/Iterator;->next()Ljava/lang/Object;
+ move-result-object v2
+ check-cast v2, Lcom/vlessforu/vpn/core/ServerProfile;
+ invoke-static {v2}, Lcom/vlessforu/vpn/data/WarpProfile;->key(Lcom/vlessforu/vpn/core/ServerProfile;)Ljava/lang/String;
+ move-result-object v3
+ invoke-interface {v0, v3}, Ljava/util/Map;->containsKey(Ljava/lang/Object;)Z
+ move-result v4
+ if-nez v4, :warp_dedupe_loop
+ invoke-interface {v0, v3, v2}, Ljava/util/Map;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+ goto :warp_dedupe_loop
+ :warp_dedupe_done
+ new-instance v1, Ljava/util/ArrayList;
+ invoke-interface {v0}, Ljava/util/Map;->values()Ljava/util/Collection;
+ move-result-object v2
+ invoke-direct {v1, v2}, Ljava/util/ArrayList;-><init>(Ljava/util/Collection;)V
+ return-object v1
+.end method"""
+helper_text = p.read_text(encoding="utf-8")
+if "dedupe(Ljava/util/List;)Ljava/util/List;" not in helper_text:
+    p.write_text(helper_text + "\n" + dedupe_method, encoding="utf-8")
+
+p, s = read("com/vlessforu/vpn/data/ServerRepository.smali")
+load_sig = ".method public static loadServers(Lcom/vlessforu/vpn/data/Subscription;)Ljava/util/List;"
+la = s.find(load_sig)
+lb = s.find(".end method", la)
+if la < 0 or lb < 0:
+    raise SystemExit("loadServers method missing during local duplicate cleanup")
+load_body = s[la:lb]
+if "WarpProfile;->dedupe" not in load_body:
+    if load_body.count("return-object v0") != 2:
+        raise SystemExit("loadServers return shape changed; refusing unsafe dedupe insertion")
+    load_body = load_body.replace(
+        "return-object v0",
+        "invoke-static {v0}, Lcom/vlessforu/vpn/data/WarpProfile;->dedupe(Ljava/util/List;)Ljava/util/List;\n    move-result-object v0\n    return-object v0"
+    )
+    s = s[:la] + load_body + s[lb:]
+    write(p, s)
