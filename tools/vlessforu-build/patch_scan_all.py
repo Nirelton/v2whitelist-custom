@@ -50,6 +50,7 @@ put(p, """.class public final Lcom/vlessforu/vpn/data/ScanAllSubscriptions;
  invoke-static {v0}, Landroidx/compose/runtime/Updater;->mutableStateOf$default(Ljava/lang/Object;)Landroidx/compose/runtime/ParcelableSnapshotMutableState;
  move-result-object v0
  sput-object v0, Lcom/vlessforu/vpn/data/ScanAllSubscriptions;->enabledState:Landroidx/compose/runtime/ParcelableSnapshotMutableState;
+ invoke-static {}, Lcom/vlessforu/vpn/data/ServerRepository;->rebuildScanPool()V
  return-void
 .end method
 .method public static isEnabled()Z
@@ -74,6 +75,7 @@ put(p, """.class public final Lcom/vlessforu/vpn/data/ScanAllSubscriptions;
  move-result-object v0
  sget-object v1, Lcom/vlessforu/vpn/data/ScanAllSubscriptions;->enabledState:Landroidx/compose/runtime/ParcelableSnapshotMutableState;
  invoke-virtual {v1, v0}, Landroidx/compose/runtime/ParcelableSnapshotMutableState;->setValue(Ljava/lang/Object;)V
+ invoke-static {}, Lcom/vlessforu/vpn/data/ServerRepository;->rebuildScanPool()V
  return-void
 .end method
 """)
@@ -132,9 +134,29 @@ if "getAllSubscriptionServers()Ljava/util/List;" not in s:
  return-object v0
 .end method
 """
-    anchor = ".method public static getCurrent()Ljava/util/List;"
-    if anchor not in s: raise SystemExit("ServerRepository.getCurrent anchor changed")
-    s = s.replace(anchor, method + "\n" + anchor, 1)
+    pool_method = """
+.method public static rebuildScanPool()V
+ .locals 3
+ invoke-static {}, Lcom/vlessforu/vpn/data/ScanAllSubscriptions;->isEnabled()Z
+ move-result v0
+ if-eqz v0, :scan_pool_active
+ invoke-static {}, Lcom/vlessforu/vpn/data/ServerRepository;->getAllSubscriptionServers()Ljava/util/List;
+ move-result-object v1
+ goto :scan_pool_apply
+ :scan_pool_active
+ invoke-static {}, Lcom/vlessforu/vpn/data/SubscriptionStore;->getActive()Lcom/vlessforu/vpn/data/Subscription;
+ move-result-object v0
+ invoke-static {v0}, Lcom/vlessforu/vpn/data/ServerRepository;->loadServers(Lcom/vlessforu/vpn/data/Subscription;)Ljava/util/List;
+ move-result-object v1
+ :scan_pool_apply
+ sget-object v0, Lcom/vlessforu/vpn/data/ServerRepository;->_servers:Lkotlinx/coroutines/flow/StateFlowImpl;
+ const/4 v2, 0x0
+ invoke-virtual {v0, v2, v1}, Lkotlinx/coroutines/flow/StateFlowImpl;->updateState(Ljava/lang/Object;Ljava/lang/Object;)Z
+ return-void
+.end method
+"""
+    if "rebuildScanPool()V" not in s:
+        s = s.replace(anchor, pool_method + "\n" + method + "\n" + anchor, 1)
 
 # Generalize the existing, proven ping-copy/persist routine for an arbitrary subscription.
 if "updatePingsForSubscription(Ljava/util/Map;Lcom/vlessforu/vpn/data/Subscription;)V" not in s:
@@ -238,8 +260,8 @@ body = s[a:b]
 if "ScanAllSubscriptionsToggle" not in body:
     anchor = "    invoke-static {v12, v7}, Lcom/vlessforu/vpn/ui/components/ModeBarKt;->Divider(ILandroidx/compose/runtime/GapComposer;)V\n\n    .line 90"
     inject = """    invoke-static {v12, v7}, Lcom/vlessforu/vpn/ui/components/ModeBarKt;->Divider(ILandroidx/compose/runtime/GapComposer;)V
-    const-string v3, "Сканировать все подписки"
-    const-string v4, "Проверять серверы из всех добавленных подписок, не объединяя их хранение"
+    const-string v3, "Общий пул подписок"
+    const-string v4, "Объединять серверы всех подписок в один список и сканировать их вместе; хранение остаётся раздельным"
     invoke-static {}, Lcom/vlessforu/vpn/data/ScanAllSubscriptions;->isEnabled()Z
     move-result v5
     new-instance v6, Lcom/vlessforu/vpn/ui/ScanAllSubscriptionsToggle;
