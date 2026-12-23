@@ -121,6 +121,11 @@ jobs:
             echo "===== ${f#output/decoded/} =====" >> output/yandex-diagnostics/api.txt
             cat "$f" >> output/yandex-diagnostics/api.txt
           done
+          echo "===== Network probe and connectivity smali inventory =====" >> output/yandex-diagnostics/api.txt
+          find output/decoded/smali* -path '*/com/vlessforu/vpn/net/*' -type f -name '*.smali' | sort | while IFS= read -r f; do
+            echo "===== ${f#output/decoded/} =====" >> output/yandex-diagnostics/api.txt
+            cat "$f" >> output/yandex-diagnostics/api.txt
+          done
           echo "===== UI and data smali inventory =====" >> output/yandex-diagnostics/api.txt
           find output/decoded/smali* -type f -name '*.smali' | grep -E '/com/vlessforu/vpn/(ui|data|core)/' | sort | while IFS= read -r f; do
             echo "===== ${f#output/decoded/} =====" >> output/yandex-diagnostics/api.txt
