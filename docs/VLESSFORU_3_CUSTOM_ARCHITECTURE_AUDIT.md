@@ -116,3 +116,12 @@ The older Yandex Cloud Function experiment is not the ProBel mechanism: its endp
 - 256-server cap investigation is deferred.
 - No ProBel classes are copied blindly into VlessForU.
 - WARP routing must preserve the existing profile parser and use two genuinely different routing configurations (proxy/split vs full-device VPN), not just a label.
+
+## Stability patch — 2026-12-23
+
+- The failover backoff is now bounded to `[0, 5000, 15000, 30000]` ms. The 60-second step was removed; repeated retries remain capped at 30 seconds.
+- The patch is applied to the decoded APK by `tools/vlessforu-build/patch_stability.py`; the script validates the original array before changing it and validates the result afterwards.
+- CI build `51210283393` completed successfully and produced artifact `vlessforu-custom-test-build`.
+- Inspection of `ServerSelector.eligible`, `Measured.getAlive`, and `ServerStat.score` found no hard maximum-ping rejection threshold. A measured server is considered alive when latency is positive; latency then influences ordering/scoring. No arbitrary ping cutoff was changed.
+- Automatic failover calls `VlessForUVpnService.connect()` from the existing service rather than explicitly calling `disconnect()` first. The core/TUN handoff still needs runtime validation; no deeper lifecycle change was made in this patch.
+- The current artifact is validation-only: it retains the upstream package ID and uses an ephemeral CI signing key. Do not install it over the original app.
