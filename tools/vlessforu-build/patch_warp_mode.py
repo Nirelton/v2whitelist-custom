@@ -639,8 +639,16 @@ if "warp_switch_full_width" not in switch_body:
     invoke-virtual {v1, v7}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
     move-result v7
     if-eqz v7, :warp_switch_full_width
-    const/high16 v7, 0x43100000
+    const/high16 v7, 0x42f00000
     invoke-static {v6, v7}, Landroidx/compose/foundation/layout/SizeKt;->width-3ABfNKs(Landroidx/compose/ui/Modifier;F)Landroidx/compose/ui/Modifier;
+    move-result-object v6
+    move-object/from16 v27, v6
+    const/4 v28, 0x0
+    const/4 v29, 0x0
+    const/high16 v30, 0x430c0000
+    const/4 v31, 0x0
+    const/4 v32, 0x0
+    invoke-static/range {v27 .. v32}, Landroidx/compose/foundation/layout/OffsetKt;->padding-qDBjuR0$default(Landroidx/compose/ui/Modifier;FFFFI)Landroidx/compose/ui/Modifier;
     move-result-object v6
     goto :warp_switch_width_ready
     :warp_switch_full_width
@@ -690,7 +698,7 @@ b = s.find(".end method", a)
 if a < 0 or b < 0:
     raise SystemExit("ModeToggleSwitch method missing")
 body = s[a:b]
-body = body.replace("const/high16 v4, 0x43780000", "const/high16 v4, 0x43160000", 1)
+body = body.replace("const/high16 v4, 0x43780000", "const/high16 v4, 0x430c0000", 1)
 if "0x43160000" not in body:
     raise SystemExit("Could not compact blacklist/whitelist switch")
 s = s[:a] + body + s[b:]
