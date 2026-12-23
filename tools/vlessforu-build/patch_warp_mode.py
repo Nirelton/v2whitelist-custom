@@ -791,20 +791,22 @@ if la < 0 or lb < 0:
 load_body = s[la:lb]
 if "WarpProfile;->dedupe" not in load_body:
     import re
-    returns = list(re.finditer(r"(?m)^(\s*)return-object (v\d+)$", load_body))
+    nl = chr(10)
+    returns = list(re.finditer(r"(?m)^([ \t]*)return-object (v\d+)$", load_body))
     if not returns:
         raise SystemExit("loadServers has no List return to normalize")
     for idx, match in reversed(list(enumerate(returns))):
         indent, reg = match.group(1), match.group(2)
-        replacement = (indent + "if-eqz " + reg + ", :warp_dedupe_null_" + str(idx) + "\n"
-            + indent + "invoke-static {" + reg + "}, Lcom/vlessforu/vpn/data/WarpProfile;->dedupe(Ljava/util/List;)Ljava/util/List;\n"
-            + indent + "move-result-object " + reg + "\n"
-            + indent + ":warp_dedupe_null_" + str(idx) + "\n"
-            + indent + "return-object " + reg)
+        replacement = (
+            indent + "if-eqz " + reg + ", :warp_dedupe_null_" + str(idx) + nl
+            + indent + "invoke-static {" + reg + "}, Lcom/vlessforu/vpn/data/WarpProfile;->dedupe(Ljava/util/List;)Ljava/util/List;" + nl
+            + indent + "move-result-object " + reg + nl
+            + indent + ":warp_dedupe_null_" + str(idx) + nl
+            + indent + "return-object " + reg
+        )
         load_body = load_body[:match.start()] + replacement + load_body[match.end():]
     s = s[:la] + load_body + s[lb:]
     write(p, s)
-
 
 # Persist the cleaned built-in list too (the local bucket is cleaned by the next ping flush).
 p, s = read("com/vlessforu/vpn/data/ServerRepository.smali")
@@ -813,12 +815,16 @@ la = s.find(load_sig)
 lb = s.find(".end method", la)
 load_body = s[la:lb]
 persist_call = "    invoke-static {v1, v0}, Lcom/vlessforu/vpn/data/ServerRepository;->persist(Lcom/vlessforu/vpn/data/Subscription;Ljava/util/List;)V"
-if "dedupe(Ljava/util/List;)Ljava/util/List;" not in load_body[load_body.find(persist_call)-180:load_body.find(persist_call)]:
-    if persist_call not in load_body:
-        raise SystemExit("Built-in persist callsite missing during dedupe persistence")
-    load_body = load_body.replace(persist_call, """    invoke-static {v0}, Lcom/vlessforu/vpn/data/WarpProfile;->dedupe(Ljava/util/List;)Ljava/util/List;
-    move-result-object v0
-    invoke-static {v1, v0}, Lcom/vlessforu/vpn/data/ServerRepository;->persist(Lcom/vlessforu/vpn/data/Subscription;Ljava/util/List;)V""", 1)
+persist_at = load_body.find(persist_call)
+if persist_at < 0:
+    raise SystemExit("Built-in persist callsite missing during dedupe persistence")
+if "WarpProfile;->dedupe" not in load_body[max(0, persist_at - 180):persist_at]:
+    persist_replacement = nl.join([
+        "    invoke-static {v0}, Lcom/vlessforu/vpn/data/WarpProfile;->dedupe(Ljava/util/List;)Ljava/util/List;",
+        "    move-result-object v0",
+        persist_call
+    ])
+    load_body = load_body.replace(persist_call, persist_replacement, 1)
     s = s[:la] + load_body + s[lb:]
     write(p, s)
 
