@@ -151,7 +151,18 @@ if "updatePingsForSubscription(Ljava/util/Map;Lcom/vlessforu/vpn/data/Subscripti
         "move-object/from16 v2, p1", c)
     if c.count("loadServers(Lcom/vlessforu/vpn/data/Subscription;)Ljava/util/List;") != 2:
         raise SystemExit("Per-subscription ping updater clone validation failed")
-    s += "\n" + c
+    # Keep non-active subscription scans from replacing the active UI StateFlow.
+    tail_start = c.find("    :cond_3")
+    tail_end = c.find("    :cond_4", tail_start)
+    if tail_start < 0 or tail_end < 0:
+        raise SystemExit("Per-subscription ping updater tail changed")
+    c = c[:tail_start] + """    :cond_3
+    move-object v0, v2
+    move-object/from16 v2, p1
+    invoke-static {v2, v0}, Lcom/vlessforu/vpn/data/ServerRepository;->persist(Lcom/vlessforu/vpn/data/Subscription;Ljava/util/List;)V
+
+    :cond_4""" + c[tail_end + len("    :cond_4"):]
+    s += "\\n" + c
 
 if "updatePingsAllSubscriptions(Ljava/util/Map;)V" not in s:
     s += """
