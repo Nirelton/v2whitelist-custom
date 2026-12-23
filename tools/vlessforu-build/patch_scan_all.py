@@ -233,7 +233,8 @@ if "ScanAllSubscriptionsToggle" not in body:
     move-result v5
     new-instance v6, Lcom/vlessforu/vpn/ui/ScanAllSubscriptionsToggle;
     invoke-direct {v6}, Lcom/vlessforu/vpn/ui/ScanAllSubscriptionsToggle;-><init>()V
-    const/4 v8, 0x1
+    move-object v8, v7
+    const/4 v7, 0x1
     const/4 v9, 0x0
     const/4 v10, 0x0
     invoke-static/range {v3 .. v10}, Lcom/vlessforu/vpn/ui/components/ModeBarKt;->SwitchRow(Ljava/lang/String;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;ZLandroidx/compose/runtime/GapComposer;II)V
