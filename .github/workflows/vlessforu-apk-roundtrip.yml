@@ -69,8 +69,6 @@ jobs:
           python3 tools/vlessforu-build/patch_network_gate.py output/decoded
           python3 tools/vlessforu-build/patch_yandex.py output/decoded
           python3 tools/vlessforu-build/rename_package.py output/decoded
-            find output/decoded/smali -name "$cls.smali" -print -quit | while read f; do [ -z "$f" ] || cp --parents "$f" output/diagnostics/; done
-          done
           cp "$ANDROID_HOME/build-tools/35.0.0/aapt2" "$RUNNER_TEMP/aapt2"
           chmod +x "$RUNNER_TEMP/aapt2"
           apktool b --aapt "$RUNNER_TEMP/aapt2" output/decoded -o output/vlessforu-custom-unsigned.apk
