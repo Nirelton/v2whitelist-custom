@@ -62,33 +62,15 @@ jobs:
         run: |
           set -euo pipefail
           apktool d -f input/vlessforu-original.apk -t android35 -o output/decoded
-          mkdir -p output/scan-diagnostics
-          cp output/decoded/smali/com/vlessforu/vpn/ui/MainViewModel.smali output/scan-diagnostics/
-          cp output/decoded/smali/com/vlessforu/vpn/data/ServerRepository.smali output/scan-diagnostics/
-          cp output/decoded/smali/com/vlessforu/vpn/data/Subscription.smali output/scan-diagnostics/
-          cp output/decoded/smali/com/vlessforu/vpn/data/SubscriptionStore.smali output/scan-diagnostics/
-          cp output/decoded/smali/com/vlessforu/vpn/ui/MainViewModel\$testPingAll\$1.smali output/scan-diagnostics/ 2>/dev/null || true
           python3 tools/vlessforu-build/patch_stability.py output/decoded
           python3 tools/vlessforu-build/patch_scan_all.py output/decoded
+          python3 tools/vlessforu-build/patch_scan_coordinator.py output/decoded
           python3 tools/vlessforu-build/patch_refresh_all.py output/decoded
           python3 tools/vlessforu-build/patch_network_gate.py output/decoded
-          cp 'output/decoded/smali/com/vlessforu/vpn/ui/MainViewModel\$addTunnels\$2.smali' output/scan-diagnostics/ 2>/dev/null || true
-          cp output/decoded/smali/com/vlessforu/vpn/data/ServerRepository.smali output/scan-diagnostics/ServerRepository-patched.smali
-          cp output/decoded/smali/com/vlessforu/vpn/ui/MainViewModel.smali output/scan-diagnostics/MainViewModel-patched.smali
-          cp output/decoded/smali/com/vlessforu/vpn/data/Prefs.smali output/scan-diagnostics/
-          cp output/decoded/smali/com/vlessforu/vpn/data/Prefs\$bool\$1.smali output/scan-diagnostics/ 2>/dev/null || true
-          find output/decoded/smali -name '*addTunnels*' -o -name '*PingAll*' | while read f; do cp "$f" output/scan-diagnostics/; done
           python3 tools/vlessforu-build/rename_package.py output/decoded
           cp "$ANDROID_HOME/build-tools/35.0.0/aapt2" "$RUNNER_TEMP/aapt2"
           chmod +x "$RUNNER_TEMP/aapt2"
           apktool b --aapt "$RUNNER_TEMP/aapt2" output/decoded -o output/vlessforu-custom-unsigned.apk
-
-      - name: Upload scan diagnostics
-        uses: actions/upload-artifact@v4
-        with:
-          name: vlessforu-scan-diagnostics
-          path: output/scan-diagnostics/**
-          retention-days: 2
 
       - name: Align, sign, and verify round-trip APK
         shell: bash
