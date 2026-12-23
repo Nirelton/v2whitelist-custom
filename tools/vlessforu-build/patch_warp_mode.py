@@ -625,7 +625,7 @@ wb = s.find(".end method", wa)
 if wa < 0 or wb < 0:
     raise SystemExit("SwitchRow method missing")
 switch_body = s[wa:wb]
-switch_body = switch_body.replace(".locals 27", ".locals 33", 1)
+switch_body = switch_body.replace(".locals 33", ".locals 27", 1)
 if "warp_switch_full_width" not in switch_body:
     needle = "invoke-static {v6, v7}, Landroidx/compose/foundation/layout/SizeKt;->fillMaxWidth(Landroidx/compose/ui/Modifier;F)Landroidx/compose/ui/Modifier;"
     end_needle = "move-result-object v6"
@@ -641,14 +641,6 @@ if "warp_switch_full_width" not in switch_body:
     if-eqz v7, :warp_switch_full_width
     const/high16 v7, 0x43000000
     invoke-static {v6, v7}, Landroidx/compose/foundation/layout/SizeKt;->width-3ABfNKs(Landroidx/compose/ui/Modifier;F)Landroidx/compose/ui/Modifier;
-    move-result-object v6
-    move-object/from16 v27, v6
-    const/4 v28, 0x0
-    const/4 v29, 0x0
-    const/high16 v30, 0x43140000
-    const/4 v31, 0x0
-    const/4 v32, 0x0
-    invoke-static/range {v27 .. v32}, Landroidx/compose/foundation/layout/OffsetKt;->padding-qDBjuR0$default(Landroidx/compose/ui/Modifier;FFFFI)Landroidx/compose/ui/Modifier;
     move-result-object v6
     goto :warp_switch_width_ready
     :warp_switch_full_width
