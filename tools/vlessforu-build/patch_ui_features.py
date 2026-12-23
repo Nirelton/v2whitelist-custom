@@ -101,7 +101,7 @@ pos = s.find("\n", s.find(".locals", start))
 if pos < 0:
     raise SystemExit("SubscriptionsSheet locals declaration missing")
 insert = """
-    invoke-static {p1}, Lcom/vlessforu/vpn/data/PhantomSubscription;->withAllServers(Ljava/util/List;)Ljava/util/List;
+    invoke-static/range {p1 .. p1}, Lcom/vlessforu/vpn/data/PhantomSubscription;->withAllServers(Ljava/util/List;)Ljava/util/List;
     move-result-object p1
     invoke-static {}, Lcom/vlessforu/vpn/data/ScanAllSubscriptions;->isEnabled()Z
     move-result v0
