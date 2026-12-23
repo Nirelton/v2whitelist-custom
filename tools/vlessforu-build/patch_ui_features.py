@@ -127,6 +127,9 @@ inject = """    check-cast v6, Ljava/lang/String;
     if-eqz v7, :phantom_real_subscription
     const/4 v7, 0x1
     invoke-static {v7}, Lcom/vlessforu/vpn/data/ScanAllSubscriptions;->setEnabled(Z)V
+    invoke-virtual {v1}, Lcom/vlessforu/vpn/ui/MainViewModel;->resetServerChoice()V
+    invoke-virtual {v1}, Lcom/vlessforu/vpn/ui/MainViewModel;->testPingAll()V
+    invoke-virtual {v1, v0}, Lcom/vlessforu/vpn/ui/MainViewModel;->reconnectIfConnected(Landroid/content/Context;)V
     sget-object v0, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;
     return-object v0
     :phantom_real_subscription
