@@ -104,6 +104,7 @@ put(p, """.class public final Lcom/vlessforu/vpn/ui/ScanAllSubscriptionsToggle;
 
 # Temporary aggregate from all non-local subscriptions; persisted stores remain separate.
 p, s = file("com/vlessforu/vpn/data/ServerRepository.smali")
+
 if "getAllSubscriptionServers()Ljava/util/List;" not in s:
     method = """
 .method public static getAllSubscriptionServers()Ljava/util/List;
@@ -134,6 +135,12 @@ if "getAllSubscriptionServers()Ljava/util/List;" not in s:
  return-object v0
 .end method
 """
+    s += "\\n" + method
+
+# This method is deliberately installed independently of getAllSubscriptionServers().
+# The previous patch accidentally reused a Prefs insertion anchor here, so the call
+# sites were emitted but this method was silently omitted from the repository class.
+if "rebuildScanPool()V" not in s:
     pool_method = """
 .method public static rebuildScanPool()V
  .locals 3
@@ -155,8 +162,11 @@ if "getAllSubscriptionServers()Ljava/util/List;" not in s:
  return-void
 .end method
 """
-    if "rebuildScanPool()V" not in s:
-        s = s.replace(anchor, pool_method + "\n" + method + "\n" + anchor, 1)
+    s += "\\n" + pool_method
+
+if "getAllSubscriptionServers()Ljava/util/List;" not in s or "rebuildScanPool()V" not in s:
+    raise SystemExit("Shared-pool repository methods failed post-insertion validation")
+put(p, s)
 
 # Generalize the existing, proven ping-copy/persist routine for an arbitrary subscription.
 if "updatePingsForSubscription(Ljava/util/Map;Lcom/vlessforu/vpn/data/Subscription;)V" not in s:
