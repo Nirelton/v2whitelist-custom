@@ -58,7 +58,7 @@ helper.write_text(r""".class public final Lcom/vlessforu/vpn/data/PhantomSubscri
 .super Ljava/lang/Object;
 
 .method public static withAllServers(Ljava/util/List;)Ljava/util/List;
-    .locals 12
+    .locals 13
 
     invoke-static {}, Lcom/vlessforu/vpn/data/ServerRepository;->getAllSubscriptionServers()Ljava/util/List;
     move-result-object v0
@@ -71,11 +71,12 @@ helper.write_text(r""".class public final Lcom/vlessforu/vpn/data/PhantomSubscri
     const-string v5, ""
     sget-object v6, Lcom/vlessforu/vpn/data/SubscriptionKind;->BUILTIN:Lcom/vlessforu/vpn/data/SubscriptionKind;
     const-wide/16 v7, 0x0
-    const/4 v9, 0x0
+    move v9, v1
     const/4 v10, 0x0
+    const/4 v11, 0x0
     invoke-static {}, Lkotlin/collections/CollectionsKt;->emptyList()Ljava/util/List;
-    move-result-object v11
-    invoke-direct/range {v2 .. v11}, Lcom/vlessforu/vpn/data/Subscription;-><init>(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/vlessforu/vpn/data/SubscriptionKind;JILcom/vlessforu/vpn/happ/SubscriptionUserInfo;ZLjava/util/List;)V
+    move-result-object v12
+    invoke-direct/range {v2 .. v12}, Lcom/vlessforu/vpn/data/Subscription;-><init>(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/vlessforu/vpn/data/SubscriptionKind;JILcom/vlessforu/vpn/happ/SubscriptionUserInfo;ZLjava/util/List;)V
 
     new-instance v3, Ljava/util/ArrayList;
     invoke-interface {p0}, Ljava/util/List;->size()I
