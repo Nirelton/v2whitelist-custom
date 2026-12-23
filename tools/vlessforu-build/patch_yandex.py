@@ -120,8 +120,8 @@ put("com/vlessforu/vpn/net/YandexTranslateInterceptor.smali", r""".class public 
  invoke-virtual {v2, v4}, Ljava/lang/String;->contains(Ljava/lang/CharSequence;)Z
  move-result v4
  if-nez v4, :invalid_content
- const-string v4, "://"
- invoke-virtual {v2, v4}, Ljava/lang/String;->contains(Ljava/lang/CharSequence;)Z
+ const-string v4, "(?is).*(vless|vmess|trojan|ssr?|hysteria2?|hy2|tuic|wireguard|awg)://.*"
+ invoke-virtual {v2, v4}, Ljava/lang/String;->matches(Ljava/lang/String;)Z
  move-result v4
  if-eqz v4, :try_base64
  goto :valid_content
@@ -138,8 +138,8 @@ put("com/vlessforu/vpn/net/YandexTranslateInterceptor.smali", r""".class public 
  new-instance v5, Ljava/lang/String;
  const-string v7, "UTF-8"
  invoke-direct {v5, v4, v7}, Ljava/lang/String;-><init>([BLjava/lang/String;)V
- const-string v4, "://"
- invoke-virtual {v5, v4}, Ljava/lang/String;->contains(Ljava/lang/CharSequence;)Z
+ const-string v4, "(?is).*(vless|vmess|trojan|ssr?|hysteria2?|hy2|tuic|wireguard|awg)://.*"
+ invoke-virtual {v5, v4}, Ljava/lang/String;->matches(Ljava/lang/String;)Z
  move-result v4
  if-eqz v4, :invalid_content
  move-object v2, v5
