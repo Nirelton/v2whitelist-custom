@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Avoid bypassing reconnect backoff while Android reports no network at all."""
+"""Avoid bypassing reconnect backoff while Android reports no network at all.
+
+Network recovery policy is being audited separately; do not broaden OFFLINE to
+LIMITED/RESTRICTED_LTE without validating the probe and resume callback path.
+"""
 from pathlib import Path
 import sys
 
