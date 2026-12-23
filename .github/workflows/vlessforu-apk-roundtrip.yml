@@ -104,7 +104,7 @@ jobs:
             com/vlessforu/vpn/ui/components/ModeBarKt.smali \
             com/vlessforu/vpn/ui/MainViewModel.smali \
             com/vlessforu/vpn/service/VlessForUVpnService.smali \
-            Lokio/ByteString\$Companion.smali \
+            okio/ByteString\$Companion.smali \
             com/vlessforu/vpn/data/Prefs.smali; do
             if [ -f "output/decoded/smali/$f" ]; then
               echo "===== $f =====" >> output/yandex-diagnostics/api.txt
@@ -112,8 +112,13 @@ jobs:
             fi
           done
           echo "===== VPN service and native start/stop implementation =====" >> output/yandex-diagnostics/api.txt
-          for f in output/decoded/smali*/com/vlessforu/vpn/service/VlessForUVpnService.smali output/decoded/smali*/Lokio/ByteString\$Companion.smali; do
+          for f in output/decoded/smali*/com/vlessforu/vpn/service/VlessForUVpnService.smali output/decoded/smali*/okio/ByteString\$Companion.smali; do
             if [ -f "$f" ]; then echo "===== ${f#output/decoded/} =====" >> output/yandex-diagnostics/api.txt; cat "$f" >> output/yandex-diagnostics/api.txt; fi
+          done
+          echo "===== Complete VPN service coroutine inventory =====" >> output/yandex-diagnostics/api.txt
+          find output/decoded/smali* -path '*/com/vlessforu/vpn/service/*' -type f -name '*.smali' | sort | while IFS= read -r f; do
+            echo "===== ${f#output/decoded/} =====" >> output/yandex-diagnostics/api.txt
+            cat "$f" >> output/yandex-diagnostics/api.txt
           done
           echo "===== UI and data smali inventory =====" >> output/yandex-diagnostics/api.txt
           find output/decoded/smali* -type f -name '*.smali' | grep -E '/com/vlessforu/vpn/(ui|data|core)/' | sort | while IFS= read -r f; do
