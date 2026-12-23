@@ -639,13 +639,15 @@ if "warp_switch_full_width" not in switch_body:
     invoke-virtual {v1, v7}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
     move-result v7
     if-eqz v7, :warp_switch_full_width
-    const/high16 v7, 0x43100000
+    const/high16 v7, 0x430c0000
     invoke-static {v6, v7}, Landroidx/compose/foundation/layout/SizeKt;->width-3ABfNKs(Landroidx/compose/ui/Modifier;F)Landroidx/compose/ui/Modifier;
     move-result-object v6
     goto :warp_switch_width_ready
     :warp_switch_full_width
     const/high16 v7, 0x3f800000
     invoke-static {v6, v7}, Landroidx/compose/foundation/layout/SizeKt;->fillMaxWidth(Landroidx/compose/ui/Modifier;F)Landroidx/compose/ui/Modifier;
+    move-result-object v6
+    invoke-static {v6}, Lcom/vlessforu/vpn/ui/WarpModeToggle;->shiftLeft(Landroidx/compose/ui/Modifier;)Landroidx/compose/ui/Modifier;
     move-result-object v6
     :warp_switch_width_ready"""
     switch_body = switch_body[:start_at] + replacement + switch_body[end_at:]
@@ -671,12 +673,37 @@ write(p, r""".class public final Lcom/vlessforu/vpn/ui/WarpModeToggle;
  invoke-static/range {v2 .. v9}, Lcom/vlessforu/vpn/ui/components/ModeBarKt;->SwitchRow(Ljava/lang/String;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;ZLandroidx/compose/runtime/GapComposer;II)V
  return-void
 .end method
-
+.method public static shiftLeft(Landroidx/compose/ui/Modifier;)Landroidx/compose/ui/Modifier;
+ .locals 5
+ move-object v0, p0
+ const/4 v1, 0x0
+ const/4 v2, 0x0
+ const/high16 v3, 0x43100000
+ const/4 v4, 0x0
+ invoke-static/range {v0 .. v4}, Landroidx/compose/foundation/layout/PaddingKt;->padding-qDBjuR0(Landroidx/compose/ui/Modifier;FFFF)Landroidx/compose/ui/Modifier;
+ move-result-object v0
+ return-object v0
+.end method
+.method public static shiftRight(Landroidx/compose/ui/Modifier;)Landroidx/compose/ui/Modifier;
+ .locals 5
+ move-object v0, p0
+ const/high16 v1, 0x43100000
+ const/4 v2, 0x0
+ const/4 v3, 0x0
+ const/4 v4, 0x0
+ invoke-static/range {v0 .. v4}, Landroidx/compose/foundation/layout/PaddingKt;->padding-qDBjuR0(Landroidx/compose/ui/Modifier;FFFF)Landroidx/compose/ui/Modifier;
+ move-result-object v0
+ return-object v0
+.end method
 """)
 # Insert in both responsive layouts before the existing blacklist/whitelist toggle.
 p, s = read("com/vlessforu/vpn/ui/components/ModeBarKt$$ExternalSyntheticLambda0.smali")
 mode_call = "    invoke-static {v5, p0, v7, p2, v4}, Lcom/vlessforu/vpn/ui/components/ServerCardKt;->ModeToggleSwitch(ZLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/GapComposer;I)V"
-mode_replacement = "    invoke-static {p2, v4}, Lcom/vlessforu/vpn/ui/WarpModeToggle;->Show(Landroidx/compose/runtime/GapComposer;I)V\n" + mode_call
+mode_replacement = """    invoke-static {p2, v4}, Lcom/vlessforu/vpn/ui/WarpModeToggle;->Show(Landroidx/compose/runtime/GapComposer;I)V
+    sget-object v7, Landroidx/compose/ui/Modifier$Companion;->$INSTANCE:Landroidx/compose/ui/Modifier$Companion;
+    invoke-static {v7}, Lcom/vlessforu/vpn/ui/WarpModeToggle;->shiftRight(Landroidx/compose/ui/Modifier;)Landroidx/compose/ui/Modifier;
+    move-result-object v7
+""" + mode_call
 if "WarpModeToggle;->Show" not in s:
     if s.count(mode_call) != 2:
         raise SystemExit("ModeBar switch callsites changed; refusing to place WARP control")
@@ -691,7 +718,7 @@ b = s.find(".end method", a)
 if a < 0 or b < 0:
     raise SystemExit("ModeToggleSwitch method missing")
 body = s[a:b]
-if not any(width in body for width in ("0x43160000", "0x43100000", "0x430c0000")):
+if not any(width in body for width in ("0x430c0000", "0x43100000", "0x430c0000")):
     body, changed = re.subn(r"const/high16 v\d+, 0x43780000", "const/high16 v4, 0x43160000", body, count=1)
     if changed != 1:
         raise SystemExit("Could not locate original blacklist/whitelist switch width")
