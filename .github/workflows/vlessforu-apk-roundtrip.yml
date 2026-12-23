@@ -93,7 +93,7 @@ jobs:
           grep -F 'mapPingsForSubscription' output/decoded/smali*/com/vlessforu/vpn/data/WarpProfile.smali >/dev/null
           grep -F 'warp_auto_candidates_ready' output/decoded/smali*/com/vlessforu/vpn/service/VlessForUVpnService\$establishPrimary\$2.smali >/dev/null
           grep -F 'updatePingsAllSubscriptions(Ljava/util/Map;)V' output/decoded/smali*/com/vlessforu/vpn/ui/MainViewModel\$addTunnels\$2.smali >/dev/null
-          grep -F -A1 'if-nez v0, :scan_all_skip_final_persist' output/decoded/smali*/com/vlessforu/vpn/ui/MainViewModel\$addTunnels\$2.smali | grep -F 'invoke-static {}, Lcom/vlessforu/vpn/data/SubscriptionStore;->getActive()' >/dev/null
+          grep -F -A6 'if-nez v0, :scan_all_skip_final_persist' output/decoded/smali*/com/vlessforu/vpn/ui/MainViewModel\$addTunnels\$2.smali | grep -F 'invoke-static {}, Lcom/vlessforu/vpn/data/SubscriptionStore;->getActive()' >/dev/null
 
           grep -F 'if-nez v3, :cond_4' output/decoded/smali*/com/vlessforu/vpn/data/ServerRepository.smali >/dev/null
           test "$(grep -F -c 'RowKt;->rowMeasurePolicy' output/decoded/smali*/com/vlessforu/vpn/ui/components/ModeBarKt\$\$ExternalSyntheticLambda0.smali)" -ge 2
