@@ -163,3 +163,20 @@ Artifact: `17612754418` (`vlessforu-3-custom-side-by-side`)
 - Package metadata was checked: package ID and version match the values above; target SDK 35.
 - This is a build/structural verification, not a runtime test on the user's phone. Yandex availability/captcha behavior and the new UI actions still require device testing.
 - CI currently creates an ephemeral signing key. Do not install an intermediate build if you need seamless in-place updates: a later APK signed with a different key cannot update it. A persistent private key must be arranged separately; never commit it to this public repository.
+
+
+## Crash-fix build — 2026-12-23
+
+- User reported that the previous custom APK exited immediately on launch.
+- Static review found a Compose register-type error in the scan-all settings row: the composer object was being passed in a boolean argument slot, and its register was not restored before the following composable call. The toggle now moves the composer into the correct argument slot, passes the boolean in its own register, and restores the composer register afterwards.
+- The refresh-all row's synthetic-lambda owner descriptor was corrected from a non-existent class name to the actual `SubscriptionsSheetKt$$ExternalSyntheticLambda0`.
+- Scan-all ping persistence was corrected: per-subscription updates now write to each subscription's own store without replacing the active subscription's `_servers` StateFlow with another subscription's list.
+- Reconnect backoff is now `[0, 5000, 15000]` ms. Both 30-second and 60-second retry steps are removed; the coroutine clamps its step index to the last array element.
+- Existing scanner internals, WARP implementation, ping thresholds, and VPN/TUN lifecycle remain unchanged.
+
+Build commit: `5500cb0360c17d615917b89f1bc7dfb3330548fc`  
+CI run: `51255087129` (success)  
+Artifact: `17630970315`  
+APK SHA-256: `aec0bef802bc48d054741e846aebba92e1ad904904e8982c18cf9e06945ba1eb`
+
+Verification: Apktool rebuild, zipalign, APK Signature Scheme v2/v3 verification, and package metadata check all passed. This remains structural/build verification only; the fixed APK has not been run on the user's device yet. The CI signing key remains ephemeral, so uninstall the previous custom build before installing this one; the original VlessForU app remains untouched.
