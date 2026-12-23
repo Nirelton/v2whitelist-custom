@@ -22,7 +22,7 @@ put(p, r""".class public final Lcom/vlessforu/vpn/ui/RefreshAllSubscriptions;
 .implements Lkotlin/jvm/functions/Function2;
 .field private final viewModel:Lcom/vlessforu/vpn/ui/MainViewModel;
 .field private iterator:Ljava/util/Iterator;
-.field public label:I;
+.field public label:I
 .method public constructor <init>(Lcom/vlessforu/vpn/ui/MainViewModel;Lkotlin/coroutines/Continuation;)V
  .locals 1
  iput-object p1, p0, Lcom/vlessforu/vpn/ui/RefreshAllSubscriptions;->viewModel:Lcom/vlessforu/vpn/ui/MainViewModel;
