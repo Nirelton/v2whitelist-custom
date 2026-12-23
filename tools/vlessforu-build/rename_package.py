@@ -24,12 +24,20 @@ xml = re.sub(r'android:versionName="[^"]+"', 'android:versionName="3.0-custom"',
 service_re = re.compile(
     r'(<service\b(?=[^>]*android:name="(?:com\.vlessforu\.vpn\.)?service\.VlessForUVpnService")[^>]*)(>)'
 )
-xml, service_count = service_re.subn(
-    lambda m: m.group(1) if 'android:foregroundServiceType=' in m.group(1)
-    else m.group(1) + ' android:foregroundServiceType="specialUse"' + m.group(2),
-    xml,
-    count=1,
-)
+def declare_special_use(match):
+    opening = match.group(1)
+    closing = match.group(2)
+    attr = re.search(r'android:foregroundServiceType="([^"]*)"', opening)
+    if attr:
+        types = [item.strip() for item in attr.group(1).split("|") if item.strip()]
+        if "specialUse" not in types:
+            types.append("specialUse")
+        opening = opening[:attr.start(1)] + "|".join(types) + opening[attr.end(1):]
+    else:
+        opening += ' android:foregroundServiceType="specialUse"'
+    return opening + closing
+
+xml, service_count = service_re.subn(declare_special_use, xml, count=1)
 if service_count != 1:
     raise SystemExit("Could not locate VlessForUVpnService manifest declaration")
 
