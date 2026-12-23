@@ -699,11 +699,18 @@ if not any(width in body for width in ("0x430c0000", "0x43100000", "0x430c0000")
 s = s[:a] + body + s[b:]
 write(p, s)
 
-if "PaddingKt;->padding-qDBjuR0" in s:
-    raise SystemExit("Invalid PaddingKt method reference remains in ModeBar")
-if "WarpModeToggle;->shiftLeft" in s or "WarpModeToggle;->shiftRight" in s:
-    raise SystemExit("Invalid WARP spacing helper call remains in ModeBar")
-print("WARP/VPN controls no longer reference nonexistent PaddingKt methods; compact widths retained.")
+for rel in (
+    "com/vlessforu/vpn/ui/WarpModeToggle.smali",
+    "com/vlessforu/vpn/ui/components/ModeBarKt.smali",
+    "com/vlessforu/vpn/ui/components/ModeBarKt$ExternalSyntheticLambda0.smali",
+    "com/vlessforu/vpn/ui/components/ServerCardKt.smali",
+):
+    _, check_text = read(rel)
+    if "PaddingKt;->padding-qDBjuR0" in check_text:
+        raise SystemExit("Invalid PaddingKt method reference remains in " + rel)
+    if "WarpModeToggle;->shiftLeft" in check_text or "WarpModeToggle;->shiftRight" in check_text:
+        raise SystemExit("Invalid WARP spacing helper call remains in " + rel)
+print("WARP UI verified: no nonexistent PaddingKt references; compact widths retained.")
 
 
 # WARP profiles are pinned, not abandoned: retry the same profile without tearing its tunnel down.
