@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Add a Yandex Translate subscription fallback after the normal network routes."""
+"""Add a last-resort Yandex Translate route after normal tunnel/direct routes."""
 from pathlib import Path
 import sys
 
@@ -179,26 +179,19 @@ if "YandexTranslate;->createClient(J)" not in s:
     body = s[a:b]
     anchor = "    :goto_1\n"
     code = """    :goto_1
-    invoke-static {}, Lcom/vlessforu/vpn/net/NetworkProbe;->get_whitelistMode()Lkotlinx/coroutines/flow/StateFlowImpl;
-    move-result-object v15
-    invoke-virtual {v15}, Lkotlinx/coroutines/flow/StateFlowImpl;->getValue()Ljava/lang/Object;
-    move-result-object v15
-    check-cast v15, Ljava/lang/Boolean;
-    invoke-virtual {v15}, Ljava/lang/Boolean;->booleanValue()Z
-    move-result v15
-    if-eqz v15, :yandex_append_done
+    # Append only after the normal tunnel/direct ordering is finalized.
+    # The standard clients remain first; Yandex is the last ordinary transport.
     const-wide/16 v16, 0x3a98
     invoke-static/range {v16 .. v17}, Lcom/vlessforu/vpn/net/YandexTranslate;->createClient(J)Lokhttp3/OkHttpClient;
     move-result-object v17
     new-instance v15, Lkotlin/Pair;
-    const-string v16, "yandex"
+    const-string v16, "yandex-fallback"
     invoke-direct/range {v15 .. v17}, Lkotlin/Pair;-><init>(Ljava/lang/Object;Ljava/lang/Object;)V
     new-instance v14, Ljava/util/ArrayList;
     invoke-direct {v14}, Ljava/util/ArrayList;-><init>()V
     invoke-virtual {v14, v4}, Ljava/util/ArrayList;->addAll(Ljava/util/Collection;)Z
     invoke-virtual {v14, v15}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z
     move-object v4, v14
-    :yandex_append_done
 """
     if anchor not in body:
         raise SystemExit("post-reversal refresh route anchor changed")
@@ -215,4 +208,8 @@ if body.find(":goto_1") > body.find("YandexTranslate;->createClient(J)"):
     raise SystemExit("Yandex route is not after normal route ordering")
 if body.count("YandexTranslate;->createClient(J)") != 1:
     raise SystemExit("Yandex route insertion is not unique")
+if "get_whitelistMode" in body[body.find("YandexTranslate;->createClient(J)")-600:body.find("YandexTranslate;->createClient(J)")]:
+    raise SystemExit("Yandex fallback must not be restricted to whitelist mode")
+if "yandex-fallback" not in body:
+    raise SystemExit("Yandex fallback route label missing")
 print("Yandex fallback patched: appended after normal route ordering and gated by whitelist mode.")
