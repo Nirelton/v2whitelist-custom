@@ -702,7 +702,7 @@ write(p, r""".class public final Lcom/vlessforu/vpn/ui/WarpModeToggle;
 p, s = read("com/vlessforu/vpn/ui/components/ModeBarKt$$ExternalSyntheticLambda0.smali")
 mode_call = "    invoke-static {v5, p0, v7, p2, v4}, Lcom/vlessforu/vpn/ui/components/ServerCardKt;->ModeToggleSwitch(ZLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/GapComposer;I)V"
 mode_replacement = """    invoke-static {p2, v4}, Lcom/vlessforu/vpn/ui/WarpModeToggle;->Show(Landroidx/compose/runtime/GapComposer;I)V
-    sget-object v7, Landroidx/compose/ui/Modifier$Companion;->$INSTANCE:Landroidx/compose/ui/Modifier$Companion;
+    sget-object v7, Landroidx/compose/ui/Modifier$Companion;->$$INSTANCE:Landroidx/compose/ui/Modifier$Companion;
     invoke-static {v7}, Lcom/vlessforu/vpn/ui/WarpModeToggle;->shiftRight(Landroidx/compose/ui/Modifier;)Landroidx/compose/ui/Modifier;
     move-result-object v7
 """ + mode_call
