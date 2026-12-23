@@ -672,7 +672,7 @@ write(p, r""".class public final Lcom/vlessforu/vpn/ui/WarpModeToggle;
  move-result v4
  new-instance v5, Lcom/vlessforu/vpn/ui/WarpModeToggleCallback;
  invoke-direct {v5}, Lcom/vlessforu/vpn/ui/WarpModeToggleCallback;-><init>()V
- const/4 v6, 0x0
+ const/4 v6, 0x1
  move-object v7, p0
  move v8, p1
  const/4 v9, 0x0
