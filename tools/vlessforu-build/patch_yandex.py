@@ -212,4 +212,4 @@ if "get_whitelistMode" in body[body.find("YandexTranslate;->createClient(J)")-60
     raise SystemExit("Yandex fallback must not be restricted to whitelist mode")
 if "yandex-fallback" not in body:
     raise SystemExit("Yandex fallback route label missing")
-print("Yandex fallback patched: appended after normal route ordering and gated by whitelist mode.")
+print("Yandex fallback patched: appended after normal tunnel/direct routes; only used after preceding routes fail.")
