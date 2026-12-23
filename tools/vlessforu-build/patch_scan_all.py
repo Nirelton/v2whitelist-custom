@@ -250,7 +250,11 @@ if "updatePingsAllSubscriptions(Ljava/util/Map;)V" not in body:
     if-eqz p1, :skip_scan_all_persist
     invoke-static {}, Lcom/vlessforu/vpn/data/ScanAllSubscriptions;->isEnabled()Z
     move-result v0
+    if-nez v0, :persist_all_subscriptions
+    invoke-static {}, Lcom/vlessforu/vpn/data/WarpMode;->isEnabled()Z
+    move-result v0
     if-eqz v0, :skip_scan_all_persist
+    :persist_all_subscriptions
     invoke-static/range {p0 .. p0}, Lcom/vlessforu/vpn/data/ServerRepository;->updatePingsAllSubscriptions(Ljava/util/Map;)V
     :skip_scan_all_persist
     monitor-exit v1"""
@@ -269,7 +273,11 @@ if "getAllSubscriptionServers()Ljava/util/List;" not in body:
     inject = """    check-cast v0, Ljava/util/List;
     invoke-static {}, Lcom/vlessforu/vpn/data/ScanAllSubscriptions;->isEnabled()Z
     move-result v1
+    if-nez v1, :scan_all_use_all
+    invoke-static {}, Lcom/vlessforu/vpn/data/WarpMode;->isEnabled()Z
+    move-result v1
     if-eqz v1, :scan_all_input_ready
+    :scan_all_use_all
     invoke-static {}, Lcom/vlessforu/vpn/data/ServerRepository;->getAllSubscriptionServers()Ljava/util/List;
     move-result-object v0
     :scan_all_input_ready
@@ -299,7 +307,11 @@ if "rebuildScanPool()V" not in body:
     marker = "    return-void"
     inject = """    invoke-static {}, Lcom/vlessforu/vpn/data/ScanAllSubscriptions;->isEnabled()Z
     move-result v3
+    if-nez v3, :publish_pool_rebuild
+    invoke-static {}, Lcom/vlessforu/vpn/data/WarpMode;->isEnabled()Z
+    move-result v3
     if-eqz v3, :publish_pool_done
+    :publish_pool_rebuild
     invoke-static {}, Lcom/vlessforu/vpn/data/ServerRepository;->rebuildScanPool()V
     :publish_pool_done
     return-void"""
