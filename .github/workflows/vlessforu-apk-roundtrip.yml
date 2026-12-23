@@ -75,7 +75,17 @@ jobs:
           python3 tools/vlessforu-build/patch_watchdog_hysteresis.py output/decoded
           python3 tools/vlessforu-build/patch_yandex.py output/decoded
           python3 tools/vlessforu-build/patch_ui_features.py output/decoded
-          python3 tools/vlessforu-build/rename_package.py output/decoded
+          python3 tools/vlessforu-build/patch_refresh_all.py output/decoded
+          # Refuse to package a known-broken Compose field or missing refresh-all action.
+          if grep -R -F -- 'Modifier$Companion;->$INSTANCE:' output/decoded/smali*; then
+            echo "Invalid Compose Modifier.Companion field reference detected" >&2
+            exit 1
+          fi
+          grep -R -F -- 'Modifier$Companion;->$$INSTANCE:' output/decoded/smali*/com/vlessforu/vpn/ui/components/ModeBarKt\$\$ExternalSyntheticLambda0.smali >/dev/null
+          grep -R -F -- 'Обновить все подписки' output/decoded/smali*/com/vlessforu/vpn/ui/components/SubscriptionsSheetKt\$\$ExternalSyntheticLambda0.smali >/dev/null
+          test -f output/decoded/smali/com/vlessforu/vpn/ui/RefreshAllSubscriptions.smali
+          grep -q 'refreshAllSubscriptions()V' output/decoded/smali/com/vlessforu/vpn/ui/MainViewModel.smali
+                    python3 tools/vlessforu-build/rename_package.py output/decoded
           cp "$ANDROID_HOME/build-tools/35.0.0/aapt2" "$RUNNER_TEMP/aapt2"
           chmod +x "$RUNNER_TEMP/aapt2"
           apktool b --aapt "$RUNNER_TEMP/aapt2" output/decoded -o output/vlessforu-custom-unsigned.apk
