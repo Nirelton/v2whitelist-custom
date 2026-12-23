@@ -576,7 +576,7 @@ write(p, warp_helper)
 # Replace the aggregate pool: include LOCAL/file imports, filter by mode, dedupe canonical configs.
 p, s = read("com/vlessforu/vpn/data/ServerRepository.smali")
 get_all = r""".method public static getAllSubscriptionServers()Ljava/util/List;
- .locals 9
+ .locals 10
  new-instance v0, Ljava/util/LinkedHashMap;
  invoke-direct {v0}, Ljava/util/LinkedHashMap;-><init>()V
  sget-object v1, Lcom/vlessforu/vpn/data/SubscriptionStore;->_subscriptions:Lkotlinx/coroutines/flow/StateFlowImpl;
@@ -611,8 +611,8 @@ get_all = r""".method public static getAllSubscriptionServers()Ljava/util/List;
  invoke-static {v3, v6}, Lcom/vlessforu/vpn/data/WarpProfile;->poolId(Lcom/vlessforu/vpn/data/Subscription;Lcom/vlessforu/vpn/core/ServerProfile;)Ljava/lang/String;
  move-result-object v7
  invoke-interface {v0, v7}, Ljava/util/Map;->containsKey(Ljava/lang/Object;)Z
- move-result v8
- if-nez v8, :warp_all_servers
+ move-result v9
+ if-nez v9, :warp_all_servers
  invoke-static {v6, v7}, Lcom/vlessforu/vpn/data/WarpProfile;->copyWithPoolId(Lcom/vlessforu/vpn/core/ServerProfile;Ljava/lang/String;)Lcom/vlessforu/vpn/core/ServerProfile;
  move-result-object v6
  invoke-interface {v0, v7, v6}, Ljava/util/Map;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
