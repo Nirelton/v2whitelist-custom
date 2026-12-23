@@ -804,3 +804,20 @@ if "WarpProfile;->dedupe" not in load_body:
     )
     s = s[:la] + load_body + s[lb:]
     write(p, s)
+
+
+# Persist the cleaned built-in list too (the local bucket is cleaned by the next ping flush).
+p, s = read("com/vlessforu/vpn/data/ServerRepository.smali")
+load_sig = ".method public static loadServers(Lcom/vlessforu/vpn/data/Subscription;)Ljava/util/List;"
+la = s.find(load_sig)
+lb = s.find(".end method", la)
+load_body = s[la:lb]
+persist_call = "    invoke-static {v1, v0}, Lcom/vlessforu/vpn/data/ServerRepository;->persist(Lcom/vlessforu/vpn/data/Subscription;Ljava/util/List;)V"
+if "dedupe(Ljava/util/List;)Ljava/util/List;" not in load_body[load_body.find(persist_call)-180:load_body.find(persist_call)]:
+    if persist_call not in load_body:
+        raise SystemExit("Built-in persist callsite missing during dedupe persistence")
+    load_body = load_body.replace(persist_call, """    invoke-static {v0}, Lcom/vlessforu/vpn/data/WarpProfile;->dedupe(Ljava/util/List;)Ljava/util/List;
+    move-result-object v0
+    invoke-static {v1, v0}, Lcom/vlessforu/vpn/data/ServerRepository;->persist(Lcom/vlessforu/vpn/data/Subscription;Ljava/util/List;)V""", 1)
+    s = s[:la] + load_body + s[lb:]
+    write(p, s)
