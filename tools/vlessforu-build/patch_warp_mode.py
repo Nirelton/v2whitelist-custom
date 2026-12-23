@@ -694,3 +694,38 @@ s = s[:a] + body + s[b:]
 write(p, s)
 
 print("WARP/VPN switch is now compact and left of blacklist/whitelist; all local profiles are included, canonical duplicates removed, and pings persisted to source subscriptions.")
+
+
+# WARP profiles are pinned, not abandoned: retry the same profile without tearing its tunnel down.
+p, s = read("com/vlessforu/vpn/service/VlessForUVpnService.smali")
+fail_sig = ".method public final declared-synchronized failover(Lcom/vlessforu/vpn/core/ServerProfile;Z)V"
+fa = s.find(fail_sig)
+fb = s.find(".end method", fa)
+if fa < 0 or fb < 0:
+    raise SystemExit("failover method missing during WARP pinning finalization")
+fbody = s[fa:fb]
+guard_start = "    invoke-static {p0}, Lcom/vlessforu/vpn/data/WarpMode;->isActiveWarp(Lcom/vlessforu/vpn/service/VlessForUVpnService;)Z"
+if guard_start in fbody:
+    ga = fbody.find(guard_start)
+    ge = fbody.find(":warp_failover_allowed", ga)
+    if ge < 0:
+        raise SystemExit("WARP failover guard terminator missing")
+    ge = fbody.find("\n", ge)
+    fbody = fbody[:ga] + fbody[ge + 1:]
+    s = s[:fa] + fbody + s[fb:]
+
+# The three-attempt hard reset is for ordinary VPN only. WARP retries stay on the
+# same active WireGuard profile, preserving its selection and live VpnService.
+wa = s.find(".method public final wakeUp(Ljava/lang/String;)V")
+wb = s.find(".end method", wa)
+if wa < 0 or wb < 0:
+    raise SystemExit("wakeUp method missing during WARP recovery guard")
+wbody = s[wa:wb]
+teardown = "    invoke-virtual {p0}, Lcom/vlessforu/vpn/service/VlessForUVpnService;->teardownLocked()V"
+if "WarpMode;->isActiveWarp" not in wbody and teardown in wbody:
+    wbody = wbody.replace(teardown, """    invoke-static {p0}, Lcom/vlessforu/vpn/data/WarpMode;->isActiveWarp(Lcom/vlessforu/vpn/service/VlessForUVpnService;)Z
+    move-result v0
+    if-nez v0, :auto_recovery_reset_done
+    invoke-virtual {p0}, Lcom/vlessforu/vpn/service/VlessForUVpnService;->teardownLocked()V""", 1)
+    s = s[:wa] + wbody + s[wb:]
+write(p, s)
