@@ -158,12 +158,8 @@ b = s.find(".end method", a)
 if a < 0 or b < 0:
     raise SystemExit("ModeBar composable not found")
 body = s[a:b]
-ui_anchor = """    if-eqz v4, :cond_5
-
-    .line 79
-    const/high16 v4, 0x3f800000"""
-ui_insert = """    if-eqz v4, :cond_5
-
+ui_anchor = "    if-eqz v4, :cond_5"
+ui_insert = """
     const-string v0, "WARP / VPN"
     const-string v1, "WARP — только WireGuard-профили"
     invoke-static {}, Lcom/vlessforu/vpn/data/WarpMode;->isEnabled()Z
@@ -175,9 +171,14 @@ ui_insert = """    if-eqz v4, :cond_5
     const/16 v6, 0x30
     const/16 v7, 0x10
     invoke-static/range {v0 .. v7}, Lcom/vlessforu/vpn/ui/components/ModeBarKt;->SwitchRow(Ljava/lang/String;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;ZLandroidx/compose/runtime/GapComposer;II)V
+"""
+if "WarpModeToggleCallback" not in body:
+    if body.count(ui_anchor) != 1:
+        raise SystemExit("ModeBar UI insertion anchor changed")
+    body = body.replace(ui_anchor, ui_anchor + ui_insert, 1)
+    s = s[:a] + body + s[b:]
+    write(p, s)
 
-    .line 79
-    const/high16 v4, 0x3f800000"""
 if "WarpModeToggleCallback" not in body:
     if ui_anchor not in body:
         raise SystemExit("ModeBar UI insertion anchor changed")
