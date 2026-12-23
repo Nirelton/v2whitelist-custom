@@ -79,3 +79,40 @@ Working branch: `vlessforu-mod`. ProBel branches remain separate.
 - Use a distinct package ID and app label for side-by-side testing; do not overwrite the official app.
 - A persistent signing key is required for subsequent in-place updates of the custom build. Do not commit a private keystore to the repository.
 - No feature is complete until it is implemented, APK rebuilt, signature verified, and runtime behavior tested on Android.
+
+## Implementation kickoff — 2026-12-23
+
+User confirmed the existing scanner and its internal logic must remain unchanged. The previously discussed 256-server observation is out of scope and is not to be investigated or modified.
+
+### Clarified scan-all behavior
+- Add a `Scan all subscriptions` toggle.
+- OFF: current active-subscription scan path remains exactly as-is.
+- ON: feed the existing scanner a temporary aggregate list from all enabled subscriptions.
+- Keep persisted subscriptions separate and preserve profile-to-subscription ownership.
+- Do not change ping thresholds, scan timing, scanner concurrency, batches, or selection algorithms.
+
+### ProBel Yandex method — source located
+The earlier ProBel code does not use a Yandex Cloud Function as the subscription relay. It uses Yandex Translate's public URL translation endpoint:
+
+`https://translate.yandex.ru/translate?lang=en-ru&view=compact&url=<URL-encoded-subscription-url>`
+
+The upstream implementation is in `YandexTranslateUpdater.kt` in `NullCoreDeveloper/v2whitelist` (commit `b095c568f53f16b7a9da395b9ca48d16c44690c8`). It:
+- URL-encodes the original subscription URL and requests the Translate page over HTTPS.
+- Extracts translated source text from a `<pre>` block (or falls back to plain text / stripped HTML).
+- Decodes common HTML entities.
+- Detects captcha and HTTP 429; observes Retry-After and enforces a shared request gap/cooldown.
+- Persists Yandex cookies and has a separate SmartCaptcha solver with optional interactive flow.
+- Uses mirror iteration and a retry pass for subscriptions.
+
+ProBel's `SubscriptionHelper.kt` only triggers this path when whitelist/БС mode is detected, VPN is off, and `pref_update_via_yandex_on_bs` is enabled. Its `AngConfigManager.kt` disables Yandex fallback in sequential background updates; interactive refresh can enable it.
+
+### Porting decision
+Reuse the transport concept and robust response handling, not the entire ProBel implementation wholesale. VlessForU has a different subscription model, parser, persistence layer, and UI. The first implementation should be a bounded Yandex Translate fallback after VlessForU's existing direct/current-tunnel/temp-tunnel routes fail, then pass the extracted raw subscription text through VlessForU's existing parser and persistence path. It must reject captcha/HTML/error pages and must never overwrite a previously saved server list on an empty/invalid result. Keep normal TLS certificate validation. Add explicit logging of direct-vs-Yandex route and outcome.
+
+The older Yandex Cloud Function experiment is not the ProBel mechanism: its endpoint returned HTTP 204 in connectivity tests and no bidirectional relay was verified. Do not reuse that unproven endpoint.
+
+### Scope guard
+- Existing scanner implementation is frozen.
+- 256-server cap investigation is deferred.
+- No ProBel classes are copied blindly into VlessForU.
+- WARP routing must preserve the existing profile parser and use two genuinely different routing configurations (proxy/split vs full-device VPN), not just a label.
