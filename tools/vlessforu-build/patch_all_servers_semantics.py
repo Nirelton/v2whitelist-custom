@@ -219,9 +219,11 @@ if "phantom_all_servers_selected" not in set_active and "ScanAllSubscriptions;->
 
 main = find_smali("com/vlessforu/vpn/ui/MainViewModel.smali").read_text(encoding="utf-8")
 _, _, scan = method_region(main, ".method public final testPingAll()V")
-for token in ("getAllSubscriptionServers()Ljava/util/List;", "rebuildScanPool()V", "withoutExcluded(Ljava/util/List;Ljava/util/Set;)Ljava/util/List;"):
+for token in ("rebuildScanPool()V", "scan_all_input_ready", "withoutExcluded(Ljava/util/List;Ljava/util/Set;)Ljava/util/List;", "MainViewModel;->servers:Lkotlinx/coroutines/flow/ReadonlyStateFlow;"):
     if token not in scan:
-        raise SystemExit("Aggregate scan filter missing: " + token)
+        raise SystemExit("Aggregate scan filter/shared-pool path missing: " + token)
+if "getAllSubscriptionServers()Ljava/util/List;" in scan:
+    raise SystemExit("Aggregate list is rebuilt twice instead of using the shared StateFlow")
 
 phantom = find_smali("com/vlessforu/vpn/data/PhantomSubscription.smali").read_text(encoding="utf-8")
 _, _, phantom_method = method_region(phantom, ".method public static withAllServers(Ljava/util/List;)Ljava/util/List;")
