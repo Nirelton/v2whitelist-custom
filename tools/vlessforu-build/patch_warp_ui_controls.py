@@ -79,7 +79,9 @@ box_call = "    invoke-static {v4, v9, v8, p5, v6}, Landroidx/compose/foundation
 if "WarpModeToggle;->Show" not in body:
     if body.count(box_call) != 1:
         raise SystemExit("ModeBar BoxWithConstraints insertion point changed")
-    show = """    invoke-static {p5, v6}, Lcom/vlessforu/vpn/ui/WarpModeToggle;->Show(Landroidx/compose/runtime/GapComposer;I)V
+    show = """    const/16 v9, 0x30
+    invoke-static {p5, v9}, Lcom/vlessforu/vpn/ui/WarpModeToggle;->Show(Landroidx/compose/runtime/GapComposer;I)V
+    const/4 v9, 0x0
 """ + box_call
     body = body.replace(box_call, show, 1)
     s = s[:a] + body + s[b:]
