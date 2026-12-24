@@ -75,11 +75,7 @@ put(p, """.class public final Lcom/vlessforu/vpn/data/ScanAllSubscriptions;
  move-result-object v0
  sget-object v1, Lcom/vlessforu/vpn/data/ScanAllSubscriptions;->enabledState:Landroidx/compose/runtime/ParcelableSnapshotMutableState;
  invoke-virtual {v1, v0}, Landroidx/compose/runtime/ParcelableSnapshotMutableState;->setValue(Ljava/lang/Object;)V
- # Enabling aggregate mode prepares the shared pool immediately. Disabling it
- # defers the rebuild to ServerRepository.activate(), after the new source ID is set.
- if-eqz p0, :scan_all_disable_deferred
- invoke-static {}, Lcom/vlessforu/vpn/data/ServerRepository;->rebuildScanPool()V
- :scan_all_disable_deferred
+ # Pool rebuilding belongs to activate()/the explicit UI callback, never this setter.
  return-void
 .end method
 """)
@@ -101,6 +97,7 @@ put(p, """.class public final Lcom/vlessforu/vpn/ui/ScanAllSubscriptionsToggle;
  invoke-virtual {p1}, Ljava/lang/Boolean;->booleanValue()Z
  move-result v0
  invoke-static {v0}, Lcom/vlessforu/vpn/data/ScanAllSubscriptions;->setEnabled(Z)V
+ invoke-static {}, Lcom/vlessforu/vpn/data/ServerRepository;->rebuildScanPool()V
  sget-object v0, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;
  return-object v0
 .end method
