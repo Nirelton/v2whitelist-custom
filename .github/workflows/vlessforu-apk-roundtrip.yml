@@ -95,7 +95,7 @@ jobs:
           grep -q 'refreshAllSubscriptions()V' output/decoded/smali/com/vlessforu/vpn/ui/MainViewModel.smali
           grep -F -A1 'check-cast v6, Ljava/lang/String;' output/decoded/smali*/com/vlessforu/vpn/ui/MainViewModel\$\$ExternalSyntheticLambda1.smali | grep -F 'const-string v7, "__refresh_all__"' >/dev/null
           # Validate WARP/VPN control order, unique pool IDs, WARP auto-select, and source-safe ping persistence.
-          python3 -m py_compile tools/vlessforu-build/patch_warp_mode.py tools/vlessforu-build/patch_scan_all.py tools/vlessforu-build/patch_scan_coordinator.py tools/vlessforu-build/patch_warp_ui_controls.py tools/vlessforu-build/patch_all_servers_semantics.py
+          python3 -m py_compile tools/vlessforu-build/patch_warp_mode.py tools/vlessforu-build/patch_scan_all.py tools/vlessforu-build/patch_scan_coordinator.py tools/vlessforu-build/patch_warp_ui_controls.py tools/vlessforu-build/patch_all_servers_semantics.py tools/vlessforu-build/patch_virtual_all_servers.py
           grep -F 'WarpModeToggle;->Show' output/decoded/smali*/com/vlessforu/vpn/ui/components/ModeBarKt.smali >/dev/null
           if grep -F 'WarpModeToggle;->Show' output/decoded/smali*/com/vlessforu/vpn/ui/components/ModeBarKt\$\$ExternalSyntheticLambda0.smali; then
             echo "WARP toggle is still inside the filter/+ row" >&2
@@ -120,8 +120,13 @@ jobs:
             echo "Invalid Prefs delegatedProperties field reference remains" >&2
             exit 1
           fi
-          grep -F 'goto :goto_1' output/decoded/smali*/com/vlessforu/vpn/data/SubscriptionStore.smali >/dev/null
-          grep -F 'const-string v0, "builtin"' output/decoded/smali*/com/vlessforu/vpn/data/SubscriptionStore.smali >/dev/null
+          grep -F 'const-string v0, "__all_servers__"' output/decoded/smali*/com/vlessforu/vpn/data/SubscriptionStore.smali >/dev/null
+          grep -F 'Prefs;->activeSubscriptionId$delegate' output/decoded/smali*/com/vlessforu/vpn/data/SubscriptionStore.smali >/dev/null
+          grep -F 'Prefs;->$delegatedProperties' output/decoded/smali*/com/vlessforu/vpn/data/SubscriptionStore.smali >/dev/null
+          if grep -F 'const-string v0, "builtin"' output/decoded/smali*/com/vlessforu/vpn/data/SubscriptionStore.smali; then
+            echo "Phantom active subscription still aliases builtin" >&2
+            exit 1
+          fi
           grep -F 'virtual_subscription_load_normal' output/decoded/smali*/com/vlessforu/vpn/data/ServerRepository.smali >/dev/null
           grep -F 'ServerRepository;->activate(Ljava/lang/String;)V' output/decoded/smali*/com/vlessforu/vpn/ui/MainViewModel\$\$ExternalSyntheticLambda1.smali >/dev/null
           grep -F 'phantom_country_filter_active' output/decoded/smali*/com/vlessforu/vpn/ui/MainActivityKt\$MainScreen\$3\$1\$3\$43\$1.smali >/dev/null
@@ -132,12 +137,40 @@ jobs:
           grep -F 'if-eqz v3, :source_snapshot_start' output/decoded/smali*/com/vlessforu/vpn/data/ServerRepository.smali >/dev/null
           grep -F 'sourceSnapshot:Ljava/util/List;' output/decoded/smali*/com/vlessforu/vpn/data/ScanAllSubscriptions.smali >/dev/null
           grep -F 'rebuildScanPool()V' output/decoded/smali*/com/vlessforu/vpn/ui/MainViewModel.smali >/dev/null
+          grep -F 'branches-ignore:' .github/workflows/debug_builds.yml >/dev/null
+          grep -F 'vlessforu-mod' .github/workflows/debug_builds.yml >/dev/null
           grep -F 'MainViewModel;->servers:Lkotlinx/coroutines/flow/ReadonlyStateFlow;' output/decoded/smali*/com/vlessforu/vpn/ui/MainViewModel.smali >/dev/null
+          python3 - <<'PY'
+          from pathlib import Path
+          vm = Path("output/decoded/smali/com/vlessforu/vpn/ui/MainViewModel.smali").read_text(encoding="utf-8")
+          start = vm.index(".method public final testPingAll()V")
+          end = vm.index(".end method", start)
+          body = vm[start:end]
+          rebuild = "invoke-static {}, Lcom/vlessforu/vpn/data/ServerRepository;->rebuildScanPool()V"
+          assert body.count(rebuild) == 1, "testPingAll must rebuild the shared pool exactly once"
+          assert body.index(rebuild) < body.index("MainViewModel;->servers"), "pool rebuild must precede StateFlow read"
+          assert "if-eqz v1, :scan_all_pool_rebuilt" not in body, "scan can still skip the pool rebuild"
+          repo = Path("output/decoded/smali/com/vlessforu/vpn/data/ServerRepository.smali").read_text(encoding="utf-8")
+          start = repo.index(".method public static activate(Ljava/lang/String;)V")
+          end = repo.index(".end method", start)
+          body = repo[start:end]
+          assert body.index("monitor-exit v0") < body.index("rebuildScanPool()V"), "activation must rebuild after releasing writeLock"
+          assert "virtual_activation_pool_rebuilt" in body
+          assert "virtual_activate_pool_ready" not in body
+          PY
+          grep -F 'source=' output/decoded/smali*/com/vlessforu/vpn/data/ServerRepository.smali >/dev/null
+          grep -F 'loaded=' output/decoded/smali*/com/vlessforu/vpn/data/ServerRepository.smali >/dev/null
+          grep -F 'TOTAL=' output/decoded/smali*/com/vlessforu/vpn/data/ServerRepository.smali >/dev/null
           if grep -F 'getAllSubscriptionServers()Ljava/util/List;' output/decoded/smali*/com/vlessforu/vpn/ui/MainViewModel.smali; then
             echo "Redundant aggregate rebuild remains in testPingAll" >&2
             exit 1
           fi
-          grep -F 'virtual_activate_pool_ready' output/decoded/smali*/com/vlessforu/vpn/data/ServerRepository.smali >/dev/null
+          grep -F 'virtual_activation_pool_rebuilt' output/decoded/smali*/com/vlessforu/vpn/data/ServerRepository.smali >/dev/null
+          if grep -F 'virtual_activate_pool_ready' output/decoded/smali*/com/vlessforu/vpn/data/ServerRepository.smali; then
+            echo "Phantom activation can still skip the common-pool rebuild" >&2
+            exit 1
+          fi
+          grep -F 'VFU-POOL' output/decoded/smali*/com/vlessforu/vpn/data/ServerRepository.smali >/dev/null
           grep -F 'const/16 v1, 0xc' output/decoded/smali/com/vlessforu/vpn/servers/ServerTester.smali >/dev/null
           grep -F '__warp_config__:' output/decoded/smali*/com/vlessforu/vpn/data/WarpProfile.smali >/dev/null
           grep -F '__pool__warp:' output/decoded/smali*/com/vlessforu/vpn/data/WarpProfile.smali >/dev/null
