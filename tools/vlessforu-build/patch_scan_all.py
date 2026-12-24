@@ -315,6 +315,17 @@ if "scan_all_input_ready" not in body:
     if anchor not in body: raise SystemExit("testPingAll insertion anchor changed")
     body = body.replace(anchor, inject, 1)
     s = s[:a] + body + s[b:]
+# Fail closed if scan requests ever regress to using a stale _servers cache.
+a = s.find(".method public final testPingAll()V")
+b = s.find(".end method", a)
+scan_body = s[a:b]
+rebuild_line = "invoke-static {}, Lcom/vlessforu/vpn/data/ServerRepository;->rebuildScanPool()V"
+if a < 0 or b < 0 or scan_body.count(rebuild_line) != 1:
+    raise SystemExit("testPingAll must rebuild the repository pool exactly once")
+if "if-eqz v1, :scan_all_pool_rebuilt" in scan_body:
+    raise SystemExit("testPingAll still conditionally skips pool rebuild")
+if scan_body.find(rebuild_line) > scan_body.find("MainViewModel;->servers"):
+    raise SystemExit("testPingAll rebuild must happen before reading shared server StateFlow")
 put(p, s)
 
 # Keep the shared pool coherent when the active subscription or subscription set changes.
