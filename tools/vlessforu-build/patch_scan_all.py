@@ -291,7 +291,7 @@ if "scan_all_pool_rebuilt" not in body:
     :scan_all_pool_rebuilt"""
     body = body.replace(locals_line, locals_line + "\n" + pool_refresh, 1)
 if "scan_all_input_ready" not in body:
-    anchor = "    check-cast v0, Ljava/util/List;\\n\\n    .line 10"
+    anchor = "    check-cast v0, Ljava/util/List;\n\n    .line 10"
     inject = """    check-cast v0, Ljava/util/List;
     :scan_all_input_ready
     .line 10"""
