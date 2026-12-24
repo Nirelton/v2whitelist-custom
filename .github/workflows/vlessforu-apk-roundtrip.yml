@@ -111,6 +111,7 @@ jobs:
           grep -F 'withoutExcluded(Ljava/util/List;Ljava/util/Set;)Ljava/util/List;' output/decoded/smali*/com/vlessforu/vpn/ui/MainViewModel.smali >/dev/null
           grep -F 'phantom_copy_loop' output/decoded/smali*/com/vlessforu/vpn/data/PhantomSubscription.smali >/dev/null
           grep -F 'PhantomSubscription;->create()Lcom/vlessforu/vpn/data/Subscription;' output/decoded/smali*/com/vlessforu/vpn/data/SubscriptionStore.smali >/dev/null
+          grep -F 'virtual_get_active_phantom' output/decoded/smali*/com/vlessforu/vpn/data/SubscriptionStore.smali >/dev/null
           grep -F 'goto :goto_1' output/decoded/smali*/com/vlessforu/vpn/data/SubscriptionStore.smali >/dev/null
           grep -F 'const-string v0, "builtin"' output/decoded/smali*/com/vlessforu/vpn/data/SubscriptionStore.smali >/dev/null
           grep -F 'virtual_subscription_load_normal' output/decoded/smali*/com/vlessforu/vpn/data/ServerRepository.smali >/dev/null
