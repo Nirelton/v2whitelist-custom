@@ -426,6 +426,11 @@ class CustomSubscriptionsActivity : BaseActivity() {
             onEdit = { position ->
                 showAddDialog(customSubs[position])
             },
+            onAssign = { position ->
+                if (position in customSubs.indices) {
+                    showAddDialog(customSubs[position])
+                }
+            },
             onUpdate = { position ->
                 updateSingleSubscription(position)
             },
