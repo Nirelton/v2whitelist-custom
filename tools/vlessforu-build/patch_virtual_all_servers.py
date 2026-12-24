@@ -250,12 +250,12 @@ if "virtual_activate_pool_ready" not in body:
     if body.count(rebuild_call) != 1 or body.count("    monitor-exit v0") < 2:
         raise SystemExit("ServerRepository.activate rebuild/monitor layout changed")
     body = body.replace(
-        rebuild_call + "\\n\\n    monitor-exit v0",
-        "    monitor-exit v0\\n" +
-        "    invoke-static {}, Lcom/vlessforu/vpn/data/ScanAllSubscriptions;->isEnabled()Z\\n" +
-        "    move-result v1\\n" +
-        "    if-nez v1, :virtual_activate_pool_ready\\n" +
-        rebuild_call + "\\n" +
+        rebuild_call + "\n\n    monitor-exit v0",
+        "    monitor-exit v0\n" +
+        "    invoke-static {}, Lcom/vlessforu/vpn/data/ScanAllSubscriptions;->isEnabled()Z\n" +
+        "    move-result v1\n" +
+        "    if-nez v1, :virtual_activate_pool_ready\n" +
+        rebuild_call + "\n" +
         "    :virtual_activate_pool_ready",
         1
     )
