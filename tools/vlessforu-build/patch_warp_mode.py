@@ -731,7 +731,7 @@ source_sig = ".method public static getAllSourceSubscriptions()Ljava/util/List;"
 if source_sig in s:
     s = replace_method_exact(s, source_sig, source_subs)
 else:
-    s += "\\n" + source_subs + "\\n"
+    s += "\n" + source_subs + "\n"
 if s.count(source_sig) != 1:
     raise SystemExit("Definitive source list helper must exist exactly once")
 write(p, s)
