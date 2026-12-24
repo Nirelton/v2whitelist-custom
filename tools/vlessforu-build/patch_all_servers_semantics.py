@@ -144,7 +144,7 @@ s = p.read_text(encoding="utf-8")
 sig = ".method public static withAllServers(Ljava/util/List;)Ljava/util/List;"
 a, b, body = method_region(s, sig)
 if "setSourceSubscriptions(Ljava/util/List;)V" not in body:
-    marker = ".method public static withAllServers(Ljava/util/List;)Ljava/util/List;\n    .locals 15"
+    marker = ".method public static withAllServers(Ljava/util/List;)Ljava/util/List;\n    .locals 13"
     if marker not in body:
         raise SystemExit("PhantomSubscription method register layout changed")
     body = body.replace(marker, marker + """
