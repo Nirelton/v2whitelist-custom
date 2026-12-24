@@ -106,6 +106,11 @@ jobs:
           python3 tools/vlessforu-build/patch_warp_ui_controls.py output/decoded
           python3 tools/vlessforu-build/patch_all_servers_semantics.py output/decoded
           python3 tools/vlessforu-build/patch_virtual_all_servers.py output/decoded
+          python3 tools/vlessforu-build/patch_subscription_scenario_picker.py output/decoded
+          python3 -m py_compile tools/vlessforu-build/patch_subscription_scenario_picker.py
+          grep -F 'SubscriptionScenarioUi;->show' output/decoded/smali*/com/vlessforu/vpn/ui/components/SubscriptionsSheetKt\$\$ExternalSyntheticLambda0.smali >/dev/null
+          grep -F 'SubscriptionScenarioStore;->save' output/decoded/smali*/com/vlessforu/vpn/ui/MainViewModel\$addTunnels\$2.smali >/dev/null
+          grep -F 'SubscriptionScenarioStore;->shouldInclude' output/decoded/smali*/com/vlessforu/vpn/data/ServerRepository.smali >/dev/null
           # Refuse to package a known-broken Compose field or missing refresh-all action.
           if grep -R -F -- 'Modifier$Companion;->$INSTANCE:' output/decoded/smali*; then
             echo "Invalid Compose Modifier.Companion field reference detected" >&2
