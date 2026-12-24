@@ -170,7 +170,7 @@ load_insert = """    const-string v0, "__all_servers__"
     invoke-virtual {v0, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z"""
 # Correct comparison uses the sentinel as receiver and the subscription ID as argument.
 load_insert = """    const-string v0, "__all_servers__"
-    invoke-virtual {p0}, Lcom/vlessforu/vpn/data/Subscription;->getId()Ljava/lang/String;
+    invoke-virtual/range {p0 .. p0}, Lcom/vlessforu/vpn/data/Subscription;->getId()Ljava/lang/String;
     move-result-object v1
     invoke-virtual {v0, v1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
     move-result v0
@@ -263,6 +263,8 @@ repo_text = read("com/vlessforu/vpn/data/ServerRepository.smali")[1]
 _, _, load_body = region(repo_text, ".method public static loadServers(Lcom/vlessforu/vpn/data/Subscription;)Ljava/util/List;")
 if "getAllSubscriptionServers()Ljava/util/List;" not in load_body or "virtual_subscription_load_normal" not in load_body:
     raise SystemExit("Virtual loadServers path is missing")
+if "invoke-virtual/range {p0 .. p0}, Lcom/vlessforu/vpn/data/Subscription;->getId()Ljava/lang/String;" not in load_body:
+    raise SystemExit("Virtual loadServers entry uses an invalid high-register 35c invocation")
 
 selector = read("com/vlessforu/vpn/ui/MainViewModel$$ExternalSyntheticLambda1.smali")[1]
 if "ServerRepository;->activate(Ljava/lang/String;)V" not in selector:
