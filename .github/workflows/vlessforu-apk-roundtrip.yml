@@ -71,7 +71,6 @@ jobs:
           python3 tools/vlessforu-build/patch_scan_coordinator.py output/decoded
           python3 tools/vlessforu-build/patch_network_gate.py output/decoded
           python3 tools/vlessforu-build/patch_warp_mode.py output/decoded
-          python3 tools/vlessforu-build/patch_subscription_pool.py tools/vlessforu-build/patch_runtime_stability.py output/decoded
           python3 tools/vlessforu-build/patch_reconnect.py output/decoded
           python3 tools/vlessforu-build/patch_watchdog_hysteresis.py output/decoded
           python3 tools/vlessforu-build/patch_runtime_stability.py output/decoded
@@ -90,7 +89,7 @@ jobs:
           grep -q 'refreshAllSubscriptions()V' output/decoded/smali/com/vlessforu/vpn/ui/MainViewModel.smali
           grep -F -A1 'check-cast v6, Ljava/lang/String;' output/decoded/smali*/com/vlessforu/vpn/ui/MainViewModel\$\$ExternalSyntheticLambda1.smali | grep -F 'const-string v7, "__refresh_all__"' >/dev/null
           # Validate WARP/VPN control order, unique pool IDs, WARP auto-select, and source-safe ping persistence.
-          python3 -m py_compile tools/vlessforu-build/patch_warp_mode.py tools/vlessforu-build/patch_scan_all.py tools/vlessforu-build/patch_scan_coordinator.py tools/vlessforu-build/patch_warp_ui_controls.py tools/vlessforu-build/patch_subscription_pool.py
+          python3 -m py_compile tools/vlessforu-build/patch_warp_mode.py tools/vlessforu-build/patch_scan_all.py tools/vlessforu-build/patch_scan_coordinator.py tools/vlessforu-build/patch_warp_ui_controls.py
           grep -F 'WarpModeToggle;->Show' output/decoded/smali*/com/vlessforu/vpn/ui/components/ModeBarKt.smali >/dev/null
           if grep -F 'WarpModeToggle;->Show' output/decoded/smali*/com/vlessforu/vpn/ui/components/ModeBarKt\$\$ExternalSyntheticLambda0.smali; then
             echo "WARP toggle is still inside the filter/+ row" >&2
