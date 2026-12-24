@@ -78,7 +78,8 @@ jobs:
           python3 tools/vlessforu-build/patch_ui_features.py output/decoded
           python3 tools/vlessforu-build/patch_refresh_all.py output/decoded
           python3 tools/vlessforu-build/patch_warp_ui_controls.py output/decoded
-          python3 tools/vlessforu-build/patch_all_servers_semantics.py output/decoded
+          python3 tools/vlessforu-build/patch_all_servers_semantics.py tools/vlessforu-build/patch_virtual_all_servers.py output/decoded
+          python3 tools/vlessforu-build/patch_virtual_all_servers.py output/decoded
           # Refuse to package a known-broken Compose field or missing refresh-all action.
           if grep -R -F -- 'Modifier$Companion;->$INSTANCE:' output/decoded/smali*; then
             echo "Invalid Compose Modifier.Companion field reference detected" >&2
@@ -109,6 +110,11 @@ jobs:
           grep -F 'ScanAllSubscriptions;->setEnabled(Z)V' output/decoded/smali*/com/vlessforu/vpn/data/SubscriptionStore.smali >/dev/null
           grep -F 'withoutExcluded(Ljava/util/List;Ljava/util/Set;)Ljava/util/List;' output/decoded/smali*/com/vlessforu/vpn/ui/MainViewModel.smali >/dev/null
           grep -F 'phantom_copy_loop' output/decoded/smali*/com/vlessforu/vpn/data/PhantomSubscription.smali >/dev/null
+          grep -F 'PhantomSubscription;->create()Lcom/vlessforu/vpn/data/Subscription;' output/decoded/smali*/com/vlessforu/vpn/data/SubscriptionStore.smali >/dev/null
+          grep -F 'goto :goto_1' output/decoded/smali*/com/vlessforu/vpn/data/SubscriptionStore.smali >/dev/null
+          grep -F 'virtual_subscription_load_normal' output/decoded/smali*/com/vlessforu/vpn/data/ServerRepository.smali >/dev/null
+          grep -F 'ServerRepository;->activate(Ljava/lang/String;)V' output/decoded/smali*/com/vlessforu/vpn/ui/MainViewModel\$\$ExternalSyntheticLambda1.smali >/dev/null
+          grep -F 'phantom_country_filter_active' output/decoded/smali*/com/vlessforu/vpn/ui/MainActivityKt\$MainScreen\$3\$1\$3\$43\$1.smali >/dev/null
           grep -F 'setSourceSubscriptions(Ljava/util/List;)V' output/decoded/smali*/com/vlessforu/vpn/data/PhantomSubscription.smali >/dev/null
           grep -F 'source_snapshot_loop' output/decoded/smali*/com/vlessforu/vpn/data/ServerRepository.smali >/dev/null
           grep -F 'if-eqz v3, :source_snapshot_start' output/decoded/smali*/com/vlessforu/vpn/data/ServerRepository.smali >/dev/null
