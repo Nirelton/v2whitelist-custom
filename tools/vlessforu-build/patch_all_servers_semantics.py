@@ -37,6 +37,7 @@ if "phantom_all_servers_selected" not in body:
     invoke-virtual {p0, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
     move-result v1
     if-eqz v1, :normal_subscription_selected
+    :phantom_all_servers_selected
     const/4 v0, 0x1
     invoke-static {v0}, Lcom/vlessforu/vpn/data/ScanAllSubscriptions;->setEnabled(Z)V
     return-void
