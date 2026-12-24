@@ -150,7 +150,7 @@ phantom_branch = """    :phantom_all_servers_selected
     const-string v0, "__all_servers__"
     sget-object v1, Lcom/vlessforu/vpn/data/Prefs;->INSTANCE:Lcom/vlessforu/vpn/data/Prefs;
     sget-object v2, Lcom/vlessforu/vpn/data/Prefs;->activeSubscriptionId$delegate:Lkotlinx/coroutines/internal/Symbol;
-    sget-object v3, Lcom/vlessforu/vpn/data/Prefs;->$delegatedProperties:[Lkotlin/reflect/KProperty;
+    sget-object v3, Lcom/vlessforu/vpn/data/Prefs;->$$delegatedProperties:[Lkotlin/reflect/KProperty;
     const/16 v4, 0x2c
     aget-object v3, v3, v4
     invoke-virtual {v2, v1, v3, v0}, Lkotlinx/coroutines/internal/Symbol;->setValue(Ljava/lang/Object;Lkotlin/reflect/KProperty;Ljava/lang/Object;)V
@@ -341,7 +341,7 @@ if branch_at < 0 or normal_at < 0:
 virtual_branch = set_body[branch_at:normal_at]
 if 'const-string v0, "__all_servers__"' not in virtual_branch or "return-void" not in virtual_branch:
     raise SystemExit("setActive does not store the phantom ID as the actual active subscription")
-if "Prefs;->activeSubscriptionId$delegate" not in virtual_branch or "Prefs;->$delegatedProperties" not in virtual_branch:
+if "Prefs;->activeSubscriptionId$delegate" not in virtual_branch or "Prefs;->$$delegatedProperties" not in virtual_branch:
     raise SystemExit("Phantom active ID is not persisted using the original Kotlin delegate fields")
 if "const-string v0, \"builtin\"" in virtual_branch:
     raise SystemExit("Phantom active ID still aliases the built-in subscription")
