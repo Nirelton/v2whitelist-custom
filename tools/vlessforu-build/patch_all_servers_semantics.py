@@ -5,9 +5,16 @@ import sys
 
 root = Path(sys.argv[1])
 def find_smali(rel):
-    matches = [d / rel for d in root.glob("smali*") if (d / rel).exists()]
+    dex_dirs = [d for d in root.iterdir() if d.is_dir() and d.name.startswith("smali")]
+    matches = [d / rel for d in dex_dirs if (d / rel).is_file()]
     if len(matches) != 1:
-        raise SystemExit("Expected one " + rel + "; found " + repr([str(p) for p in matches]))
+        recursive = [p for p in root.rglob("*.smali") if p.as_posix().endswith("/" + rel)]
+        raise SystemExit(
+            "Expected one " + rel +
+            "; dex_dirs=" + repr([str(d) for d in dex_dirs]) +
+            "; matches=" + repr([str(p) for p in matches]) +
+            "; recursive=" + repr([str(p) for p in recursive])
+        )
     return matches[0]
 
 def method_region(source, signature):
