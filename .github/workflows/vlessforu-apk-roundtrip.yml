@@ -270,10 +270,17 @@ jobs:
         run: |
           set -euo pipefail
           # Licenses are already accepted by android-actions/setup-android.
-          sdkmanager "emulator" "system-images;android-35;google_apis;x86_64"
+          echo "Installing Android 15 emulator image"
+          timeout 360s sdkmanager "emulator" "system-images;android-35;google_apis;x86_64"
+          echo "Creating Android 15 test device"
           echo "no" | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --force --name vlessforu-smoke --package "system-images;android-35;google_apis;x86_64" --device "pixel_2"
+          echo "Starting Android emulator"
           "$ANDROID_HOME/emulator/emulator" -avd vlessforu-smoke -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 2048 -cores 2 > output/emulator.log 2>&1 &
-          adb wait-for-device
+          if ! timeout 120s adb wait-for-device; then
+            echo "ADB did not detect the emulator within 120 seconds" >&2
+            cat output/emulator.log >&2 || true
+            exit 1
+          fi
           for i in $(seq 1 180); do
             booted="$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')"
             [ "$booted" = "1" ] && break
