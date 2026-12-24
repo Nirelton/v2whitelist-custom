@@ -83,6 +83,28 @@ if "virtual_subscription_normal_lookup" not in body:
     s = replace_region(s, a, b, body)
     p.write_text(s, encoding="utf-8")
 
+# getActive() also resolves the virtual subscription directly from the scan mode.
+# This covers app restart / publication races where the persisted activeId can
+# briefly still be a real ID while scanAllSubscriptions is already true.
+p, s = read("com/vlessforu/vpn/data/SubscriptionStore.smali")
+sig = ".method public static getActive()Lcom/vlessforu/vpn/data/Subscription;"
+a, b, body = region(s, sig)
+if "virtual_get_active_phantom" not in body:
+    marker = ".method public static getActive()Lcom/vlessforu/vpn/data/Subscription;\n    .locals 1"
+    if marker not in body:
+        raise SystemExit("SubscriptionStore.getActive register layout changed")
+    body = body.replace(marker, marker + """
+    invoke-static {}, Lcom/vlessforu/vpn/data/ScanAllSubscriptions;->isEnabled()Z
+    move-result v0
+    if-eqz v0, :virtual_get_active_real
+    invoke-static {}, Lcom/vlessforu/vpn/data/PhantomSubscription;->create()Lcom/vlessforu/vpn/data/Subscription;
+    move-result-object v0
+    return-object v0
+    :virtual_get_active_real
+""", 1)
+    s = replace_region(s, a, b, body)
+    p.write_text(s, encoding="utf-8")
+
 # C) setActive must persist the synthetic ID in Prefs and _activeId, not return
 # after toggling a side flag. Background activation is ignored until user exits
 # aggregate mode through the normal selector (which turns the flag off first).
@@ -207,6 +229,9 @@ _, _, get_body = region(sub, ".method public static get(Ljava/lang/String;)Lcom/
 _, _, set_body = region(sub, ".method public static setActive(Ljava/lang/String;)V")
 if "PhantomSubscription;->create()Lcom/vlessforu/vpn/data/Subscription;" not in get_body:
     raise SystemExit("SubscriptionStore.get cannot resolve the virtual all-servers source")
+_, _, active_body = region(sub, ".method public static getActive()Lcom/vlessforu/vpn/data/Subscription;")
+if "virtual_get_active_phantom" not in active_body or "PhantomSubscription;->create()Lcom/vlessforu/vpn/data/Subscription;" not in active_body:
+    raise SystemExit("SubscriptionStore.getActive does not resolve the aggregate mode after restart")
 if "goto :goto_1" not in set_body or "return-void" in set_body[:set_body.find(":normal_subscription_selected")]:
     raise SystemExit("setActive still exits before persisting the virtual source ID")
 if 'const-string v0, "builtin"' not in set_body[:set_body.find(":normal_subscription_selected")]:
