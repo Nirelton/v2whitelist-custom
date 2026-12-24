@@ -239,6 +239,34 @@ if "phantom_country_filter_active" not in s:
     s = s.replace(anchor2, country_label, 1)
 write(p, s)
 
+# The aggregate list is already loaded by loadServers(virtualSubscription) above.
+# Do not rebuild it a second time while holding writeLock. Release the lock first;
+# then rebuild only for ordinary subscriptions, where WARP mode still needs filtering.
+p, s = read("com/vlessforu/vpn/data/ServerRepository.smali")
+sig = ".method public static activate(Ljava/lang/String;)V"
+a, b, body = region(s, sig)
+rebuild_call = "    invoke-static {}, Lcom/vlessforu/vpn/data/ServerRepository;->rebuildScanPool()V"
+if "virtual_activate_pool_ready" not in body:
+    if body.count(rebuild_call) != 1 or body.count("    monitor-exit v0") < 2:
+        raise SystemExit("ServerRepository.activate rebuild/monitor layout changed")
+    body = body.replace(
+        rebuild_call + "\\n\\n    monitor-exit v0",
+        "    monitor-exit v0\\n" +
+        "    invoke-static {}, Lcom/vlessforu/vpn/data/ScanAllSubscriptions;->isEnabled()Z\\n" +
+        "    move-result v1\\n" +
+        "    if-nez v1, :virtual_activate_pool_ready\\n" +
+        rebuild_call + "\\n" +
+        "    :virtual_activate_pool_ready",
+        1
+    )
+    s = replace_region(s, a, b, body)
+    write(p, s)
+_, _, activate_body = region(read("com/vlessforu/vpn/data/ServerRepository.smali")[1], sig)
+if "virtual_activate_pool_ready" not in activate_body:
+    raise SystemExit("Aggregate activation still rebuilds the pool twice")
+if activate_body.find("monitor-exit v0") > activate_body.find(rebuild_call):
+    raise SystemExit("Activation rebuild still runs while holding writeLock")
+
 # Static invariants: virtual selection must be a repository activation, must
 # persist and resolve the sentinel, and must load the aggregate instead of builtin.
 sub = read("com/vlessforu/vpn/data/SubscriptionStore.smali")[1]
