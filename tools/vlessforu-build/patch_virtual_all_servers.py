@@ -139,34 +139,23 @@ if "virtual_get_active_resolved" not in body:
 p, s = read("com/vlessforu/vpn/data/SubscriptionStore.smali")
 sig = ".method public static setActive(Ljava/lang/String;)V"
 a, b, body = region(s, sig)
-old = """    const-string v0, "__all_servers__"
-    invoke-virtual {p0, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
-    move-result v1
-    if-eqz v1, :normal_subscription_selected
-    :phantom_all_servers_selected
-    const/4 v0, 0x1
-    invoke-static {v0}, Lcom/vlessforu/vpn/data/ScanAllSubscriptions;->setEnabled(Z)V
-    return-void
-    :normal_subscription_selected"""
-new = """    const-string v0, "__all_servers__"
-    invoke-virtual {p0, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
-    move-result v1
-    if-eqz v1, :normal_subscription_selected
-    :phantom_all_servers_selected
+phantom_label = "    :phantom_all_servers_selected"
+normal_label = "    :normal_subscription_selected"
+phantom_at = body.find(phantom_label)
+normal_at = body.find(normal_label, phantom_at + len(phantom_label)) if phantom_at >= 0 else -1
+if phantom_at < 0:
+    raise SystemExit("SubscriptionStore.setActive phantom label missing")
+if normal_at < 0:
+    raise SystemExit("SubscriptionStore.setActive normal-selection label missing")
+phantom_branch = """    :phantom_all_servers_selected
     const/4 v1, 0x1
     invoke-static {v1}, Lcom/vlessforu/vpn/data/ScanAllSubscriptions;->setEnabled(Z)V
     const-string v0, "builtin"
     goto :goto_1
-    :normal_subscription_selected
-    invoke-static {}, Lcom/vlessforu/vpn/data/ScanAllSubscriptions;->isEnabled()Z
-    move-result v1
-    if-eqz v1, :normal_subscription_allowed
-    return-void
-    :normal_subscription_allowed"""
-if old in body:
-    body = body.replace(old, new, 1)
-elif "goto :goto_1" not in body or "phantom_all_servers_selected" not in body:
-    raise SystemExit("SubscriptionStore.setActive virtual-ID branch changed unexpectedly")
+"""
+body = body[:phantom_at] + phantom_branch + body[normal_at:]
+if "const-string v0, \"builtin\"" not in body[phantom_at:phantom_at + len(phantom_branch)]:
+    raise SystemExit("Virtual active-ID branch did not restore expected string register")
 s = replace_region(s, a, b, body)
 p.write_text(s, encoding="utf-8")
 
@@ -262,10 +251,13 @@ if "virtual_get_active_resolved" not in active_body or "Prefs;->activeSubscripti
     raise SystemExit("SubscriptionStore.getActive does not synchronize the virtual ID on process restart")
 if "PhantomSubscription;->create()Lcom/vlessforu/vpn/data/Subscription;" not in active_body:
     raise SystemExit("SubscriptionStore.getActive does not resolve the aggregate mode after restart")
-if "goto :goto_1" not in set_body or "return-void" in set_body[:set_body.find(":normal_subscription_selected")]:
-    raise SystemExit("setActive still exits before persisting the virtual source ID")
-if 'const-string v0, "builtin"' not in set_body[:set_body.find(":normal_subscription_selected")]:
-    raise SystemExit("setActive does not restore the original builtin string register before persistence")
+branch_at = set_body.find(":phantom_all_servers_selected")
+normal_at = set_body.find(":normal_subscription_selected", branch_at + 1)
+if branch_at < 0 or normal_at < 0:
+    raise SystemExit("setActive virtual branch boundaries are missing")
+virtual_branch = set_body[branch_at:normal_at]
+if "goto :goto_1" not in virtual_branch or 'const-string v0, "builtin"' not in virtual_branch or "return-void" in virtual_branch:
+    raise SystemExit("setActive does not persist the virtual active ID through the original setter path")
 
 repo_text = read("com/vlessforu/vpn/data/ServerRepository.smali")[1]
 _, _, load_body = region(repo_text, ".method public static loadServers(Lcom/vlessforu/vpn/data/Subscription;)Ljava/util/List;")
