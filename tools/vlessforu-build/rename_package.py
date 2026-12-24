@@ -22,7 +22,7 @@ xml = re.sub(r'android:versionName="[^"]+"', 'android:versionName="3.1.1"', xml,
 # when the app calls startForeground(..., FOREGROUND_SERVICE_TYPE_SPECIAL_USE).
 # The original APK omitted this declaration, causing an immediate Android 16 crash.
 service_re = re.compile(
-    r'(<service\b(?=[^>]*android:name="(?:com\.vlessforu\.vpn\.)?service\.VFUVpnService")[^>]*)(>)'
+    r'(<service\b(?=[^>]*android:name="(?:com\.vlessforu\.vpn\.)?service\.VlessForUVpnService")[^>]*)(>)'
 )
 def declare_special_use(match):
     opening = match.group(1)
@@ -42,7 +42,7 @@ def declare_special_use(match):
 
 xml, service_count = service_re.subn(declare_special_use, xml, count=1)
 if service_count != 1:
-    raise SystemExit("Could not locate VFUVpnService manifest declaration")
+    raise SystemExit("Could not locate VlessForUVpnService manifest declaration")
 
 # Declare the matching permission once.
 if "android.permission.FOREGROUND_SERVICE_SPECIAL_USE" not in xml:
@@ -55,11 +55,11 @@ if "android.permission.FOREGROUND_SERVICE_SPECIAL_USE" not in xml:
 # SPECIAL_USE requires a subtype explanation as a service property.
 service_open = service_re.search(xml)
 if not service_open:
-    raise SystemExit("VFUVpnService declaration disappeared after patch")
+    raise SystemExit("VlessForUVpnService declaration disappeared after patch")
 start = service_open.start()
 close = xml.find("</service>", service_open.end())
 if close < 0:
-    raise SystemExit("VFUVpnService closing tag not found")
+    raise SystemExit("VlessForUVpnService closing tag not found")
 service_body = xml[service_open.end():close]
 prop = 'android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"'
 if prop not in service_body:
