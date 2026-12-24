@@ -97,20 +97,21 @@ if a < 0 or b < 0:
     raise SystemExit("WarpModeToggle.Show method missing")
 show = """.method public static final Show(Landroidx/compose/runtime/GapComposer;I)V
  .locals 10
- const-string v2, "WARP / VPN"
  invoke-static {}, Lcom/vlessforu/vpn/data/WarpMode;->isEnabled()Z
  move-result v4
  if-eqz v4, :warp_mode_vpn_label
- const-string v3, "WARP ВКЛЮЧЁН · только WireGuard / AmneziaWG"
+ const-string v2, "РЕЖИМ WARP"
+ const-string v3, "WireGuard / AmneziaWG"
  goto :warp_mode_label_ready
  :warp_mode_vpn_label
- const-string v3, "VPN ВКЛЮЧЁН · обычные VPN-подписки"
+ const-string v2, "РЕЖИМ VPN"
+ const-string v3, "VLESS / VMess / Trojan"
  :warp_mode_label_ready
  new-instance v5, Lcom/vlessforu/vpn/ui/WarpModeToggleCallback;
  invoke-direct {v5}, Lcom/vlessforu/vpn/ui/WarpModeToggleCallback;-><init>()V
  const/4 v6, 0x1
  move-object v7, p0
- move v8, p1
+ const/4 v8, 0x0
  const/4 v9, 0x0
  invoke-static/range {v2 .. v9}, Lcom/vlessforu/vpn/ui/components/ModeBarKt;->SwitchRow(Ljava/lang/String;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;ZLandroidx/compose/runtime/GapComposer;II)V
  return-void
