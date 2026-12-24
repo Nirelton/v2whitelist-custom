@@ -44,7 +44,7 @@ p, s = get("com/vlessforu/vpn/core/AppUpdateManager.smali")
 sig = ".method public static getCurrentVersion()Ljava/lang/String;"
 replacement = """.method public static getCurrentVersion()Ljava/lang/String;
     .locals 1
-    const-string v0, "3.0.0"
+    const-string v0, "3.1.1"
     return-object v0
 .end method"""
 s = replace_method(s, sig, replacement)
@@ -56,7 +56,7 @@ if "getDisplayVersion()Ljava/lang/String;" not in s:
     s += """
 .method public static getDisplayVersion()Ljava/lang/String;
     .locals 1
-    const-string v0, "3.0.c"
+    const-string v0, "3.1.c"
     return-object v0
 .end method
 """
