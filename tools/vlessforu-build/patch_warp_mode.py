@@ -648,7 +648,7 @@ if "__warp_config__:" not in warp_helper or '"__pool__warp:"' not in warp_helper
 # Replace the aggregate pool: include LOCAL/file imports, filter by mode, dedupe canonical configs.
 p, s = read("com/vlessforu/vpn/data/ServerRepository.smali")
 get_all = r""".method public static getAllSubscriptionServers()Ljava/util/List;
- .locals 10
+ .locals 14
  new-instance v0, Ljava/util/LinkedHashMap;
  invoke-direct {v0}, Ljava/util/LinkedHashMap;-><init>()V
  invoke-static {}, Lcom/vlessforu/vpn/data/ServerRepository;->getAllSourceSubscriptions()Ljava/util/List;
@@ -667,6 +667,25 @@ get_all = r""".method public static getAllSubscriptionServers()Ljava/util/List;
  invoke-static {v3}, Lcom/vlessforu/vpn/data/ServerRepository;->loadServers(Lcom/vlessforu/vpn/data/Subscription;)Ljava/util/List;
  move-result-object v4
  if-eqz v4, :warp_all_subs
+ # Emit one diagnostic per source before merging: this reveals omissions before the scanner.
+ invoke-virtual {v3}, Lcom/vlessforu/vpn/data/Subscription;->getId()Ljava/lang/String;
+ move-result-object v10
+ invoke-interface {v4}, Ljava/util/List;->size()I
+ move-result v11
+ new-instance v12, Ljava/lang/StringBuilder;
+ const-string v13, "source="
+ invoke-direct {v12, v13}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
+ invoke-virtual {v12, v10}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+ move-result-object v12
+ const-string v13, " loaded="
+ invoke-virtual {v12, v13}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+ move-result-object v12
+ invoke-virtual {v12, v11}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
+ move-result-object v12
+ invoke-virtual {v12}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+ move-result-object v13
+ const-string v12, "VFU-POOL"
+ invoke-static {v12, v13}, Landroid/util/Log;->i(Ljava/lang/String;Ljava/lang/String;)I
  invoke-interface {v4}, Ljava/util/List;->iterator()Ljava/util/Iterator;
  move-result-object v5
  :warp_all_servers
@@ -693,6 +712,17 @@ get_all = r""".method public static getAllSubscriptionServers()Ljava/util/List;
  invoke-interface {v0}, Ljava/util/Map;->values()Ljava/util/Collection;
  move-result-object v2
  invoke-direct {v1, v2}, Ljava/util/ArrayList;-><init>(Ljava/util/Collection;)V
+ invoke-interface {v1}, Ljava/util/List;->size()I
+ move-result v10
+ new-instance v12, Ljava/lang/StringBuilder;
+ const-string v13, "TOTAL="
+ invoke-direct {v12, v13}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
+ invoke-virtual {v12, v10}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
+ move-result-object v12
+ invoke-virtual {v12}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+ move-result-object v13
+ const-string v12, "VFU-POOL"
+ invoke-static {v12, v13}, Landroid/util/Log;->i(Ljava/lang/String;Ljava/lang/String;)I
  return-object v1
 .end method"""
 s = replace_method_exact(s, ".method public static getAllSubscriptionServers()Ljava/util/List;", get_all)
@@ -810,6 +840,8 @@ if s.count(source_sig) != 1:
     raise SystemExit("Definitive source list helper must exist exactly once")
 if "if-eqz v4, :warp_all_subs" not in get_all:
     raise SystemExit("Null guard missing for empty/uninitialized subscription server list")
+if get_all.count('"VFU-POOL"') != 2 or '"source="' not in get_all or '"TOTAL="' not in get_all:
+    raise SystemExit("Per-source and total aggregate diagnostics are missing")
 if "if-eqz v3, :warp_ping_all_subs" not in update_all:
     raise SystemExit("Null guard missing for per-subscription ping persistence")
 write(p, s)
