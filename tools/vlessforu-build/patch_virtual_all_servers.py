@@ -93,15 +93,33 @@ if "virtual_get_active_phantom" not in body:
     marker = ".method public static getActive()Lcom/vlessforu/vpn/data/Subscription;\n    .locals 1"
     if marker not in body:
         raise SystemExit("SubscriptionStore.getActive register layout changed")
-    body = body.replace(marker, marker + """
+    body = body.replace(marker, ".method public static getActive()Lcom/vlessforu/vpn/data/Subscription;\n    .locals 5", 1)
+    body = body.replace(".locals 1", ".locals 5", 1)
+    body = body.replace(".locals 5", """.locals 5
     invoke-static {}, Lcom/vlessforu/vpn/data/ScanAllSubscriptions;->isEnabled()Z
     move-result v0
     if-eqz v0, :virtual_get_active_real
+    const-string v0, "__all_servers__"
+    sget-object v1, Lcom/vlessforu/vpn/data/SubscriptionStore;->_activeId:Lkotlinx/coroutines/flow/StateFlowImpl;
+    invoke-virtual {v1}, Lkotlinx/coroutines/flow/StateFlowImpl;->getValue()Ljava/lang/Object;
+    move-result-object v2
+    invoke-virtual {v0, v2}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    move-result v2
+    if-nez v2, :virtual_get_active_resolved
+    sget-object v1, Lcom/vlessforu/vpn/data/Prefs;->INSTANCE:Lcom/vlessforu/vpn/data/Prefs;
+    sget-object v2, Lcom/vlessforu/vpn/data/Prefs;->activeSubscriptionId$delegate:Lkotlinx/coroutines/internal/Symbol;
+    sget-object v3, Lcom/vlessforu/vpn/data/Prefs;->$delegatedProperties:[Lkotlin/reflect/KProperty;
+    const/16 v4, 0x2c
+    aget-object v3, v3, v4
+    invoke-virtual {v2, v1, v3, v0}, Lkotlinx/coroutines/internal/Symbol;->setValue(Ljava/lang/Object;Lkotlin/reflect/KProperty;Ljava/lang/Object;)V
+    sget-object v1, Lcom/vlessforu/vpn/data/SubscriptionStore;->_activeId:Lkotlinx/coroutines/flow/StateFlowImpl;
+    const/4 v2, 0x0
+    invoke-virtual {v1, v2, v0}, Lkotlinx/coroutines/flow/StateFlowImpl;->updateState(Ljava/lang/Object;Ljava/lang/Object;)Z
+    :virtual_get_active_resolved
     invoke-static {}, Lcom/vlessforu/vpn/data/PhantomSubscription;->create()Lcom/vlessforu/vpn/data/Subscription;
     move-result-object v0
     return-object v0
-    :virtual_get_active_real
-""", 1)
+    :virtual_get_active_real""", 1)
     s = replace_region(s, a, b, body)
     p.write_text(s, encoding="utf-8")
 
@@ -230,7 +248,9 @@ _, _, set_body = region(sub, ".method public static setActive(Ljava/lang/String;
 if "PhantomSubscription;->create()Lcom/vlessforu/vpn/data/Subscription;" not in get_body:
     raise SystemExit("SubscriptionStore.get cannot resolve the virtual all-servers source")
 _, _, active_body = region(sub, ".method public static getActive()Lcom/vlessforu/vpn/data/Subscription;")
-if "virtual_get_active_phantom" not in active_body or "PhantomSubscription;->create()Lcom/vlessforu/vpn/data/Subscription;" not in active_body:
+if "virtual_get_active_resolved" not in active_body or "Prefs;->activeSubscriptionId$delegate" not in active_body or "SubscriptionStore;->_activeId" not in active_body:
+    raise SystemExit("SubscriptionStore.getActive does not synchronize the virtual ID on process restart")
+if "PhantomSubscription;->create()Lcom/vlessforu/vpn/data/Subscription;" not in active_body:
     raise SystemExit("SubscriptionStore.getActive does not resolve the aggregate mode after restart")
 if "goto :goto_1" not in set_body or "return-void" in set_body[:set_body.find(":normal_subscription_selected")]:
     raise SystemExit("setActive still exits before persisting the virtual source ID")
