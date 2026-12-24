@@ -116,12 +116,9 @@ if "virtual_get_active_resolved" not in body:
     invoke-virtual {v0, v2}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
     move-result v2
     if-nez v2, :virtual_get_active_resolved
-    sget-object v1, Lcom/vlessforu/vpn/data/Prefs;->INSTANCE:Lcom/vlessforu/vpn/data/Prefs;
-    sget-object v2, Lcom/vlessforu/vpn/data/Prefs;->activeSubscriptionId$delegate:Lkotlinx/coroutines/internal/Symbol;
-    sget-object v3, Lcom/vlessforu/vpn/data/Prefs;->$delegatedProperties:[Lkotlin/reflect/KProperty;
-    const/16 v4, 0x2c
-    aget-object v3, v3, v4
-    invoke-virtual {v2, v1, v3, v0}, Lkotlinx/coroutines/internal/Symbol;->setValue(Ljava/lang/Object;Lkotlin/reflect/KProperty;Ljava/lang/Object;)V
+    # The persisted scan-mode flag is authoritative. Do not write Prefs here:
+    # this obfuscated APK has no matching delegatedProperties field for that
+    # synthetic property, and _activeId is only the in-memory selection mirror.
     sget-object v1, Lcom/vlessforu/vpn/data/SubscriptionStore;->_activeId:Lkotlinx/coroutines/flow/StateFlowImpl;
     const/4 v2, 0x0
     invoke-virtual {v1, v2, v0}, Lkotlinx/coroutines/flow/StateFlowImpl;->updateState(Ljava/lang/Object;Ljava/lang/Object;)Z
@@ -318,8 +315,10 @@ _, _, set_body = region(sub, ".method public static setActive(Ljava/lang/String;
 if "PhantomSubscription;->create()Lcom/vlessforu/vpn/data/Subscription;" not in get_body:
     raise SystemExit("SubscriptionStore.get cannot resolve the virtual all-servers source")
 _, _, active_body = region(sub, ".method public static getActive()Lcom/vlessforu/vpn/data/Subscription;")
-if "virtual_get_active_resolved" not in active_body or "Prefs;->activeSubscriptionId$delegate" not in active_body or "SubscriptionStore;->_activeId" not in active_body:
+if "virtual_get_active_resolved" not in active_body or "SubscriptionStore;->_activeId" not in active_body:
     raise SystemExit("SubscriptionStore.getActive does not synchronize the virtual ID on process restart")
+if "Prefs;->$delegatedProperties" in active_body or "Prefs;->activeSubscriptionId$delegate" in active_body:
+    raise SystemExit("SubscriptionStore.getActive contains an invalid synthetic Prefs delegate reference")
 if "PhantomSubscription;->create()Lcom/vlessforu/vpn/data/Subscription;" not in active_body:
     raise SystemExit("SubscriptionStore.getActive does not resolve the aggregate mode after restart")
 branch_at = set_body.find(":phantom_all_servers_selected")
