@@ -1,4 +1,4 @@
-name: VlessForU 3.0 Custom build
+name: VFU 3.1.1 (UI 3.1.c)
 # Builds the exact commit that triggered this workflow.
 
 on:
@@ -112,7 +112,10 @@ jobs:
           grep -F 'phantom_copy_loop' output/decoded/smali*/com/vlessforu/vpn/data/PhantomSubscription.smali >/dev/null
           grep -F 'PhantomSubscription;->create()Lcom/vlessforu/vpn/data/Subscription;' output/decoded/smali*/com/vlessforu/vpn/data/SubscriptionStore.smali >/dev/null
           grep -F 'virtual_get_active_resolved' output/decoded/smali*/com/vlessforu/vpn/data/SubscriptionStore.smali >/dev/null
-          grep -F 'Prefs;->activeSubscriptionId$delegate' output/decoded/smali*/com/vlessforu/vpn/data/SubscriptionStore.smali >/dev/null
+          if grep -F 'Prefs;->$delegatedProperties' output/decoded/smali*/com/vlessforu/vpn/data/SubscriptionStore.smali; then
+            echo "Invalid Prefs delegatedProperties field reference remains" >&2
+            exit 1
+          fi
           grep -F 'goto :goto_1' output/decoded/smali*/com/vlessforu/vpn/data/SubscriptionStore.smali >/dev/null
           grep -F 'const-string v0, "builtin"' output/decoded/smali*/com/vlessforu/vpn/data/SubscriptionStore.smali >/dev/null
           grep -F 'virtual_subscription_load_normal' output/decoded/smali*/com/vlessforu/vpn/data/ServerRepository.smali >/dev/null
@@ -256,7 +259,7 @@ jobs:
           keytool -genkeypair -v -keystore output/vlessforu-3-custom-test.jks \
             -storepass changeit -keypass changeit -alias custom \
             -keyalg RSA -keysize 2048 -validity 3650 \
-            -dname "CN=VlessForU 3.0 Custom,O=Local Build,C=US"
+            -dname "CN=VFU 3.1.1,O=Local Build,C=US"
           zipalign -f -p 4 output/vlessforu-custom-unsigned.apk output/vlessforu-custom-aligned.apk
           apksigner sign --ks output/vlessforu-3-custom-test.jks --ks-pass pass:changeit \
             --key-pass pass:changeit --out output/vlessforu-custom.apk \
@@ -291,6 +294,7 @@ jobs:
             exit 1
           fi
           echo "Starting Android emulator with hardware acceleration"
+          if [ -e /dev/kvm ]; then sudo chmod 666 /dev/kvm; fi
           "$ANDROID_HOME/emulator/emulator" -avd vlessforu-smoke -accel on -no-metrics -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 2048 -cores 2 > output/emulator.log 2>&1 &
           if ! timeout 120s adb wait-for-device; then
             echo "ADB did not detect the emulator within 120 seconds" >&2
