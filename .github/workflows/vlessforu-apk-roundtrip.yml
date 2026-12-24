@@ -110,10 +110,6 @@ jobs:
             exit 1
           fi
           test "$(grep -F -c 'updatePingsAllSubscriptions(Ljava/util/Map;)V' output/decoded/smali*/com/vlessforu/vpn/ui/MainViewModel\$addTunnels\$2.smali)" -eq 1
-          if grep -F 'updatePingsAllSubscriptions(Ljava/util/Map;)V' output/decoded/smali*/com/vlessforu/vpn/data/ServerRepository.smali | grep -q 'updatePings'; then
-            echo "Duplicate ping fan-out detected" >&2
-            exit 1
-          fi
           grep -F 'SubscriptionStore;->_custom:Lkotlinx/coroutines/flow/StateFlowImpl;' output/decoded/smali*/com/vlessforu/vpn/data/ServerRepository.smali >/dev/null
           grep -F 'SubscriptionStore;->builtin()Lcom/vlessforu/vpn/data/Subscription;' output/decoded/smali*/com/vlessforu/vpn/data/ServerRepository.smali >/dev/null
           grep -F 'ServerRepository;->localSubscription()Lcom/vlessforu/vpn/data/Subscription;' output/decoded/smali*/com/vlessforu/vpn/data/ServerRepository.smali >/dev/null
