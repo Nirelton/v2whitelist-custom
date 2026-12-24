@@ -57,6 +57,19 @@
                 android:textAppearance="@style/TextAppearance.Material3.BodySmall"
                 android:textColor="?android:attr/colorAccent" />
 
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_sub_assign_scenarios"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="wrap_content"
+                android:layout_height="36dp"
+                android:layout_marginTop="4dp"
+                android:minWidth="0dp"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:text="Назначить режимы"
+                android:textAllCaps="false"
+                android:textSize="12sp" />
+
         </LinearLayout>
 
         <ProgressBar
