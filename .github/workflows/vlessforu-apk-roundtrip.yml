@@ -105,6 +105,12 @@ jobs:
           grep -F 'copyWithPoolId' output/decoded/smali*/com/vlessforu/vpn/data/WarpProfile.smali >/dev/null
           grep -F 'mapPingsForSubscription' output/decoded/smali*/com/vlessforu/vpn/data/WarpProfile.smali >/dev/null
           grep -F 'getAllSourceSubscriptions()Ljava/util/List;' output/decoded/smali*/com/vlessforu/vpn/data/ServerRepository.smali >/dev/null
+          grep -F 'rebuildScanPool()V' output/decoded/smali*/com/vlessforu/vpn/ui/MainViewModel.smali >/dev/null
+          grep -F 'getAllSubscriptionServers()Ljava/util/List;' output/decoded/smali*/com/vlessforu/vpn/ui/MainViewModel.smali >/dev/null
+          if grep -F 'teardownLocked()V' output/decoded/smali*/com/vlessforu/vpn/service/AutoRecovery.smali; then
+            echo "AutoRecovery must not close the live TUN before failover" >&2
+            exit 1
+          fi
           if grep -F 'autoRecoveryCount:I' output/decoded/smali*/com/vlessforu/vpn/service/VlessForUVpnService.smali; then
             echo "Disruptive auto-recovery teardown remains" >&2
             exit 1
