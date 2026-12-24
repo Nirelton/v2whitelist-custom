@@ -165,6 +165,10 @@ jobs:
                     python3 tools/vlessforu-build/rename_package.py output/decoded
           cp "$ANDROID_HOME/build-tools/35.0.0/aapt2" "$RUNNER_TEMP/aapt2"
           chmod +x "$RUNNER_TEMP/aapt2"
+          echo "===== ServerRepository.smali around generated assembler diagnostics ====="
+          nl -ba output/decoded/smali/com/vlessforu/vpn/data/ServerRepository.smali | sed -n '3615,3690p'
+          echo "===== ServerRepository exception region inventory ====="
+          grep -nE '^\.method |^\.catch|^:try_|^:catch' output/decoded/smali/com/vlessforu/vpn/data/ServerRepository.smali | tail -n 100
           apktool b --aapt "$RUNNER_TEMP/aapt2" output/decoded -o output/vlessforu-custom-unsigned.apk
 
       - name: Compile headless Yandex WebView helper
