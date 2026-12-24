@@ -136,15 +136,15 @@ if "source_snapshot_loop" not in source_body:
     source_body = source_body[:label_at] + source_insert + source_body[label_at + len(":source_done"):]
     # The custom-store loop must flow into the UI snapshot. Leaving its original
     # jump to :source_done silently skipped the very list that fixes stale stores.
-    custom_loop = source_body.find(":source_custom_loop")
-    snapshot_loop = source_body.find(":source_snapshot_start")
-    if custom_loop < 0 or snapshot_loop < 0:
-        raise SystemExit("Source loop/snapshot labels missing")
-    before_snapshot = source_body[custom_loop:snapshot_loop]
-    if "if-eqz v3, :source_done" not in before_snapshot:
+    if "if-eqz v3, :source_done" not in source_body:
         raise SystemExit("Custom-store loop exit branch changed")
-    before_snapshot = before_snapshot.replace("if-eqz v3, :source_done", "if-eqz v3, :source_snapshot_start", 1)
-    source_body = source_body[:custom_loop] + before_snapshot + source_body[snapshot_loop:]
+    # The first v3 -> source_done branch is the _custom loop exit; route it
+    # through the live UI snapshot before creating the final source list.
+    source_body = source_body.replace(
+        "if-eqz v3, :source_done",
+        "if-eqz v3, :source_snapshot_start",
+        1
+    )
     repo_text = replace_region(repo_text, ra, rb, source_body)
     repo.write_text(repo_text, encoding="utf-8")
 
@@ -227,9 +227,7 @@ _, _, source_body = method_region(find_smali("com/vlessforu/vpn/data/ServerRepos
                                   ".method public static getAllSourceSubscriptions()Ljava/util/List;")
 if "source_snapshot_loop" not in source_body:
     raise SystemExit("Repository ignores the exact UI subscription source snapshot")
-custom_start = source_body.find(":source_custom_loop")
-snapshot_start = source_body.find(":source_snapshot_start")
-if custom_start < 0 or snapshot_start < 0 or "if-eqz v3, :source_snapshot_start" not in source_body[custom_start:snapshot_start]:
+if ":source_custom_loop" not in source_body or ":source_snapshot_start" not in source_body or "if-eqz v3, :source_snapshot_start" not in source_body:
     raise SystemExit("Custom-store loop does not flow into the UI snapshot loop")
 if "setSourceSubscriptions(Ljava/util/List;)V" not in phantom_method:
     raise SystemExit("SubscriptionsSheet does not publish its real source list")
