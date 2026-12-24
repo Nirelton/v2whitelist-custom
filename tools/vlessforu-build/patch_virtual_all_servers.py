@@ -266,12 +266,7 @@ if "virtual_activate_pool_ready" not in body:
         raise SystemExit("ServerRepository.activate rebuild/monitor layout changed")
     body = body.replace(
         rebuild_call + "\n\n    monitor-exit v0",
-        "    monitor-exit v0\n" +
-        "    invoke-static {}, Lcom/vlessforu/vpn/data/ScanAllSubscriptions;->isEnabled()Z\n" +
-        "    move-result v1\n" +
-        "    if-nez v1, :virtual_activate_pool_ready\n" +
-        rebuild_call + "\n" +
-        "    :virtual_activate_pool_ready",
+        "    monitor-exit v0\n" + rebuild_call + "\n" + "    :virtual_activate_pool_ready",
         1
     )
     s = replace_region(s, a, b, body)
