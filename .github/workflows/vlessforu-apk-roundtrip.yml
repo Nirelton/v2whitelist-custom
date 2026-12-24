@@ -66,6 +66,27 @@ jobs:
         run: |
           set -euo pipefail
           apktool d -f input/vlessforu-original.apk -t android35 -o output/decoded
+          python3 - <<'PY'
+          from pathlib import Path
+          root = Path("output/decoded")
+          targets = [
+              ("SmartServerSelector.smali", "filterServerPairs("),
+              ("SubscriptionHelper.smali", "getSubScenariosMap()"),
+          ]
+          for filename, needle in targets:
+              matches = list(root.glob("smali*/**/" + filename))
+              print(f"===== DIAGNOSTIC {filename}: {len(matches)} matches =====")
+              for path in matches:
+                  text = path.read_text(encoding="utf-8")
+                  pos = text.find(needle)
+                  if pos < 0:
+                      print("METHOD NOT FOUND", path)
+                      continue
+                  start = text.rfind(".method ", 0, pos)
+                  end = text.find(".end method", pos)
+                  print("PATH", path)
+                  print(text[start:end + len(".end method")])
+          PY
           python3 tools/vlessforu-build/patch_stability.py output/decoded
           python3 tools/vlessforu-build/patch_scan_all.py output/decoded
           python3 tools/vlessforu-build/patch_scan_coordinator.py output/decoded
