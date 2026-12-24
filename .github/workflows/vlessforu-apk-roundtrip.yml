@@ -273,7 +273,14 @@ jobs:
           echo "Installing Android 15 emulator image"
           timeout 360s sdkmanager "emulator" "system-images;android-35;google_apis;x86_64"
           echo "Creating Android 15 test device"
-          echo "no" | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --force --name vlessforu-smoke --package "system-images;android-35;google_apis;x86_64" --device "pixel_2"
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo "no" | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --force --name vlessforu-smoke --package "system-images;android-35;google_apis;x86_64" --device "pixel_2" --path "$ANDROID_AVD_HOME/vlessforu-smoke.avd"
+          if [ ! -f "$ANDROID_AVD_HOME/vlessforu-smoke.ini" ]; then
+            echo "AVD manager did not create the expected profile" >&2
+            find "$HOME/.android" -maxdepth 4 -type f -print >&2 || true
+            exit 1
+          fi
           echo "Starting Android emulator"
           "$ANDROID_HOME/emulator/emulator" -avd vlessforu-smoke -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 2048 -cores 2 > output/emulator.log 2>&1 &
           if ! timeout 120s adb wait-for-device; then
