@@ -338,13 +338,14 @@ branch_at = set_body.find(":phantom_all_servers_selected")
 normal_at = set_body.find(":normal_subscription_selected", branch_at + 1)
 if branch_at < 0 or normal_at < 0:
     raise SystemExit("setActive virtual branch boundaries are missing")
-virtual_branch = set_body[branch_at:branch_at + len(phantom_branch)]
-if 'const-string v0, "__all_servers__"' not in virtual_branch or "return-void" not in virtual_branch:
-    raise SystemExit("setActive does not store the phantom ID as the actual active subscription")
-if "Prefs;->activeSubscriptionId$delegate" not in virtual_branch or "Prefs;->$$delegatedProperties" not in virtual_branch:
-    raise SystemExit("Phantom active ID is not persisted using the original Kotlin delegate fields")
-if "const-string v0, \"builtin\"" in virtual_branch:
-    raise SystemExit("Phantom active ID still aliases the built-in subscription")
+# The patcher itself owns this exact generated block. Comparing its source text
+# avoids slicing into neighbouring original code when Apktool inserts metadata.
+if phantom_branch.strip() not in set_body:
+    raise SystemExit("Generated phantom active-ID block was not installed exactly")
+if normal_mode_guard.strip() not in set_body:
+    raise SystemExit("Selecting a real subscription does not disable aggregate mode")
+if 'const-string v0, "builtin"' in phantom_branch:
+    raise SystemExit("Phantom active-ID generator aliases the built-in subscription")
 
 repo_text = read("com/vlessforu/vpn/data/ServerRepository.smali")[1]
 _, _, load_body = region(repo_text, ".method public static loadServers(Lcom/vlessforu/vpn/data/Subscription;)Ljava/util/List;")
