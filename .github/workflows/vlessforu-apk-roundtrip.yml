@@ -78,6 +78,7 @@ jobs:
           python3 tools/vlessforu-build/patch_ui_features.py output/decoded
           python3 tools/vlessforu-build/patch_refresh_all.py output/decoded
           python3 tools/vlessforu-build/patch_warp_ui_controls.py output/decoded
+          python3 tools/vlessforu-build/patch_all_servers_semantics.py output/decoded
           # Refuse to package a known-broken Compose field or missing refresh-all action.
           if grep -R -F -- 'Modifier$Companion;->$INSTANCE:' output/decoded/smali*; then
             echo "Invalid Compose Modifier.Companion field reference detected" >&2
@@ -89,7 +90,7 @@ jobs:
           grep -q 'refreshAllSubscriptions()V' output/decoded/smali/com/vlessforu/vpn/ui/MainViewModel.smali
           grep -F -A1 'check-cast v6, Ljava/lang/String;' output/decoded/smali*/com/vlessforu/vpn/ui/MainViewModel\$\$ExternalSyntheticLambda1.smali | grep -F 'const-string v7, "__refresh_all__"' >/dev/null
           # Validate WARP/VPN control order, unique pool IDs, WARP auto-select, and source-safe ping persistence.
-          python3 -m py_compile tools/vlessforu-build/patch_warp_mode.py tools/vlessforu-build/patch_scan_all.py tools/vlessforu-build/patch_scan_coordinator.py tools/vlessforu-build/patch_warp_ui_controls.py
+          python3 -m py_compile tools/vlessforu-build/patch_warp_mode.py tools/vlessforu-build/patch_scan_all.py tools/vlessforu-build/patch_scan_coordinator.py tools/vlessforu-build/patch_warp_ui_controls.py tools/vlessforu-build/patch_all_servers_semantics.py
           grep -F 'WarpModeToggle;->Show' output/decoded/smali*/com/vlessforu/vpn/ui/components/ModeBarKt.smali >/dev/null
           if grep -F 'WarpModeToggle;->Show' output/decoded/smali*/com/vlessforu/vpn/ui/components/ModeBarKt\$\$ExternalSyntheticLambda0.smali; then
             echo "WARP toggle is still inside the filter/+ row" >&2
@@ -104,6 +105,10 @@ jobs:
           grep -F 'copyWithPoolId' output/decoded/smali*/com/vlessforu/vpn/data/WarpProfile.smali >/dev/null
           grep -F 'mapPingsForSubscription' output/decoded/smali*/com/vlessforu/vpn/data/WarpProfile.smali >/dev/null
           grep -F 'getAllSourceSubscriptions()Ljava/util/List;' output/decoded/smali*/com/vlessforu/vpn/data/ServerRepository.smali >/dev/null
+          grep -F 'phantom_all_servers_selected' output/decoded/smali*/com/vlessforu/vpn/data/SubscriptionStore.smali >/dev/null
+          grep -F 'ScanAllSubscriptions;->setEnabled(Z)V' output/decoded/smali*/com/vlessforu/vpn/data/SubscriptionStore.smali >/dev/null
+          grep -F 'withoutExcluded(Ljava/util/List;Ljava/util/Set;)Ljava/util/List;' output/decoded/smali*/com/vlessforu/vpn/ui/MainViewModel.smali >/dev/null
+          grep -F 'phantom_copy_loop' output/decoded/smali*/com/vlessforu/vpn/data/PhantomSubscription.smali >/dev/null
           grep -F 'rebuildScanPool()V' output/decoded/smali*/com/vlessforu/vpn/ui/MainViewModel.smali >/dev/null
           grep -F 'getAllSubscriptionServers()Ljava/util/List;' output/decoded/smali*/com/vlessforu/vpn/ui/MainViewModel.smali >/dev/null
           if grep -F 'teardownLocked()V' output/decoded/smali*/com/vlessforu/vpn/service/AutoRecovery.smali; then
