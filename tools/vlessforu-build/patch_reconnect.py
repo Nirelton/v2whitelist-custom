@@ -4,8 +4,12 @@ from pathlib import Path
 import sys
 
 root = Path(sys.argv[1])
-smali = root / "smali"
-service = smali / "com/vlessforu/vpn/service/VlessForUVpnService.smali"
+def find_smali(rel):
+    matches = [p for d in root.glob("smali*") if (p := d / rel).exists()]
+    if len(matches) != 1:
+        raise SystemExit("Expected one " + rel + " in multidex output; found " + repr([str(p) for p in matches]))
+    return matches[0]
+service = find_smali("com/vlessforu/vpn/service/VlessForUVpnService.smali")
 source = service.read_text(encoding="utf-8")
 
 # Update the actual wakeUp call, not an unrelated 0xc constant in the method.
@@ -26,44 +30,31 @@ if const_at >= 0:
     service.write_text(source, encoding="utf-8")
     print("Wake-up retry clears stale candidate failures")
 
-# Reset only the tunnel engine/TUN descriptor; keep Android's VpnService alive.
-helper = smali / "com/vlessforu/vpn/service/AutoRecovery.smali"
+# Preserve Android's active VPN/TUN while the next candidate is prepared.
+# connect() owns the transition; this helper must never pre-emptively call teardownLocked().
+helper = service.parent / "AutoRecovery.smali"
 helper.parent.mkdir(parents=True, exist_ok=True)
 helper.write_text(r""".class public final Lcom/vlessforu/vpn/service/AutoRecovery;
 .super Ljava/lang/Object;
 .method public static prepare(Lcom/vlessforu/vpn/service/VlessForUVpnService;Lcom/vlessforu/vpn/core/ServerProfile;)Ljava/lang/String;
- .locals 3
- if-eqz p1, :reset_tunnel
+ .locals 1
+ # Keep WARP pinned to the same selected profile.
  invoke-static {p1}, Lcom/vlessforu/vpn/data/WarpProfile;->isWarp(Lcom/vlessforu/vpn/core/ServerProfile;)Z
  move-result v0
- if-eqz v0, :reset_tunnel
+ if-nez v0, :recovery_keep_warp
+ # Normal VPN failover asks the existing connection coroutine to choose the next
+ # eligible candidate; it must not close the live Android TUN first.
+ const/4 v0, 0x0
+ return-object v0
+ :recovery_keep_warp
  invoke-virtual {p1}, Lcom/vlessforu/vpn/core/ServerProfile;->getId()Ljava/lang/String;
  move-result-object v0
  return-object v0
- :reset_tunnel
- iget-object v0, p0, Lcom/vlessforu/vpn/service/VlessForUVpnService;->tunnelLock:Ljava/lang/Object;
- monitor-enter v0
- :try_start_0
- invoke-virtual {p0}, Lcom/vlessforu/vpn/service/VlessForUVpnService;->teardownLocked()V
- :try_end_0
- .catchall {:try_start_0 .. :try_end_0} :catchall_0
- monitor-exit v0
- const/4 v1, 0x0
- return-object v1
- :catchall_0
- move-exception v1
- monitor-exit v0
- throw v1
 .end method
 """, encoding="utf-8")
 
 # Locate the exact failover coroutine even if Apktool places it in another smali dex.
-probe = smali / "com/vlessforu/vpn/net/NetworkProbe$observe$2.smali"
-if not probe.exists():
-    matches = list(root.glob("smali*/com/vlessforu/vpn/net/NetworkProbe$observe$2.smali"))
-    if not matches:
-        raise SystemExit("NetworkProbe failover coroutine not found")
-    probe = matches[0]
+probe = find_smali("com/vlessforu/vpn/net/NetworkProbe$observe$2.smali")
 s = probe.read_text(encoding="utf-8")
 if "AutoRecovery;->prepare" not in s:
     call = "invoke-static {v0, v6, v6, v4, v2}, Lcom/vlessforu/vpn/service/VlessForUVpnService;->connect$default"
@@ -89,7 +80,7 @@ if "AutoRecovery;->prepare" not in s:
         raise SystemExit("Automatic failover call line is unterminated")
     s = s[:const_at] + replacement + s[call_end + 1:]
     probe.write_text(s, encoding="utf-8")
-    print("Automatic failover resets stale TUN/core state; WARP mode pins the selected profile")
+    print("Automatic failover now preserves the live TUN while selecting the next candidate; WARP remains pinned")
 else:
     print("Automatic recovery patch already present")
 
