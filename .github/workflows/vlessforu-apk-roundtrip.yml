@@ -122,7 +122,7 @@ jobs:
           fi
           grep -F 'const-string v0, "__all_servers__"' output/decoded/smali*/com/vlessforu/vpn/data/SubscriptionStore.smali >/dev/null
           grep -F 'Prefs;->activeSubscriptionId$delegate' output/decoded/smali*/com/vlessforu/vpn/data/SubscriptionStore.smali >/dev/null
-          grep -F 'Prefs;->$delegatedProperties' output/decoded/smali*/com/vlessforu/vpn/data/SubscriptionStore.smali >/dev/null
+          grep -F 'Prefs;->$$delegatedProperties' output/decoded/smali*/com/vlessforu/vpn/data/SubscriptionStore.smali >/dev/null
           if grep -F 'const-string v0, "builtin"' output/decoded/smali*/com/vlessforu/vpn/data/SubscriptionStore.smali; then
             echo "Phantom active subscription still aliases builtin" >&2
             exit 1
