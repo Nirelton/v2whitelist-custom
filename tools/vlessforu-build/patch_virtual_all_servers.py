@@ -6,9 +6,15 @@ import sys
 root = Path(sys.argv[1])
 
 def find_smali(rel):
-    matches = [d / rel for d in root.glob("smali*") if (d / rel).exists()]
+    suffix = "/" + rel.replace("\\\\", "/").lstrip("/")
+    matches = [
+        p for p in root.rglob(Path(rel).name)
+        if p.as_posix().endswith(suffix)
+        and any(part.startswith("smali") for part in p.relative_to(root).parts)
+    ]
     if len(matches) != 1:
-        raise SystemExit("Expected exactly one " + rel + "; found " + repr([str(p) for p in matches]))
+        candidates = [p for p in root.rglob("*.smali") if p.as_posix().endswith(suffix)]
+        raise SystemExit("Expected exactly one " + rel + "; found " + repr([str(p) for p in candidates]))
     return matches[0]
 
 def read(rel):
