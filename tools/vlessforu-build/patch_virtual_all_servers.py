@@ -338,7 +338,7 @@ branch_at = set_body.find(":phantom_all_servers_selected")
 normal_at = set_body.find(":normal_subscription_selected", branch_at + 1)
 if branch_at < 0 or normal_at < 0:
     raise SystemExit("setActive virtual branch boundaries are missing")
-virtual_branch = set_body[branch_at:normal_at]
+virtual_branch = set_body[branch_at:branch_at + len(phantom_branch)]
 if 'const-string v0, "__all_servers__"' not in virtual_branch or "return-void" not in virtual_branch:
     raise SystemExit("setActive does not store the phantom ID as the actual active subscription")
 if "Prefs;->activeSubscriptionId$delegate" not in virtual_branch or "Prefs;->$$delegatedProperties" not in virtual_branch:
