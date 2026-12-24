@@ -1,0 +1,92 @@
+#!/usr/bin/env python3
+"""Remove disruptive hard-reset recovery and keep scan result fan-out single-shot."""
+from pathlib import Path
+import sys
+
+root = Path(sys.argv[1])
+smali = root / "smali"
+
+def read(rel):
+    p = smali / rel
+    if not p.exists():
+        raise SystemExit("Missing required smali: " + rel)
+    return p, p.read_text(encoding="utf-8")
+
+def write(p, s):
+    p.write_text(s, encoding="utf-8")
+
+# A retry must not tear down the live TUN. The previous patch forced a full
+# core/TUN teardown after three wakeUp calls, making the Android VPN indicator
+# disappear during otherwise recoverable reconnects.
+p, s = read("com/vlessforu/vpn/service/VlessForUVpnService.smali")
+field = ".field public volatile autoRecoveryCount:I"
+if field in s:
+    s = s.replace(field, "", 1)
+
+sig = ".method public final wakeUp(Ljava/lang/String;)V"
+a = s.find(sig)
+b = s.find(".end method", a)
+if a < 0 or b < 0:
+    raise SystemExit("wakeUp method not found")
+body = s[a:b]
+start = body.find("    iget v0, p0, Lcom/vlessforu/vpn/service/VlessForUVpnService;->autoRecoveryCount:I")
+if start >= 0:
+    end_marker = "    :auto_recovery_reset_done"
+    end = body.find(end_marker, start)
+    if end < 0:
+        raise SystemExit("auto recovery teardown block is incomplete")
+    end += len(end_marker)
+    body = body[:start] + body[end:]
+    s = s[:a] + body + s[b:]
+
+sig = ".method public final onConnected(Lcom/vlessforu/vpn/core/TunnelPlan;Z)V"
+a = s.find(sig)
+b = s.find(".end method", a)
+if a < 0 or b < 0:
+    raise SystemExit("onConnected method not found")
+body = s[a:b]
+reset = "    const/4 v0, 0x0\n    iput v0, p0, Lcom/vlessforu/vpn/service/VlessForUVpnService;->autoRecoveryCount:I\n\n"
+body = body.replace(reset, "")
+s = s[:a] + body + s[b:]
+if "autoRecoveryCount:I" in s or "auto_recovery_reset_done" in s:
+    raise SystemExit("Disruptive auto-recovery teardown remains")
+write(p, s)
+
+# Scanner flush already fans out the aggregate ping map to every source
+# subscription. Remove the second fan-out that patch_scan_all injected into
+# updatePings itself; this avoids duplicate writes/races on every flush.
+p, s = read("com/vlessforu/vpn/data/ServerRepository.smali")
+sig = ".method public static updatePings(Ljava/util/Map;Z)V"
+a = s.find(sig)
+b = s.find(".end method", a)
+if a < 0 or b < 0:
+    raise SystemExit("updatePings method not found")
+body = s[a:b]
+duplicate = """    :cond_4
+    if-eqz p1, :skip_scan_all_persist
+    invoke-static {}, Lcom/vlessforu/vpn/data/ScanAllSubscriptions;->isEnabled()Z
+    move-result v0
+    if-eqz v0, :skip_scan_all_persist
+    invoke-static/range {p0 .. p0}, Lcom/vlessforu/vpn/data/ServerRepository;->updatePingsAllSubscriptions(Ljava/util/Map;)V
+    :skip_scan_all_persist
+    monitor-exit v1"""
+if duplicate in body:
+    body = body.replace(duplicate, "    :cond_4\n    monitor-exit v1", 1)
+elif "updatePingsAllSubscriptions(Ljava/util/Map;)V" in body:
+    raise SystemExit("Unexpected duplicate scan fan-out shape; refusing unsafe edit")
+s = s[:a] + body + s[b:]
+if "updatePingsAllSubscriptions(Ljava/util/Map;)V" in body:
+    raise SystemExit("Duplicate scan fan-out remains in updatePings")
+write(p, s)
+
+# Fail-closed validation: the only all-subscription fan-out is the scanner's
+# flush, and no retry path performs a hard tunnel teardown.
+p, scan = read("com/vlessforu/vpn/ui/MainViewModel$addTunnels$2.smali")
+flush_sig = ".method public static final invokeSuspend$flush(Ljava/util/concurrent/ConcurrentHashMap;)V"
+fa = scan.find(flush_sig)
+fb = scan.find(".end method", fa)
+if fa < 0 or fb < 0 or "updatePingsAllSubscriptions(Ljava/util/Map;)V" not in scan[fa:fb]:
+    raise SystemExit("Single scan flush fan-out missing")
+if scan.count("updatePingsAllSubscriptions(Ljava/util/Map;)V") != 1:
+    raise SystemExit("Expected exactly one scan flush fan-out call")
+print("Live TUN is no longer torn down by reconnect retries; scan ping fan-out is single-shot.")
