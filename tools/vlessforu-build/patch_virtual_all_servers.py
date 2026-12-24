@@ -148,12 +148,8 @@ phantom_branch = """    :phantom_all_servers_selected
     const/4 v1, 0x1
     invoke-static {v1}, Lcom/vlessforu/vpn/data/ScanAllSubscriptions;->setEnabled(Z)V
     const-string v0, "__all_servers__"
-    sget-object v1, Lcom/vlessforu/vpn/data/Prefs;->INSTANCE:Lcom/vlessforu/vpn/data/Prefs;
-    sget-object v2, Lcom/vlessforu/vpn/data/Prefs;->activeSubscriptionId$delegate:Lkotlinx/coroutines/internal/Symbol;
-    sget-object v3, Lcom/vlessforu/vpn/data/Prefs;->$$delegatedProperties:[Lkotlin/reflect/KProperty;
-    const/16 v4, 0x2c
-    aget-object v3, v3, v4
-    invoke-virtual {v2, v1, v3, v0}, Lkotlinx/coroutines/internal/Symbol;->setValue(Ljava/lang/Object;Lkotlin/reflect/KProperty;Ljava/lang/Object;)V
+    # Persist only the scan-mode flag. The synthetic ID is an in-memory
+    # selection mirror; never call a delegated-property setter on Symbol.
     sget-object v1, Lcom/vlessforu/vpn/data/SubscriptionStore;->_activeId:Lkotlinx/coroutines/flow/StateFlowImpl;
     const/4 v2, 0x0
     invoke-virtual {v1, v2, v0}, Lkotlinx/coroutines/flow/StateFlowImpl;->updateState(Ljava/lang/Object;Ljava/lang/Object;)Z
