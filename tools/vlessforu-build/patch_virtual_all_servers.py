@@ -40,10 +40,7 @@ factory = r""".method public static create()Lcom/vlessforu/vpn/data/Subscription
  const-string v3, ""
  sget-object v4, Lcom/vlessforu/vpn/data/SubscriptionKind;->BUILTIN:Lcom/vlessforu/vpn/data/SubscriptionKind;
  const-wide/16 v5, 0x0
- invoke-static {}, Lcom/vlessforu/vpn/data/ServerRepository;->getAllSubscriptionServers()Ljava/util/List;
- move-result-object v7
- invoke-interface {v7}, Ljava/util/List;->size()I
- move-result v7
+ const/4 v7, 0x0
  const/4 v8, 0x0
  const/4 v9, 0x0
  invoke-static {}, Ljava/util/Collections;->emptyList()Ljava/util/List;
