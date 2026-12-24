@@ -130,6 +130,10 @@ if "source_snapshot_loop" not in source_body:
  invoke-virtual {v5, v4}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
  move-result v6
  if-nez v6, :source_snapshot_loop
+ # The stores are authoritative; the UI snapshot only fills missing IDs.
+ invoke-interface {v0, v4}, Ljava/util/Map;->containsKey(Ljava/lang/Object;)Z
+ move-result v6
+ if-nez v6, :source_snapshot_loop
  invoke-interface {v0, v4, v3}, Ljava/util/Map;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
  goto :source_snapshot_loop
  :source_done"""
