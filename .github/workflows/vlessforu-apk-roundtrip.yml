@@ -269,7 +269,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          yes | sdkmanager --licenses >/dev/null\n          sdkmanager "emulator" "system-images;android-35;google_apis;x86_64"
+          yes | sdkmanager --licenses >/dev/null
+          sdkmanager "emulator" "system-images;android-35;google_apis;x86_64"
           echo "no" | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --force --name vlessforu-smoke --package "system-images;android-35;google_apis;x86_64" --device "pixel_2"
           "$ANDROID_HOME/emulator/emulator" -avd vlessforu-smoke -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 2048 -cores 2 > output/emulator.log 2>&1 &
           adb wait-for-device
@@ -282,7 +283,7 @@ jobs:
           adb install -r output/vlessforu-custom.apk
           adb logcat -c
           adb shell monkey -p com.vlessforu.vpn.custom -c android.intent.category.LAUNCHER 1
-          sleep 12
+          sleep 20
           adb logcat -d -v threadtime > output/android-runtime-smoke.log
           if grep -E "VerifyError|FATAL EXCEPTION|Unable to start activity|Process: com\.vlessforu\.vpn\.custom" output/android-runtime-smoke.log; then
             echo "Android runtime verification or launch failed" >&2
@@ -294,6 +295,7 @@ jobs:
           adb emu kill || true
 
       - name: Upload round-trip APK and reports
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: vlessforu-3-custom-side-by-side
