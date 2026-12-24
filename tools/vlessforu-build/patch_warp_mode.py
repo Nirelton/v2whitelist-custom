@@ -594,6 +594,7 @@ get_all = r""".method public static getAllSubscriptionServers()Ljava/util/List;
  check-cast v3, Lcom/vlessforu/vpn/data/Subscription;
  invoke-static {v3}, Lcom/vlessforu/vpn/data/ServerRepository;->loadServers(Lcom/vlessforu/vpn/data/Subscription;)Ljava/util/List;
  move-result-object v4
+ if-eqz v4, :warp_all_subs
  invoke-interface {v4}, Ljava/util/List;->iterator()Ljava/util/Iterator;
  move-result-object v5
  :warp_all_servers
@@ -719,6 +720,7 @@ update_all = r""".method public static updatePingsAllSubscriptions(Ljava/util/Ma
  check-cast v2, Lcom/vlessforu/vpn/data/Subscription;
  invoke-static {v2}, Lcom/vlessforu/vpn/data/ServerRepository;->loadServers(Lcom/vlessforu/vpn/data/Subscription;)Ljava/util/List;
  move-result-object v3
+ if-eqz v3, :warp_ping_all_subs
  invoke-static {p0, v3, v2}, Lcom/vlessforu/vpn/data/WarpProfile;->mapPingsForSubscription(Ljava/util/Map;Ljava/util/List;Lcom/vlessforu/vpn/data/Subscription;)Ljava/util/Map;
  move-result-object v4
  invoke-static {v4, v2}, Lcom/vlessforu/vpn/data/ServerRepository;->updatePingsForSubscription(Ljava/util/Map;Lcom/vlessforu/vpn/data/Subscription;)V
@@ -734,6 +736,10 @@ else:
     s += "\n" + source_subs + "\n"
 if s.count(source_sig) != 1:
     raise SystemExit("Definitive source list helper must exist exactly once")
+if "if-eqz v4, :warp_all_subs" not in get_all:
+    raise SystemExit("Null guard missing for empty/uninitialized subscription server list")
+if "if-eqz v3, :warp_ping_all_subs" not in update_all:
+    raise SystemExit("Null guard missing for per-subscription ping persistence")
 write(p, s)
 
 # The WARP switch is compact and sits immediately to the left of the blacklist/whitelist control.
