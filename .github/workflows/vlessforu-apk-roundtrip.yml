@@ -111,6 +111,7 @@ jobs:
           grep -F 'phantom_copy_loop' output/decoded/smali*/com/vlessforu/vpn/data/PhantomSubscription.smali >/dev/null
           grep -F 'setSourceSubscriptions(Ljava/util/List;)V' output/decoded/smali*/com/vlessforu/vpn/data/PhantomSubscription.smali >/dev/null
           grep -F 'source_snapshot_loop' output/decoded/smali*/com/vlessforu/vpn/data/ServerRepository.smali >/dev/null
+          grep -F 'if-eqz v3, :source_snapshot_start' output/decoded/smali*/com/vlessforu/vpn/data/ServerRepository.smali >/dev/null
           grep -F 'sourceSnapshot:Ljava/util/List;' output/decoded/smali*/com/vlessforu/vpn/data/ScanAllSubscriptions.smali >/dev/null
           grep -F 'rebuildScanPool()V' output/decoded/smali*/com/vlessforu/vpn/ui/MainViewModel.smali >/dev/null
           grep -F 'getAllSubscriptionServers()Ljava/util/List;' output/decoded/smali*/com/vlessforu/vpn/ui/MainViewModel.smali >/dev/null
