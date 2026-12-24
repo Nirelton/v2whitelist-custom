@@ -168,7 +168,8 @@ p, mode_layout = read("com/vlessforu/vpn/ui/MainViewModel$$ExternalSyntheticLamb
 if "warp_subscription_tap_allowed" not in mode_layout or "warp_filter_tap_allowed" not in mode_layout:
     raise SystemExit("WARP mode click guards are missing")
 p, mode_layout = read("com/vlessforu/vpn/ui/components/ServerCardKt.smali")
-a = mode_layout.find(mode_sig)
+toggle_sig = ".method public static final ModeToggleSwitch(ZLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/GapComposer;I)V"
+a = mode_layout.find(toggle_sig)
 b = mode_layout.find(".end method", a)
 if a < 0 or b < 0 or "const/high16 v4, 0x43780000" not in mode_layout[a:b]:
     raise SystemExit("Original Blacklist/Whitelist width was not restored")
