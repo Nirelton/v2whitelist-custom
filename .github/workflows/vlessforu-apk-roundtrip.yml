@@ -75,6 +75,10 @@ jobs:
           python3 tools/vlessforu-build/patch_watchdog_hysteresis.py output/decoded
           python3 tools/vlessforu-build/patch_runtime_stability.py output/decoded
           python3 tools/vlessforu-build/patch_yandex.py output/decoded
+          python3 tools/vlessforu-build/patch_builtin_url.py output/decoded
+          python3 -m py_compile tools/vlessforu-build/patch_builtin_url.py
+          grep -F 'https://sub.vlessfo.ru/vlessforu/working_configs.txt' output/decoded/smali*/com/vlessforu/vpn/data/ServerRepository.smali >/dev/null
+          grep -F 'builtin_url_ready' output/decoded/smali*/com/vlessforu/vpn/data/ServerRepository.smali >/dev/null
           python3 tools/vlessforu-build/patch_ui_features.py output/decoded
           python3 tools/vlessforu-build/patch_refresh_all.py output/decoded
           python3 tools/vlessforu-build/patch_warp_ui_controls.py output/decoded
