@@ -112,4 +112,17 @@ for strings_file in (root / "res").glob("values*/strings.xml"):
                 if token in data:
                     print("COUNTRY_CALLSITE", smali_file, token)
 
+
+for dex_dir in root.glob("smali*"):
+    for smali_file in dex_dir.rglob("*.smali"):
+        try:
+            lines = smali_file.read_text(encoding="utf-8").splitlines()
+        except Exception:
+            continue
+        for i, line in enumerate(lines):
+            low = line.lower()
+            if "все страны" in low or "all countries" in low or "countryfilter" in low or "country_filter" in low:
+                method = next((lines[j].strip() for j in range(i, -1, -1) if lines[j].startswith(".method ")), "<no method>")
+                print("COUNTRY_SMALI", smali_file, method, line.strip())
+
 print("Live TUN is no longer torn down by reconnect retries; scan ping fan-out is single-shot.")
