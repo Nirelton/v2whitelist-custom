@@ -69,6 +69,86 @@ if "withoutExcluded(Ljava/util/List;Ljava/util/Set;)Ljava/util/List;" not in bod
     s = replace_region(s, a, b, body)
     p.write_text(s, encoding="utf-8")
 
+
+# 3) Capture the exact real subscription list supplied to SubscriptionsSheet.
+# This is an independent source of truth if a store Flow has not yet published
+# a recent add/remove operation. The repository merges this snapshot with both stores.
+scan_all = find_smali("com/vlessforu/vpn/data/ScanAllSubscriptions.smali")
+scan_text = scan_all.read_text(encoding="utf-8")
+if "sourceSnapshot:Ljava/util/List;" not in scan_text:
+    scan_text = scan_text.replace(
+        ".field private static final enabledState:Landroidx/compose/runtime/ParcelableSnapshotMutableState;",
+        ".field private static final enabledState:Landroidx/compose/runtime/ParcelableSnapshotMutableState;\n.field private static volatile sourceSnapshot:Ljava/util/List;",
+        1
+    )
+set_source = """.method public static setSourceSubscriptions(Ljava/util/List;)V
+ .locals 0
+ sput-object p0, Lcom/vlessforu/vpn/data/ScanAllSubscriptions;->sourceSnapshot:Ljava/util/List;
+ return-void
+.end method"""
+get_source = """.method public static getSourceSubscriptions()Ljava/util/List;
+ .locals 1
+ sget-object v0, Lcom/vlessforu/vpn/data/ScanAllSubscriptions;->sourceSnapshot:Ljava/util/List;
+ return-object v0
+.end method"""
+for signature, body in ((".method public static setSourceSubscriptions(Ljava/util/List;)V", set_source),
+                        (".method public static getSourceSubscriptions()Ljava/util/List;", get_source)):
+    if signature not in scan_text:
+        scan_text += "\n" + body + "\n"
+scan_all.write_text(scan_text, encoding="utf-8")
+
+# 4) The repository merges that live UI snapshot after _custom. The synthetic
+# row is ignored so recomposition can never turn it into a server source.
+repo = find_smali("com/vlessforu/vpn/data/ServerRepository.smali")
+repo_text = repo.read_text(encoding="utf-8")
+source_sig = ".method public static getAllSourceSubscriptions()Ljava/util/List;"
+ra, rb, source_body = method_region(repo_text, source_sig)
+if "source_snapshot_loop" not in source_body:
+    source_anchor = " :source_done"
+    source_insert = """ :source_snapshot_start
+ invoke-static {}, Lcom/vlessforu/vpn/data/ScanAllSubscriptions;->getSourceSubscriptions()Ljava/util/List;
+ move-result-object v1
+ if-eqz v1, :source_done
+ invoke-interface {v1}, Ljava/util/List;->iterator()Ljava/util/Iterator;
+ move-result-object v2
+ :source_snapshot_loop
+ invoke-interface {v2}, Ljava/util/Iterator;->hasNext()Z
+ move-result v3
+ if-eqz v3, :source_done
+ invoke-interface {v2}, Ljava/util/Iterator;->next()Ljava/lang/Object;
+ move-result-object v3
+ check-cast v3, Lcom/vlessforu/vpn/data/Subscription;
+ invoke-virtual {v3}, Lcom/vlessforu/vpn/data/Subscription;->getId()Ljava/lang/String;
+ move-result-object v4
+ const-string v5, "__all_servers__"
+ invoke-virtual {v5, v4}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ move-result v6
+ if-nez v6, :source_snapshot_loop
+ invoke-interface {v0, v4, v3}, Ljava/util/Map;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+ goto :source_snapshot_loop
+ :source_done"""
+    if source_body.count(source_anchor) != 1:
+        raise SystemExit("getAllSourceSubscriptions terminal anchor changed")
+    source_body = source_body.replace(source_anchor, source_insert, 1)
+    repo_text = replace_region(repo_text, ra, rb, source_body)
+    repo.write_text(repo_text, encoding="utf-8")
+
+# The SubscriptionsSheet argument is the precise visible real-source list. Save it
+# before generating the synthetic row's server count and visual entry.
+p = find_smali("com/vlessforu/vpn/data/PhantomSubscription.smali")
+s = p.read_text(encoding="utf-8")
+sig = ".method public static withAllServers(Ljava/util/List;)Ljava/util/List;"
+a, b, body = method_region(s, sig)
+if "setSourceSubscriptions(Ljava/util/List;)V" not in body:
+    marker = ".method public static withAllServers(Ljava/util/List;)Ljava/util/List;\n    .locals 15"
+    if marker not in body:
+        raise SystemExit("PhantomSubscription method register layout changed")
+    body = body.replace(marker, marker + """
+    invoke-static {p0}, Lcom/vlessforu/vpn/data/ScanAllSubscriptions;->setSourceSubscriptions(Ljava/util/List;)V
+""", 1)
+    s = replace_region(s, a, b, body)
+    p.write_text(s, encoding="utf-8")
+
 # 3) Make phantom insertion idempotent. Compose can re-enter SubscriptionsSheet
 # with the already transformed list; filter existing phantom rows before adding one.
 p = find_smali("com/vlessforu/vpn/data/PhantomSubscription.smali")
@@ -125,5 +205,14 @@ phantom = find_smali("com/vlessforu/vpn/data/PhantomSubscription.smali").read_te
 _, _, phantom_method = method_region(phantom, ".method public static withAllServers(Ljava/util/List;)Ljava/util/List;")
 if "phantom_copy_loop" not in phantom_method or "phantom_copy_done" not in phantom_method:
     raise SystemExit("Phantom row de-duplication missing")
+scan_all = find_smali("com/vlessforu/vpn/data/ScanAllSubscriptions.smali").read_text(encoding="utf-8")
+if "setSourceSubscriptions(Ljava/util/List;)V" not in scan_all or "getSourceSubscriptions()Ljava/util/List;" not in scan_all:
+    raise SystemExit("Live subscription source snapshot API missing")
+_, _, source_body = method_region(find_smali("com/vlessforu/vpn/data/ServerRepository.smali").read_text(encoding="utf-8"),
+                                  ".method public static getAllSourceSubscriptions()Ljava/util/List;")
+if "source_snapshot_loop" not in source_body:
+    raise SystemExit("Repository ignores the exact UI subscription source snapshot")
+if "setSourceSubscriptions(Ljava/util/List;)V" not in phantom_method:
+    raise SystemExit("SubscriptionsSheet does not publish its real source list")
 
 print("Selecting 'Все серверы' now enables aggregate scanning; country exclusions are applied to the merged pool; phantom row insertion is idempotent.")
