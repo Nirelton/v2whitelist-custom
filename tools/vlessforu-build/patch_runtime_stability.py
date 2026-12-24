@@ -7,9 +7,10 @@ root = Path(sys.argv[1])
 smali = root / "smali"
 
 def read(rel):
-    p = smali / rel
-    if not p.exists():
-        raise SystemExit("Missing required smali: " + rel)
+    matches = [p for d in root.glob("smali*") if (p := d / rel).exists()]
+    if len(matches) != 1:
+        raise SystemExit("Expected exactly one smali for " + rel + "; found " + str(len(matches)))
+    p = matches[0]
     return p, p.read_text(encoding="utf-8")
 
 def write(p, s):
