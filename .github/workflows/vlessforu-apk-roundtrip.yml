@@ -109,8 +109,19 @@ jobs:
           grep -F 'if-nez v0, :scan_all_skip_final_persist' output/decoded/smali*/com/vlessforu/vpn/ui/MainViewModel\$addTunnels\$2.smali >/dev/null
 
           grep -F 'if-nez v3, :cond_4' output/decoded/smali*/com/vlessforu/vpn/data/ServerRepository.smali >/dev/null
-          test "$(grep -F -c 'RowKt;->rowMeasurePolicy' output/decoded/smali*/com/vlessforu/vpn/ui/components/ModeBarKt\$\$ExternalSyntheticLambda0.smali)" -ge 2
-          grep -F 'const/high16 v7, 0x42e00000' output/decoded/smali*/com/vlessforu/vpn/ui/components/ModeBarKt.smali >/dev/null
+          grep -F 'WARP ВКЛЮЧЁН' output/decoded/smali*/com/vlessforu/vpn/ui/WarpModeToggle.smali >/dev/null
+          grep -F 'VPN ВКЛЮЧЁН' output/decoded/smali*/com/vlessforu/vpn/ui/WarpModeToggle.smali >/dev/null
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("output/decoded/smali/com/vlessforu/vpn/ui/components/ModeBarKt.smali")
+          source = p.read_text(encoding="utf-8")
+          start = source.find(".method public static final SwitchRow(")
+          end = source.find(".end method", start)
+          assert start >= 0 and end > start, "SwitchRow method is missing"
+          body = source[start:end]
+          assert "fillMaxWidth" in body, "WARP row is not full-width"
+          assert "width-3ABfNKs" not in body, "WARP still uses the old narrow width"
+          PY
                     python3 tools/vlessforu-build/rename_package.py output/decoded
           cp "$ANDROID_HOME/build-tools/35.0.0/aapt2" "$RUNNER_TEMP/aapt2"
           chmod +x "$RUNNER_TEMP/aapt2"
