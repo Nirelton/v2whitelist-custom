@@ -16,7 +16,18 @@ if f'package="{old}"' not in xml:
 # Update package identity and package-scoped permissions/provider authorities.
 xml = xml.replace(f'package="{old}"', f'package="{new}"', 1)
 xml = xml.replace(old, new)
-xml = re.sub(r'android:versionName="[^"]+"', 'android:versionName="3.1.1"', xml, count=1)
+
+def set_manifest_attribute(source, name, value):
+    pattern = rf'android:{name}="[^"]+"'
+    if re.search(pattern, source):
+        return re.sub(pattern, f'android:{name}="{value}"', source, count=1)
+    root_tag = re.search(r'(<manifest\\b[^>]*)(>)', source, re.S)
+    if not root_tag:
+        raise SystemExit("Manifest root tag missing while setting " + name)
+    return source[:root_tag.start()] + root_tag.group(1) + f' android:{name}="{value}"' + root_tag.group(2) + source[root_tag.end():]
+
+xml = set_manifest_attribute(xml, "versionCode", "311")
+xml = set_manifest_attribute(xml, "versionName", "3.1.1")
 
 # Android 14+ requires the service's declared FGS type to include SPECIAL_USE
 # when the app calls startForeground(..., FOREGROUND_SERVICE_TYPE_SPECIAL_USE).
