@@ -468,31 +468,38 @@ object SubscriptionHelper {
      */
     fun getSubScenariosMap(): Map<String, Set<String>> {
         val map = mutableMapOf<String, Set<String>>()
+        val universalScenarios = setOf(SCENARIO_WHITELIST, SCENARIO_BLACKLIST)
 
-        // 1. Дефолтные сценарии из DefaultSubscriptions.PREPOPULATED_SUBS
+        // Пустой targetScenarios исторически означает «универсальная подписка».
+        // Не оставляем такие ID вне карты: SmartServerSelector трактует неизвестный
+        // непустой subscriptionId как неподходящий сценарий и выкидывает весь источник.
         for (sub in DefaultSubscriptions.PREPOPULATED_SUBS) {
-            val scenarios = sub.targetScenarios.toSet()
-            if (scenarios.isNotEmpty()) {
-                map["custom_sub_${sub.id}"] = scenarios
-                map[sub.id] = scenarios
-            }
+            val scenarios = CustomSubData.normalizeScenarios(sub.targetScenarios)
+                .toSet()
+                .ifEmpty { universalScenarios }
+            map["custom_sub_${sub.id}"] = scenarios
+            map[sub.id] = scenarios
         }
 
-        // 2. Настройки кастомных подписок из MMKV (пользовательские настройки)
+        // MMKV — источник пользовательских назначений; они имеют приоритет над defaults.
         val customSubs = loadCustomSubs()
         for (sub in customSubs) {
-            val scenarios = if (sub.targetScenarios.isNotEmpty()) {
-                sub.targetScenarios.toSet()
-            } else {
-                val defaultMatch = DefaultSubscriptions.PREPOPULATED_SUBS.find { it.id == sub.id }
-                defaultMatch?.targetScenarios?.toSet() ?: emptySet()
-            }
-            if (scenarios.isNotEmpty()) {
-                map["custom_sub_${sub.id}"] = scenarios
-                map[sub.id] = scenarios
-            }
+            val defaultScenarios = DefaultSubscriptions.PREPOPULATED_SUBS
+                .firstOrNull { it.id == sub.id }
+                ?.targetScenarios
+                .orEmpty()
+            val scenarios = CustomSubData.normalizeScenarios(
+                sub.targetScenarios.ifEmpty { defaultScenarios }
+            ).toSet().ifEmpty { universalScenarios }
+
+            map["custom_sub_${sub.id}"] = scenarios
+            map[sub.id] = scenarios
         }
 
+        // Источники, которые не представлены в пользовательском списке подписок,
+        // не должны получать скрытый приоритет или исчезать из одного режима.
+        map["builtin"] = universalScenarios
+        map["local"] = universalScenarios
         return map
     }
 
