@@ -330,6 +330,8 @@ if "virtual_get_active_resolved" not in active_body or "SubscriptionStore;->_act
     raise SystemExit("SubscriptionStore.getActive does not synchronize the virtual ID on process restart")
 if "Prefs;->$delegatedProperties" in active_body or "Prefs;->activeSubscriptionId$delegate" in active_body:
     raise SystemExit("SubscriptionStore.getActive contains an invalid synthetic Prefs delegate reference")
+if "Prefs;->$delegatedProperties" in active_body:
+    raise SystemExit("SubscriptionStore.getActive must not modify Prefs from its getter")
 if "PhantomSubscription;->create()Lcom/vlessforu/vpn/data/Subscription;" not in active_body:
     raise SystemExit("SubscriptionStore.getActive does not resolve the aggregate mode after restart")
 branch_at = set_body.find(":phantom_all_servers_selected")
@@ -337,8 +339,12 @@ normal_at = set_body.find(":normal_subscription_selected", branch_at + 1)
 if branch_at < 0 or normal_at < 0:
     raise SystemExit("setActive virtual branch boundaries are missing")
 virtual_branch = set_body[branch_at:normal_at]
-if "goto :goto_1" not in virtual_branch or 'const-string v0, "builtin"' not in virtual_branch or "return-void" in virtual_branch:
-    raise SystemExit("setActive does not persist the virtual active ID through the original setter path")
+if 'const-string v0, "__all_servers__"' not in virtual_branch or "return-void" not in virtual_branch:
+    raise SystemExit("setActive does not store the phantom ID as the actual active subscription")
+if "Prefs;->activeSubscriptionId$delegate" not in virtual_branch or "Prefs;->$delegatedProperties" not in virtual_branch:
+    raise SystemExit("Phantom active ID is not persisted using the original Kotlin delegate fields")
+if "const-string v0, \"builtin\"" in virtual_branch:
+    raise SystemExit("Phantom active ID still aliases the built-in subscription")
 
 repo_text = read("com/vlessforu/vpn/data/ServerRepository.smali")[1]
 _, _, load_body = region(repo_text, ".method public static loadServers(Lcom/vlessforu/vpn/data/Subscription;)Ljava/util/List;")
