@@ -709,19 +709,9 @@ if "warp_switch_full_width" not in switch_body:
     if call_at < 0 or start_at < 0 or end_at < 0:
         raise SystemExit("SwitchRow width anchor changed")
     end_at += len(end_needle)
-    replacement = """const-string v7, "WARP / VPN"
-    invoke-virtual {v1, v7}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
-    move-result v7
-    if-eqz v7, :warp_switch_full_width
-    const/high16 v7, 0x42e00000
-    invoke-static {v6, v7}, Landroidx/compose/foundation/layout/SizeKt;->width-3ABfNKs(Landroidx/compose/ui/Modifier;F)Landroidx/compose/ui/Modifier;
-    move-result-object v6
-    goto :warp_switch_width_ready
-    :warp_switch_full_width
-    const/high16 v7, 0x3f800000
+    replacement = """const/high16 v7, 0x3f800000
     invoke-static {v6, v7}, Landroidx/compose/foundation/layout/SizeKt;->fillMaxWidth(Landroidx/compose/ui/Modifier;F)Landroidx/compose/ui/Modifier;
-    move-result-object v6
-    :warp_switch_width_ready"""
+    move-result-object v6"""
     switch_body = switch_body[:start_at] + replacement + switch_body[end_at:]
     s = s[:wa] + switch_body + s[wb:]
 write(p, s)
