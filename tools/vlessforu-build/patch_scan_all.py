@@ -278,6 +278,18 @@ p, s = file("com/vlessforu/vpn/ui/MainViewModel.smali")
 a = s.find(".method public final testPingAll()V")
 b = s.find(".end method", a)
 body = s[a:b]
+# The scanner consumes ServerRepository._servers in addition to its local list.
+# Rebuild that shared state from every source immediately before each all-sources run.
+if "scan_all_pool_rebuilt" not in body:
+    locals_line = next((line for line in body.splitlines() if line.strip().startswith(".locals ")), None)
+    if not locals_line:
+        raise SystemExit("testPingAll locals declaration missing")
+    pool_refresh = """    invoke-static {}, Lcom/vlessforu/vpn/data/ScanAllSubscriptions;->isEnabled()Z
+    move-result v1
+    if-eqz v1, :scan_all_pool_rebuilt
+    invoke-static {}, Lcom/vlessforu/vpn/data/ServerRepository;->rebuildScanPool()V
+    :scan_all_pool_rebuilt"""
+    body = body.replace(locals_line, locals_line + "\n" + pool_refresh, 1)
 if "getAllSubscriptionServers()Ljava/util/List;" not in body:
     anchor = "    check-cast v0, Ljava/util/List;\n\n    .line 10"
     inject = """    check-cast v0, Ljava/util/List;
