@@ -273,6 +273,24 @@ if "if-nez v3, :cond_4" not in body:
     s = s[:a] + body + s[b:]
 put(p, s)
 
+# The native probe semaphore is shared by DNS and URL checks. Twelve permits
+# provide a moderate 4G-friendly increase over the stock six without opening
+# the floodgate to dozens of simultaneous sockets on mobile networks.
+p, tester = file("com/vlessforu/vpn/servers/ServerTester.smali")
+ta = tester.find(".method static constructor <clinit>()V")
+tb = tester.find(".end method", ta)
+if ta < 0 or tb < 0:
+    raise SystemExit("ServerTester static initializer missing")
+tbody = tester[ta:tb]
+if "const/16 v1, 0xc" not in tbody:
+    if tbody.count("const/4 v1, 0x6") != 1:
+        raise SystemExit("Native probe concurrency anchor changed")
+    tbody = tbody.replace("const/4 v1, 0x6", "const/16 v1, 0xc", 1)
+    tester = tester[:ta] + tbody + tester[tb:]
+    put(p, tester)
+if "const/16 v1, 0xc" not in tester[ta:tester.find(".end method", ta)]:
+    raise SystemExit("Native probe concurrency was not raised to 12")
+
 # Alter only the list passed into the existing scan coordinator.
 p, s = file("com/vlessforu/vpn/ui/MainViewModel.smali")
 a = s.find(".method public final testPingAll()V")
