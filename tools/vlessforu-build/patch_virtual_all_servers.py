@@ -258,7 +258,7 @@ if "virtual_activation_servers_ready" not in body:
     country_anchor = "    sget-object p0, Lcom/vlessforu/vpn/data/ServerRepository;->_excludedCountries:Lkotlinx/coroutines/flow/StateFlowImpl;"
     if body.count(country_anchor) != 1:
         raise SystemExit("ServerRepository.activate country-state anchor changed")
-    body = body.replace(country_anchor, "    :virtual_activation_servers_ready\\n" + country_anchor, 1)
+    body = body.replace(country_anchor, "    :virtual_activation_servers_ready\n" + country_anchor, 1)
 rebuild_call = "    invoke-static {}, Lcom/vlessforu/vpn/data/ServerRepository;->rebuildScanPool()V"
 if "virtual_activation_servers_ready" not in body:
     raise SystemExit("Aggregate activation still reloads the pool after setEnabled prepared it")
