@@ -150,7 +150,9 @@ scan_end = main_vm.find(".end method", scan_start)
 if scan_start < 0 or scan_end < 0:
     raise SystemExit("testPingAll method missing")
 scan_method = main_vm[scan_start:scan_end]
-if "rebuildScanPool()V" not in scan_method or "getAllSubscriptionServers()Ljava/util/List;" not in scan_method:
-    raise SystemExit("Full scan does not rebuild and pass the aggregate subscription pool")
+if "rebuildScanPool()V" not in scan_method or "MainViewModel;->servers:Lkotlinx/coroutines/flow/ReadonlyStateFlow;" not in scan_method:
+    raise SystemExit("Full scan does not rebuild the aggregate pool and consume the shared servers StateFlow")
+if "getAllSubscriptionServers()Ljava/util/List;" in scan_method:
+    raise SystemExit("Full scan redundantly rebuilds the aggregate after rebuildScanPool")
 
 print("Live TUN is no longer torn down by reconnect retries; scan ping fan-out is single-shot.")
