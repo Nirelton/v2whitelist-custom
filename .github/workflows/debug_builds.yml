@@ -2,8 +2,10 @@ name: Debug Multiplatform Builds (v0.0.1)
 
 on:
   push:
-    branches:
-      - '**'
+    # The vlessforu-mod branch is an APK patching branch; the full
+    # multiplatform debug matrix is unrelated and needlessly competes for runners.
+    branches-ignore:
+      - vlessforu-mod
     paths-ignore:
       - '**.md'
   workflow_dispatch:
