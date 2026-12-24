@@ -135,7 +135,7 @@ jobs:
           assert 'const-string v0, "__all_servers__"' in phantom, "phantom ID is not the active ID"
           assert 'const-string v0, "builtin"' not in phantom, "phantom branch still aliases builtin"
           assert "Prefs;->activeSubscriptionId$delegate" in phantom
-          assert "Prefs;->$delegatedProperties" in phantom
+          assert "Prefs;->$$delegatedProperties" in phantom
           PY
           grep -F 'virtual_subscription_load_normal' output/decoded/smali*/com/vlessforu/vpn/data/ServerRepository.smali >/dev/null
           grep -F 'ServerRepository;->activate(Ljava/lang/String;)V' output/decoded/smali*/com/vlessforu/vpn/ui/MainViewModel\$\$ExternalSyntheticLambda1.smali >/dev/null
