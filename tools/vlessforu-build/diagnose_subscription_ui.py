@@ -1,22 +1,32 @@
 #!/usr/bin/env python3
-"""Locate subscription-management Compose entry points in the upstream VFU APK."""
+"""Find the actual subscription-add UI and its callback wiring in the VFU APK."""
 from pathlib import Path
 import re, sys
+
 root = Path(sys.argv[1])
-patterns = ("Subscription", "Subscriptions", "MainViewModel", "ModeBar")
+needles = ("подпис", "добавить", "включить", "url", "ссылка", "subscription")
 for path in sorted(root.glob("smali*/com/vlessforu/vpn/**/*.smali")):
-    name = path.name
-    if not any(p.lower() in name.lower() for p in patterns):
-        continue
     data = path.read_text(encoding="utf-8", errors="replace")
-    methods = re.findall(r"^\.method[^\n]*", data, re.M)
-    if not methods:
+    hits = []
+    for line_no, line in enumerate(data.splitlines(), 1):
+        if "const-string" in line and any(n in line.lower() for n in needles):
+            hits.append((line_no, line.strip()))
+    if not hits:
         continue
-    print("\n### " + str(path.relative_to(root)))
-    for method in methods:
-        print(method)
-    # Print references to subscription row/card composables and callback types.
-    refs = sorted(set(re.findall(r"Lcom/vlessforu/vpn/[A-Za-z0-9_/$]+;", data)))
-    for ref in refs:
-        if any(p.lower() in ref.lower() for p in ("subscription", "subscriptions")):
-            print("REF " + ref)
+    methods = list(re.finditer(r"(?m)^\.method[^\n]*", data))
+    selected = []
+    for match in methods:
+        start = match.start()
+        end = data.find(".end method", start)
+        if end < 0:
+            continue
+        body = data[start:end]
+        if any(n in body.lower() for n in needles):
+            selected.append(body + ".end method")
+    if hits or selected:
+        print("\n### " + str(path.relative_to(root)))
+        for line_no, line in hits:
+            print(f"STRING {line_no}: {line}")
+        for body in selected:
+            print("----- METHOD -----")
+            print(body)
