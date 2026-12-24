@@ -245,6 +245,22 @@ write(p, s)
 p, s = read("com/vlessforu/vpn/data/ServerRepository.smali")
 sig = ".method public static activate(Ljava/lang/String;)V"
 a, b, body = region(s, sig)
+# The virtual-path goto skips the original loadServers block, where v2 is
+# normally initialized to null for StateFlow.updateState(). Initialize it in
+# the method prologue so every control-flow path has a verifier-safe reference.
+if "activate_v2_null_initialized" not in body:
+    marker = ".method public static activate(Ljava/lang/String;)V\n    .locals 4"
+    if marker not in body:
+        raise SystemExit("ServerRepository.activate register declaration changed")
+    body = body.replace(
+        marker,
+        marker + "\n    const/4 v2, 0x0\n    # activate_v2_null_initialized",
+        1
+    )
+init_at = body.find("const/4 v2, 0x0")
+virtual_goto_at = body.find("goto :virtual_activation_servers_ready")
+if init_at < 0 or (virtual_goto_at >= 0 and init_at > virtual_goto_at):
+    raise SystemExit("activate() does not initialize v2 before the virtual-path branch")
 # The final rebuild below owns _servers for ordinary subscriptions; enabling
 # aggregate mode has already rebuilt it in setEnabled(true). Skip the original
 # eager load in both cases so activation decodes the pool exactly once.
@@ -280,6 +296,10 @@ if "virtual_activate_pool_ready" not in body:
     s = replace_region(s, a, b, body)
     write(p, s)
 _, _, activate_body = region(read("com/vlessforu/vpn/data/ServerRepository.smali")[1], sig)
+if activate_body.find("const/4 v2, 0x0") > activate_body.find("goto :virtual_activation_servers_ready"):
+    raise SystemExit("activate() verifier guard: v2 null is not initialized before branch")
+if "activate_v2_null_initialized" not in activate_body:
+    raise SystemExit("activate() verifier guard marker missing")
 if "virtual_activate_pool_ready" not in activate_body:
     raise SystemExit("Aggregate activation still rebuilds the pool twice")
 if activate_body.find("monitor-exit v0") > activate_body.find(rebuild_call):
