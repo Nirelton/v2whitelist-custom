@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Restore a safe URL for the built-in VlessForU feed before OkHttp sees it."""
 from pathlib import Path
+import re
 import sys
 
 root = Path(sys.argv[1])
@@ -19,10 +20,11 @@ if start < 0 or end < 0:
     raise SystemExit("ServerRepository.fetchAndStore() not found")
 body = source[start:end]
 
-anchor = """    invoke-virtual/range {p1 .. p1}, Lcom/vlessforu/vpn/data/Subscription;->getUrl()Ljava/lang/String;
-    move-result-object v2"""
-replacement = """    invoke-virtual/range {p1 .. p1}, Lcom/vlessforu/vpn/data/Subscription;->getUrl()Ljava/lang/String;
-    move-result-object v2
+pattern = re.compile(
+    r'(    invoke-virtual/range \\{p1 \\.\\. p1\\}, Lcom/vlessforu/vpn/data/Subscription;->getUrl\\(\\)Ljava/lang/String;\\n'
+    r'(?:\\s*\\.line [^\\n]*\\n)*\\s*move-result-object v2)'
+)
+guard = """ 
     # Some persisted builtin objects can carry a blank URL despite the canonical
     # built-in factory having a valid feed. Normalize and restore that known feed.
     invoke-virtual {v2}, Ljava/lang/String;->trim()Ljava/lang/String;
@@ -32,6 +34,12 @@ replacement = """    invoke-virtual/range {p1 .. p1}, Lcom/vlessforu/vpn/data/Su
     if-eqz v38, :builtin_url_ready
     const-string v2, "https://sub.vlessfo.ru/vlessforu/working_configs.txt"
     :builtin_url_ready"""
+if "builtin_url_ready" not in body:
+    body, count = pattern.subn(lambda m: m.group(1) + "\\n" + guard, body, count=1)
+    if count != 1:
+        raise SystemExit("Built-in URL getter anchor changed; refusing unsafe patch")
+    source = source[:start] + body + source[end:]
+    path.write_text(source, encoding="utf-8")
 
 if "builtin_url_ready" not in body:
     if body.count(anchor) != 1:
