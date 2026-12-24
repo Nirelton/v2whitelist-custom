@@ -18,6 +18,8 @@ jobs:
   # 1. Android Debug APK
   # =========================================================================
   build-android-debug:
+    # vlessforu-mod already has its dedicated custom APK pipeline.
+    if: github.ref != 'refs/heads/vlessforu-mod'
     name: Build Android Debug APK
     runs-on: ubuntu-latest
     steps:
@@ -149,6 +151,8 @@ jobs:
   # 2. Desktop Debug (Linux AppImage, Windows, macOS)
   # =========================================================================
   build-desktop-debug:
+    # Never fan out Linux/Windows/macOS builds from the Android-only VFU branch.
+    if: github.ref != 'refs/heads/vlessforu-mod'
     name: Build Desktop Debug (${{ matrix.os_name }})
     runs-on: ${{ matrix.os }}
     strategy:
