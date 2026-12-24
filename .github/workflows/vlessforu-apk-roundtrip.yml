@@ -281,8 +281,17 @@ jobs:
             find "$HOME/.android" -maxdepth 4 -type f -print >&2 || true
             exit 1
           fi
-          echo "Starting Android emulator"
-          "$ANDROID_HOME/emulator/emulator" -avd vlessforu-smoke -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 2048 -cores 2 > output/emulator.log 2>&1 &
+          echo "Preparing KVM access for Android emulator"
+          if [ -e /dev/kvm ]; then
+            sudo chmod 666 /dev/kvm
+          fi
+          if [ ! -r /dev/kvm ] || [ ! -w /dev/kvm ]; then
+            echo "KVM is unavailable to the runner; cannot run x86_64 Android emulator" >&2
+            ls -l /dev/kvm >&2 || true
+            exit 1
+          fi
+          echo "Starting Android emulator with hardware acceleration"
+          "$ANDROID_HOME/emulator/emulator" -avd vlessforu-smoke -accel on -no-metrics -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 2048 -cores 2 > output/emulator.log 2>&1 &
           if ! timeout 120s adb wait-for-device; then
             echo "ADB did not detect the emulator within 120 seconds" >&2
             cat output/emulator.log >&2 || true
