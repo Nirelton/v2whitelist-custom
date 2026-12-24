@@ -89,7 +89,7 @@ if "virtual_subscription_normal_lookup" not in body:
 p, s = read("com/vlessforu/vpn/data/SubscriptionStore.smali")
 sig = ".method public static getActive()Lcom/vlessforu/vpn/data/Subscription;"
 a, b, body = region(s, sig)
-if "virtual_get_active_phantom" not in body:
+if "virtual_get_active_resolved" not in body:
     marker = ".method public static getActive()Lcom/vlessforu/vpn/data/Subscription;\n    .locals 1"
     if marker not in body:
         raise SystemExit("SubscriptionStore.getActive register layout changed")
