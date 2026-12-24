@@ -245,7 +245,23 @@ write(p, s)
 p, s = read("com/vlessforu/vpn/data/ServerRepository.smali")
 sig = ".method public static activate(Ljava/lang/String;)V"
 a, b, body = region(s, sig)
+# Enabling aggregate mode already rebuilt the shared pool in setEnabled(true).
+# Skip the second loadServers(virtual) pass, but still restore its country filter.
+set_active_call = "    invoke-static {p0}, Lcom/vlessforu/vpn/data/SubscriptionStore;->setActive(Ljava/lang/String;)V"
+if "virtual_activation_servers_ready" not in body:
+    if body.count(set_active_call) != 1:
+        raise SystemExit("ServerRepository.activate setActive anchor changed")
+    body = body.replace(set_active_call, set_active_call + """
+    invoke-static {}, Lcom/vlessforu/vpn/data/ScanAllSubscriptions;->isEnabled()Z
+    move-result v1
+    if-nez v1, :virtual_activation_servers_ready""", 1)
+    country_anchor = "    sget-object p0, Lcom/vlessforu/vpn/data/ServerRepository;->_excludedCountries:Lkotlinx/coroutines/flow/StateFlowImpl;"
+    if body.count(country_anchor) != 1:
+        raise SystemExit("ServerRepository.activate country-state anchor changed")
+    body = body.replace(country_anchor, "    :virtual_activation_servers_ready\\n" + country_anchor, 1)
 rebuild_call = "    invoke-static {}, Lcom/vlessforu/vpn/data/ServerRepository;->rebuildScanPool()V"
+if "virtual_activation_servers_ready" not in body:
+    raise SystemExit("Aggregate activation still reloads the pool after setEnabled prepared it")
 if "virtual_activate_pool_ready" not in body:
     if body.count(rebuild_call) != 1 or body.count("    monitor-exit v0") < 2:
         raise SystemExit("ServerRepository.activate rebuild/monitor layout changed")
