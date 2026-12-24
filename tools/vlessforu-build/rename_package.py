@@ -16,7 +16,7 @@ if f'package="{old}"' not in xml:
 # Update package identity and package-scoped permissions/provider authorities.
 xml = xml.replace(f'package="{old}"', f'package="{new}"', 1)
 xml = xml.replace(old, new)
-xml = re.sub(r'android:versionName="[^"]+"', 'android:versionName="3.0.d"', xml, count=1)
+xml = re.sub(r'android:versionName="[^"]+"', 'android:versionName="3.1.1"', xml, count=1)
 
 # Android 14+ requires the service's declared FGS type to include SPECIAL_USE
 # when the app calls startForeground(..., FOREGROUND_SERVICE_TYPE_SPECIAL_USE).
@@ -99,15 +99,19 @@ if "android.permission.FOREGROUND_SERVICE_SPECIAL_USE" not in final_manifest:
     raise SystemExit("SPECIAL_USE foreground service permission missing")
 if 'android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE' not in final_manifest:
     raise SystemExit("SPECIAL_USE foreground service subtype missing")
+if 'android:versionName="3.1.1"' not in final_manifest:
+    raise SystemExit("Technical versionName must remain 3.1.1")
+if "VFU" not in "".join(p.read_text(encoding="utf-8") for p in (root / "res").glob("values*/strings.xml")):
+    raise SystemExit("VFU launcher label missing")
 
 # Keep Android version metadata consistent with the custom app identity.
 apktool_yml = root / "apktool.yml"
 yml = apktool_yml.read_text(encoding="utf-8")
-yml, version_count = re.subn(r"(?m)^(\s*versionName:\s*).+$", r"\g<1>3.0.d", yml, count=1)
+yml, version_count = re.subn(r"(?m)^(\s*versionName:\s*).+$", r"\g<1>3.1.1", yml, count=1)
 if version_count != 1:
     raise SystemExit("Could not update apktool versionName")
-yml, code_count = re.subn(r"(?m)^(\s*versionCode:\s*).+$", r"\g<1>301", yml, count=1)
+yml, code_count = re.subn(r"(?m)^(\s*versionCode:\s*).+$", r"\g<1>311", yml, count=1)
 if code_count != 1:
     raise SystemExit("Could not update apktool versionCode")
 apktool_yml.write_text(yml, encoding="utf-8")
-print(f"Renamed package {old} -> {new}; restored original VlessForU launcher label; added SPECIAL_USE FGS declaration; updated {label_count} app-name resource(s).")
+print(f"Renamed package {old} -> {new}; set VFU launcher label; added SPECIAL_USE FGS declaration; updated {label_count} app-name resource(s).")
