@@ -166,6 +166,21 @@ write(p, s)
 # F) Country filter updates the live repository state whenever virtual mode is
 # active, even if a stale real activeId is observed during a concurrent publish.
 p, s = read("com/vlessforu/vpn/ui/MainActivityKt$MainScreen$3$1$3$43$1.smali")
+# Force the MMKV key to the virtual subscription ID while aggregate mode is active.
+country_key_anchor = """    :pswitch_1
+    check-cast p1, Ljava/lang/String;
+"""
+country_key_patch = country_key_anchor + """    invoke-static {}, Lcom/vlessforu/vpn/data/ScanAllSubscriptions;->isEnabled()Z
+    move-result v0
+    if-eqz v0, :phantom_country_filter_key_ready
+    const-string p1, "__all_servers__"
+    :phantom_country_filter_key_ready
+"""
+if "phantom_country_filter_key_ready" not in s:
+    if s.count(country_key_anchor) != 1:
+        raise SystemExit("Country filter subscription-key entry anchor changed")
+    s = s.replace(country_key_anchor, country_key_patch, 1)
+
 country_guard = """    :goto_4
     invoke-static {}, Lcom/vlessforu/vpn/data/ScanAllSubscriptions;->isEnabled()Z
     move-result v0
@@ -209,5 +224,7 @@ if "ServerRepository;->activate(Ljava/lang/String;)V" not in selector:
 country = read("com/vlessforu/vpn/ui/MainActivityKt$MainScreen$3$1$3$43$1.smali")[1]
 if "phantom_country_filter_active" not in country:
     raise SystemExit("Country filter does not update in virtual subscription mode")
+if 'const-string p1, "__all_servers__"' not in country or "phantom_country_filter_key_ready" not in country:
+    raise SystemExit("Country filter does not persist exclusions under the virtual subscription ID")
 
 print("Virtual all-servers source is now first-class: active ID persists/resolves, loadServers returns aggregate, selector activates repository and country exclusions update live.")
