@@ -116,8 +116,10 @@ jobs:
           grep -F 'if-nez v0, :scan_all_skip_final_persist' output/decoded/smali*/com/vlessforu/vpn/ui/MainViewModel\$addTunnels\$2.smali >/dev/null
 
           grep -F 'if-nez v3, :cond_4' output/decoded/smali*/com/vlessforu/vpn/data/ServerRepository.smali >/dev/null
-          grep -F 'WARP ВКЛЮЧЁН' output/decoded/smali*/com/vlessforu/vpn/ui/WarpModeToggle.smali >/dev/null
-          grep -F 'VPN ВКЛЮЧЁН' output/decoded/smali*/com/vlessforu/vpn/ui/WarpModeToggle.smali >/dev/null
+          grep -F 'РЕЖИМ WARP' output/decoded/smali*/com/vlessforu/vpn/ui/WarpModeToggle.smali >/dev/null
+          grep -F 'РЕЖИМ VPN' output/decoded/smali*/com/vlessforu/vpn/ui/WarpModeToggle.smali >/dev/null
+          grep -F 'WireGuard / AmneziaWG' output/decoded/smali*/com/vlessforu/vpn/ui/WarpModeToggle.smali >/dev/null
+          grep -F 'VLESS / VMess / Trojan' output/decoded/smali*/com/vlessforu/vpn/ui/WarpModeToggle.smali >/dev/null
           python3 - <<'PY'
           from pathlib import Path
           p = Path("output/decoded/smali/com/vlessforu/vpn/ui/components/ModeBarKt.smali")
