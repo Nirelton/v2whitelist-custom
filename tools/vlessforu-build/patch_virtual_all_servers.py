@@ -147,12 +147,27 @@ if normal_at < 0:
 phantom_branch = """    :phantom_all_servers_selected
     const/4 v1, 0x1
     invoke-static {v1}, Lcom/vlessforu/vpn/data/ScanAllSubscriptions;->setEnabled(Z)V
-    const-string v0, "builtin"
-    goto :goto_1
+    const-string v0, "__all_servers__"
+    sget-object v1, Lcom/vlessforu/vpn/data/Prefs;->INSTANCE:Lcom/vlessforu/vpn/data/Prefs;
+    sget-object v2, Lcom/vlessforu/vpn/data/Prefs;->activeSubscriptionId$delegate:Lkotlinx/coroutines/internal/Symbol;
+    sget-object v3, Lcom/vlessforu/vpn/data/Prefs;->$delegatedProperties:[Lkotlin/reflect/KProperty;
+    const/16 v4, 0x2c
+    aget-object v3, v3, v4
+    invoke-virtual {v2, v1, v3, v0}, Lkotlinx/coroutines/internal/Symbol;->setValue(Ljava/lang/Object;Lkotlin/reflect/KProperty;Ljava/lang/Object;)V
+    sget-object v1, Lcom/vlessforu/vpn/data/SubscriptionStore;->_activeId:Lkotlinx/coroutines/flow/StateFlowImpl;
+    const/4 v2, 0x0
+    invoke-virtual {v1, v2, v0}, Lkotlinx/coroutines/flow/StateFlowImpl;->updateState(Ljava/lang/Object;Ljava/lang/Object;)Z
+    return-void
 """
-body = body[:phantom_at] + phantom_branch + body[normal_at:]
-if "const-string v0, \"builtin\"" not in body[phantom_at:phantom_at + len(phantom_branch)]:
-    raise SystemExit("Virtual active-ID branch did not restore expected string register")
+normal_mode_guard = """    :normal_subscription_selected
+    const/4 v1, 0x0
+    invoke-static {v1}, Lcom/vlessforu/vpn/data/ScanAllSubscriptions;->setEnabled(Z)V
+"""
+body = body[:phantom_at] + phantom_branch + normal_mode_guard + body[normal_at + len(normal_label):]
+if 'const-string v0, "__all_servers__"' not in body[phantom_at:phantom_at + len(phantom_branch)]:
+    raise SystemExit("Virtual active-ID branch did not persist the sentinel ID")
+if "Prefs;->activeSubscriptionId$delegate" not in body or "Prefs;->$delegatedProperties" not in body:
+    raise SystemExit("Virtual active-ID persistence must use the original Prefs delegate fields")
 s = replace_region(s, a, b, body)
 p.write_text(s, encoding="utf-8")
 
@@ -274,20 +289,17 @@ if "virtual_activation_servers_ready" not in body:
 rebuild_call = "    invoke-static {}, Lcom/vlessforu/vpn/data/ServerRepository;->rebuildScanPool()V"
 if "goto :virtual_activation_servers_ready" not in body:
     raise SystemExit("Repository activation still performs an eager duplicate loadServers pass")
-if "virtual_activate_pool_ready" not in body:
+if "virtual_activation_pool_rebuilt" not in body:
     if body.count(rebuild_call) != 1 or body.count("    monitor-exit v0") < 2:
         raise SystemExit("ServerRepository.activate rebuild/monitor layout changed")
     body = body.replace(
         rebuild_call + "\n\n    monitor-exit v0",
-        # Preserve the mode guard: in aggregate mode loadServers(phantom) has
-        # already loaded the merged pool; ordinary mode still needs rebuildScanPool()
-        # for WARP filtering. The branch also keeps the original verifier-safe CFG.
+        # Release writeLock first, then rebuild for BOTH real and phantom modes.
+        # The previous conditional skipped this call in aggregate mode and left
+        # _servers pointing at the built-in source only.
         "    monitor-exit v0\n" +
-        "    invoke-static {}, Lcom/vlessforu/vpn/data/ScanAllSubscriptions;->isEnabled()Z\n" +
-        "    move-result v1\n" +
-        "    if-nez v1, :virtual_activate_pool_ready\n" +
         rebuild_call + "\n" +
-        "    :virtual_activate_pool_ready",
+        "    :virtual_activation_pool_rebuilt",
         1
     )
     s = replace_region(s, a, b, body)
@@ -297,15 +309,14 @@ if activate_body.find("const/4 v2, 0x0") > activate_body.find("goto :virtual_act
     raise SystemExit("activate() verifier guard: v2 null is not initialized before branch")
 if "activate_v2_null_initialized" not in activate_body:
     raise SystemExit("activate() verifier guard marker missing")
-if "virtual_activate_pool_ready" not in activate_body:
-    raise SystemExit("Aggregate activation still rebuilds the pool twice")
-if activate_body.find("monitor-exit v0") > activate_body.find(rebuild_call):
-    raise SystemExit("Activation rebuild still runs while holding writeLock")
-mode_guard = """    invoke-static {}, Lcom/vlessforu/vpn/data/ScanAllSubscriptions;->isEnabled()Z
-    move-result v1
-    if-nez v1, :virtual_activate_pool_ready"""
-if mode_guard not in activate_body:
-    raise SystemExit("Activation mode guard/register flow changed; refuse to package unverified smali")
+if "virtual_activation_pool_rebuilt" not in activate_body:
+    raise SystemExit("Activation does not publish a freshly rebuilt scan pool")
+release_at = activate_body.find("    monitor-exit v0")
+rebuild_at = activate_body.find(rebuild_call)
+if release_at < 0 or rebuild_at < 0 or rebuild_at < release_at:
+    raise SystemExit("Activation rebuild must happen after releasing writeLock")
+if "virtual_activate_pool_ready" in activate_body:
+    raise SystemExit("Aggregate activation still contains the branch that skipped pool rebuilding")
 
 # Static invariants: virtual selection must be a repository activation, must
 # persist and resolve the sentinel, and must load the aggregate instead of builtin.
