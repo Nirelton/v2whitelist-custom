@@ -21,7 +21,7 @@ def set_manifest_attribute(source, name, value):
     pattern = rf'android:{name}="[^"]+"'
     if re.search(pattern, source):
         return re.sub(pattern, f'android:{name}="{value}"', source, count=1)
-    root_tag = re.search(r'(<manifest\\b[^>]*)(>)', source, re.S)
+    root_tag = re.search(r'(<manifest\b[^>]*)(>)', source, re.S)
     if not root_tag:
         raise SystemExit("Manifest root tag missing while setting " + name)
     return source[:root_tag.start()] + root_tag.group(1) + f' android:{name}="{value}"' + root_tag.group(2) + source[root_tag.end():]
