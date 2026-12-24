@@ -374,9 +374,69 @@ warp_helper = r""".class public final Lcom/vlessforu/vpn/data/WarpProfile;
  return v0
 .end method
 .method public static key(Lcom/vlessforu/vpn/core/ServerProfile;)Ljava/lang/String;
- .locals 1
- # Compose LazyColumn uses ServerProfile.id as its item key. The aggregate
- # pool must therefore deduplicate by that exact ID, not by serialized config.
+ .locals 4
+ # WARP imports are often duplicated with freshly generated profile IDs.
+ # Use their full outbound config as identity; ordinary proxy nodes retain IDs.
+ invoke-static {p0}, Lcom/vlessforu/vpn/data/WarpProfile;->isWarp(Lcom/vlessforu/vpn/core/ServerProfile;)Z
+ move-result v0
+ if-eqz v0, :warp_key_original_id
+ invoke-virtual {p0}, Lcom/vlessforu/vpn/core/ServerProfile;->getOutboundJson()Ljava/lang/String;
+ move-result-object v1
+ if-eqz v1, :warp_key_fallback
+ invoke-virtual {v1}, Ljava/lang/String;->isEmpty()Z
+ move-result v2
+ if-nez v2, :warp_key_fallback
+ const-string v2, "__warp_config__:"
+ invoke-virtual {v2, v1}, Ljava/lang/String;->concat(Ljava/lang/String;)Ljava/lang/String;
+ move-result-object v0
+ return-object v0
+ :warp_key_fallback
+ new-instance v0, Ljava/lang/StringBuilder;
+ const-string v1, "__warp_config__:"
+ invoke-direct {v0, v1}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
+ invoke-virtual {p0}, Lcom/vlessforu/vpn/core/ServerProfile;->getProtocol()Ljava/lang/String;
+ move-result-object v1
+ invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+ move-result-object v0
+ const-string v1, ":"
+ invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+ move-result-object v0
+ invoke-virtual {p0}, Lcom/vlessforu/vpn/core/ServerProfile;->getAddress()Ljava/lang/String;
+ move-result-object v1
+ invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+ move-result-object v0
+ const-string v1, ":"
+ invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+ move-result-object v0
+ invoke-virtual {p0}, Lcom/vlessforu/vpn/core/ServerProfile;->getPort()I
+ move-result v1
+ invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
+ move-result-object v0
+ const-string v1, ":"
+ invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+ move-result-object v0
+ invoke-virtual {p0}, Lcom/vlessforu/vpn/core/ServerProfile;->getUuid()Ljava/lang/String;
+ move-result-object v1
+ invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+ move-result-object v0
+ const-string v1, ":"
+ invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+ move-result-object v0
+ invoke-virtual {p0}, Lcom/vlessforu/vpn/core/ServerProfile;->getPublicKey()Ljava/lang/String;
+ move-result-object v1
+ invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+ move-result-object v0
+ const-string v1, ":"
+ invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+ move-result-object v0
+ invoke-virtual {p0}, Lcom/vlessforu/vpn/core/ServerProfile;->getShortId()Ljava/lang/String;
+ move-result-object v1
+ invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+ move-result-object v0
+ invoke-virtual {v0}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+ move-result-object v0
+ return-object v0
+ :warp_key_original_id
  invoke-virtual {p0}, Lcom/vlessforu/vpn/core/ServerProfile;->getId()Ljava/lang/String;
  move-result-object v0
  return-object v0
@@ -452,6 +512,16 @@ warp_helper = r""".class public final Lcom/vlessforu/vpn/data/WarpProfile;
 .end method
 .method public static poolId(Lcom/vlessforu/vpn/data/Subscription;Lcom/vlessforu/vpn/core/ServerProfile;)Ljava/lang/String;
  .locals 3
+ invoke-static {p1}, Lcom/vlessforu/vpn/data/WarpProfile;->isWarp(Lcom/vlessforu/vpn/core/ServerProfile;)Z
+ move-result v0
+ if-eqz v0, :warp_pool_source_scoped
+ const-string v0, "__pool__warp:"
+ invoke-static {p1}, Lcom/vlessforu/vpn/data/WarpProfile;->key(Lcom/vlessforu/vpn/core/ServerProfile;)Ljava/lang/String;
+ move-result-object v1
+ invoke-virtual {v0, v1}, Ljava/lang/String;->concat(Ljava/lang/String;)Ljava/lang/String;
+ move-result-object v0
+ return-object v0
+ :warp_pool_source_scoped
  new-instance v0, Ljava/lang/StringBuilder;
  const-string v1, "__pool__:"
  invoke-direct {v0, v1}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
@@ -572,6 +642,8 @@ warp_helper = r""".class public final Lcom/vlessforu/vpn/data/WarpProfile;
 p = smali / "com/vlessforu/vpn/data/WarpProfile.smali"
 p.parent.mkdir(parents=True, exist_ok=True)
 write(p, warp_helper)
+if "__warp_config__:" not in warp_helper or '"__pool__warp:"' not in warp_helper:
+    raise SystemExit("Canonical WARP identity/deduplication helpers are missing")
 
 # Replace the aggregate pool: include LOCAL/file imports, filter by mode, dedupe canonical configs.
 p, s = read("com/vlessforu/vpn/data/ServerRepository.smali")
