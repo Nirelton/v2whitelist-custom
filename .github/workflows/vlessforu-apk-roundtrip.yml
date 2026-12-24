@@ -217,6 +217,13 @@ jobs:
           grep -RniE 'telegram|t\.me|versionName|version_name|app_version|3\.0|2\.1\.1' output/decoded/res/values* output/decoded/AndroidManifest.xml >> output/yandex-diagnostics/api.txt || true
                     echo "===== Refresh method route context =====" >> output/yandex-diagnostics/api.txt
           grep -n -A180 -B20 'refreshFromNetwork-yxL6bBk' output/decoded/smali/com/vlessforu/vpn/data/ServerRepository.smali >> output/yandex-diagnostics/api.txt
+          echo "===== ServerTester scanner and all test coroutines =====" >> output/yandex-diagnostics/api.txt
+          find output/decoded/smali* -path '*/com/vlessforu/vpn/servers/ServerTester*.smali' -type f | sort | while IFS= read -r f; do
+            echo "===== ${f#output/decoded/} =====" >> output/yandex-diagnostics/api.txt
+            cat "$f" >> output/yandex-diagnostics/api.txt
+          done
+          echo "===== All calls to urlTestMany and scan entry points =====" >> output/yandex-diagnostics/api.txt
+          grep -RniE 'urlTestMany|testPingAll|getAllSubscriptionServers|setEnabled\(Z\)V' output/decoded/smali*/com/vlessforu/vpn/{servers,ui,data} >> output/yandex-diagnostics/api.txt || true
 
       - name: Align, sign, and verify round-trip APK
         shell: bash
