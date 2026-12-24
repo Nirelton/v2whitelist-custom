@@ -11,6 +11,8 @@ permissions:
 
 jobs:
   build-desktop:
+    # VFU custom branch only delivers Android APKs.
+    if: github.ref != 'refs/heads/vlessforu-mod'
     name: Build Desktop (${{ matrix.os_name }})
     runs-on: ${{ matrix.os }}
     permissions:
