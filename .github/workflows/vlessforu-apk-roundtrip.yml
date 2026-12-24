@@ -78,7 +78,7 @@ jobs:
           python3 tools/vlessforu-build/patch_ui_features.py output/decoded
           python3 tools/vlessforu-build/patch_refresh_all.py output/decoded
           python3 tools/vlessforu-build/patch_warp_ui_controls.py output/decoded
-          python3 tools/vlessforu-build/patch_all_servers_semantics.py tools/vlessforu-build/patch_virtual_all_servers.py output/decoded
+          python3 tools/vlessforu-build/patch_all_servers_semantics.py output/decoded
           python3 tools/vlessforu-build/patch_virtual_all_servers.py output/decoded
           # Refuse to package a known-broken Compose field or missing refresh-all action.
           if grep -R -F -- 'Modifier$Companion;->$INSTANCE:' output/decoded/smali*; then
