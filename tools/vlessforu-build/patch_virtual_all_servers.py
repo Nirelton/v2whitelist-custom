@@ -1,0 +1,210 @@
+#!/usr/bin/env python3
+"""Make __all_servers__ a first-class virtual Subscription across store, repository, scanner and filters."""
+from pathlib import Path
+import sys
+
+root = Path(sys.argv[1])
+
+def find_smali(rel):
+    matches = [d / rel for d in root.glob("smali*") if (d / rel).exists()]
+    if len(matches) != 1:
+        raise SystemExit("Expected exactly one " + rel + "; found " + repr([str(p) for p in matches]))
+    return matches[0]
+
+def read(rel):
+    p = find_smali(rel)
+    return p, p.read_text(encoding="utf-8")
+
+def write(p, data):
+    p.write_text(data, encoding="utf-8")
+
+def region(src, sig):
+    a = src.find(sig)
+    b = src.find(".end method", a)
+    if a < 0 or b < 0:
+        raise SystemExit("Missing method " + sig)
+    return a, b, src[a:b]
+
+def replace_region(src, a, b, body):
+    return src[:a] + body + src[b:]
+
+# A) Factory for a real virtual Subscription object. It is not stored in _custom,
+# but getActive()/loadServers() can use it exactly like a real source.
+p, s = read("com/vlessforu/vpn/data/PhantomSubscription.smali")
+factory_sig = ".method public static create()Lcom/vlessforu/vpn/data/Subscription;"
+factory = r""".method public static create()Lcom/vlessforu/vpn/data/Subscription;
+ .locals 11
+ new-instance v0, Lcom/vlessforu/vpn/data/Subscription;
+ const-string v1, "__all_servers__"
+ const-string v2, "Все серверы"
+ const-string v3, ""
+ sget-object v4, Lcom/vlessforu/vpn/data/SubscriptionKind;->BUILTIN:Lcom/vlessforu/vpn/data/SubscriptionKind;
+ const-wide/16 v5, 0x0
+ invoke-static {}, Lcom/vlessforu/vpn/data/ServerRepository;->getAllSubscriptionServers()Ljava/util/List;
+ move-result-object v7
+ invoke-interface {v7}, Ljava/util/List;->size()I
+ move-result v7
+ const/4 v8, 0x0
+ const/4 v9, 0x0
+ invoke-static {}, Ljava/util/Collections;->emptyList()Ljava/util/List;
+ move-result-object v10
+ invoke-direct/range {v0 .. v10}, Lcom/vlessforu/vpn/data/Subscription;-><init>(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/vlessforu/vpn/data/SubscriptionKind;JILcom/vlessforu/vpn/happ/SubscriptionUserInfo;ZLjava/util/List;)V
+ return-object v0
+.end method"""
+if factory_sig not in s:
+    s += "\n" + factory + "\n"
+if factory_sig not in s:
+    raise SystemExit("Virtual subscription factory was not installed")
+write(p, s)
+
+# B) SubscriptionStore.get("__all_servers__") returns the virtual Subscription
+# while aggregate mode is active. getActive() naturally resolves the persisted ID.
+p, s = read("com/vlessforu/vpn/data/SubscriptionStore.smali")
+sig = ".method public static get(Ljava/lang/String;)Lcom/vlessforu/vpn/data/Subscription;"
+a, b, body = region(s, sig)
+entry = """.method public static get(Ljava/lang/String;)Lcom/vlessforu/vpn/data/Subscription;
+    .locals 3
+    const-string v0, "__all_servers__"
+    invoke-virtual {p0, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    move-result v0
+    if-eqz v0, :virtual_subscription_normal_lookup
+    invoke-static {}, Lcom/vlessforu/vpn/data/ScanAllSubscriptions;->isEnabled()Z
+    move-result v0
+    if-eqz v0, :virtual_subscription_normal_lookup
+    invoke-static {}, Lcom/vlessforu/vpn/data/PhantomSubscription;->create()Lcom/vlessforu/vpn/data/Subscription;
+    move-result-object v0
+    return-object v0
+    :virtual_subscription_normal_lookup"""
+if "virtual_subscription_normal_lookup" not in body:
+    marker = ".method public static get(Ljava/lang/String;)Lcom/vlessforu/vpn/data/Subscription;\n    .locals 3"
+    if marker not in body:
+        raise SystemExit("SubscriptionStore.get register layout changed")
+    body = body.replace(marker, entry, 1)
+    s = replace_region(s, a, b, body)
+    p.write_text(s, encoding="utf-8")
+
+# C) setActive must persist the synthetic ID in Prefs and _activeId, not return
+# after toggling a side flag. Background activation is ignored until user exits
+# aggregate mode through the normal selector (which turns the flag off first).
+p, s = read("com/vlessforu/vpn/data/SubscriptionStore.smali")
+sig = ".method public static setActive(Ljava/lang/String;)V"
+a, b, body = region(s, sig)
+old = """    const-string v0, "__all_servers__"
+    invoke-virtual {p0, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    move-result v1
+    if-eqz v1, :normal_subscription_selected
+    :phantom_all_servers_selected
+    const/4 v0, 0x1
+    invoke-static {v0}, Lcom/vlessforu/vpn/data/ScanAllSubscriptions;->setEnabled(Z)V
+    return-void
+    :normal_subscription_selected"""
+new = """    const-string v0, "__all_servers__"
+    invoke-virtual {p0, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    move-result v1
+    if-eqz v1, :normal_subscription_selected
+    :phantom_all_servers_selected
+    const/4 v0, 0x1
+    invoke-static {v0}, Lcom/vlessforu/vpn/data/ScanAllSubscriptions;->setEnabled(Z)V
+    goto :goto_1
+    :normal_subscription_selected
+    invoke-static {}, Lcom/vlessforu/vpn/data/ScanAllSubscriptions;->isEnabled()Z
+    move-result v1
+    if-eqz v1, :normal_subscription_allowed
+    return-void
+    :normal_subscription_allowed"""
+if old in body:
+    body = body.replace(old, new, 1)
+elif "goto :goto_1" not in body or "phantom_all_servers_selected" not in body:
+    raise SystemExit("SubscriptionStore.setActive virtual-ID branch changed unexpectedly")
+s = replace_region(s, a, b, body)
+p.write_text(s, encoding="utf-8")
+
+# D) loadServers(virtualSubscription) returns the whole aggregate, before normal
+# BUILTIN logic can accidentally read Prefs.serversJson (the built-in cache).
+p, s = read("com/vlessforu/vpn/data/ServerRepository.smali")
+sig = ".method public static loadServers(Lcom/vlessforu/vpn/data/Subscription;)Ljava/util/List;"
+a, b, body = region(s, sig)
+load_insert = """    const-string v0, "__all_servers__"
+    invoke-virtual {p0, v0}, Lcom/vlessforu/vpn/data/Subscription;->getId()Ljava/lang/String;
+    move-result-object v0
+    invoke-virtual {v0, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z"""
+# Correct comparison uses the sentinel as receiver and the subscription ID as argument.
+load_insert = """    const-string v0, "__all_servers__"
+    invoke-virtual {p0}, Lcom/vlessforu/vpn/data/Subscription;->getId()Ljava/lang/String;
+    move-result-object v1
+    invoke-virtual {v0, v1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    move-result v0
+    if-eqz v0, :virtual_subscription_load_normal
+    invoke-static {}, Lcom/vlessforu/vpn/data/ScanAllSubscriptions;->isEnabled()Z
+    move-result v0
+    if-eqz v0, :virtual_subscription_load_normal
+    invoke-static {}, Lcom/vlessforu/vpn/data/ServerRepository;->getAllSubscriptionServers()Ljava/util/List;
+    move-result-object v0
+    return-object v0
+    :virtual_subscription_load_normal"""
+if "virtual_subscription_load_normal" not in body:
+    marker = ".method public static loadServers(Lcom/vlessforu/vpn/data/Subscription;)Ljava/util/List;\n    .locals 40"
+    if marker not in body:
+        raise SystemExit("ServerRepository.loadServers register layout changed")
+    body = body.replace(marker, marker + "\n" + load_insert, 1)
+    s = replace_region(s, a, b, body)
+    p.write_text(s, encoding="utf-8")
+
+# E) The MainViewModel selector must enter the repository through activate(),
+# not merely set a boolean. activate() updates _activeId, _servers and country exclusions.
+p, s = read("com/vlessforu/vpn/ui/MainViewModel$$ExternalSyntheticLambda1.smali")
+old = """    const/4 v7, 0x1
+    invoke-static {v7}, Lcom/vlessforu/vpn/data/ScanAllSubscriptions;->setEnabled(Z)V"""
+new = """    const-string v7, "__all_servers__"
+    invoke-static {v7}, Lcom/vlessforu/vpn/data/ServerRepository;->activate(Ljava/lang/String;)V"""
+if s.count(old) != 1:
+    raise SystemExit("MainViewModel all-servers click path was not unique; found " + str(s.count(old)))
+s = s.replace(old, new, 1)
+write(p, s)
+
+# F) Country filter updates the live repository state whenever virtual mode is
+# active, even if a stale real activeId is observed during a concurrent publish.
+p, s = read("com/vlessforu/vpn/ui/MainActivityKt$MainScreen$3$1$3$43$1.smali")
+country_guard = """    :goto_4
+    invoke-static {}, Lcom/vlessforu/vpn/data/ScanAllSubscriptions;->isEnabled()Z
+    move-result v0
+    if-nez v0, :phantom_country_filter_active
+"""
+country_label = """    :phantom_country_filter_active
+    sget-object p0, Lcom/vlessforu/vpn/data/ServerRepository;->_excludedCountries:Lkotlinx/coroutines/flow/StateFlowImpl;"""
+if "phantom_country_filter_active" not in s:
+    anchor1 = """    :goto_4
+    sget-object p0, Lcom/vlessforu/vpn/data/SubscriptionStore;->activeId:Lkotlinx/coroutines/flow/ReadonlyStateFlow;"""
+    if s.count(anchor1) != 1:
+        raise SystemExit("Country filter active-ID comparison anchor changed")
+    s = s.replace(anchor1, country_guard + anchor1[len("    :goto_4\n"):], 1)
+    anchor2 = """    sget-object p0, Lcom/vlessforu/vpn/data/ServerRepository;->_excludedCountries:Lkotlinx/coroutines/flow/StateFlowImpl;"""
+    if s.count(anchor2) != 1:
+        raise SystemExit("Country filter live-state update anchor changed")
+    s = s.replace(anchor2, country_label, 1)
+write(p, s)
+
+# Static invariants: virtual selection must be a repository activation, must
+# persist and resolve the sentinel, and must load the aggregate instead of builtin.
+sub = read("com/vlessforu/vpn/data/SubscriptionStore.smali")[1]
+_, _, get_body = region(sub, ".method public static get(Ljava/lang/String;)Lcom/vlessforu/vpn/data/Subscription;")
+_, _, set_body = region(sub, ".method public static setActive(Ljava/lang/String;)V")
+if "PhantomSubscription;->create()Lcom/vlessforu/vpn/data/Subscription;" not in get_body:
+    raise SystemExit("SubscriptionStore.get cannot resolve the virtual all-servers source")
+if "goto :goto_1" not in set_body or "return-void" in set_body[:set_body.find(":normal_subscription_selected")]:
+    raise SystemExit("setActive still exits before persisting the virtual source ID")
+
+repo_text = read("com/vlessforu/vpn/data/ServerRepository.smali")[1]
+_, _, load_body = region(repo_text, ".method public static loadServers(Lcom/vlessforu/vpn/data/Subscription;)Ljava/util/List;")
+if "getAllSubscriptionServers()Ljava/util/List;" not in load_body or "virtual_subscription_load_normal" not in load_body:
+    raise SystemExit("Virtual loadServers path is missing")
+
+selector = read("com/vlessforu/vpn/ui/MainViewModel$$ExternalSyntheticLambda1.smali")[1]
+if "ServerRepository;->activate(Ljava/lang/String;)V" not in selector:
+    raise SystemExit("All-servers selector still bypasses Repository.activate()")
+
+country = read("com/vlessforu/vpn/ui/MainActivityKt$MainScreen$3$1$3$43$1.smali")[1]
+if "phantom_country_filter_active" not in country:
+    raise SystemExit("Country filter does not update in virtual subscription mode")
+
+print("Virtual all-servers source is now first-class: active ID persists/resolves, loadServers returns aggregate, selector activates repository and country exclusions update live.")
