@@ -125,4 +125,32 @@ for dex_dir in root.glob("smali*"):
                 method = next((lines[j].strip() for j in range(i, -1, -1) if lines[j].startswith(".method ")), "<no method>")
                 print("COUNTRY_SMALI", smali_file, method, line.strip())
 
+
+# Automatic failover must not destroy the live Android VPN interface before connect() owns the transition.
+p, recovery = read("com/vlessforu/vpn/service/AutoRecovery.smali")
+if "teardownLocked()V" in recovery:
+    raise SystemExit("AutoRecovery still closes the live TUN before failover")
+
+# Non-active source ping persistence must be disk-only; touching _servers here
+# changes the working pool to the last subscription in the fan-out loop.
+p, repository = read("com/vlessforu/vpn/data/ServerRepository.smali")
+mstart = repository.find(".method public static updatePingsForSubscription(")
+mend = repository.find(".end method", mstart)
+if mstart < 0 or mend < 0:
+    raise SystemExit("Per-subscription ping updater missing")
+per_source = repository[mstart:mend]
+if "_servers" in per_source or "updateState" in per_source:
+    raise SystemExit("Per-subscription ping persistence mutates the shared scan/UI pool")
+
+# The actual scan entry point must build and pass the same full pool on every scan,
+# not only when the synthetic row was first selected.
+p, main_vm = read("com/vlessforu/vpn/ui/MainViewModel.smali")
+scan_start = main_vm.find(".method public final testPingAll()V")
+scan_end = main_vm.find(".end method", scan_start)
+if scan_start < 0 or scan_end < 0:
+    raise SystemExit("testPingAll method missing")
+scan_method = main_vm[scan_start:scan_end]
+if "rebuildScanPool()V" not in scan_method or "getAllSubscriptionServers()Ljava/util/List;" not in scan_method:
+    raise SystemExit("Full scan does not rebuild and pass the aggregate subscription pool")
+
 print("Live TUN is no longer torn down by reconnect retries; scan ping fan-out is single-shot.")
