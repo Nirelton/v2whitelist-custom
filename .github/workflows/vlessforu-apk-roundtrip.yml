@@ -71,9 +71,10 @@ jobs:
           python3 tools/vlessforu-build/patch_scan_coordinator.py output/decoded
           python3 tools/vlessforu-build/patch_network_gate.py output/decoded
           python3 tools/vlessforu-build/patch_warp_mode.py output/decoded
-          python3 tools/vlessforu-build/patch_subscription_pool.py output/decoded
+          python3 tools/vlessforu-build/patch_subscription_pool.py tools/vlessforu-build/patch_runtime_stability.py output/decoded
           python3 tools/vlessforu-build/patch_reconnect.py output/decoded
           python3 tools/vlessforu-build/patch_watchdog_hysteresis.py output/decoded
+          python3 tools/vlessforu-build/patch_runtime_stability.py output/decoded
           python3 tools/vlessforu-build/patch_yandex.py output/decoded
           python3 tools/vlessforu-build/patch_ui_features.py output/decoded
           python3 tools/vlessforu-build/patch_refresh_all.py output/decoded
@@ -104,6 +105,15 @@ jobs:
           grep -F 'copyWithPoolId' output/decoded/smali*/com/vlessforu/vpn/data/WarpProfile.smali >/dev/null
           grep -F 'mapPingsForSubscription' output/decoded/smali*/com/vlessforu/vpn/data/WarpProfile.smali >/dev/null
           grep -F 'getAllSourceSubscriptions()Ljava/util/List;' output/decoded/smali*/com/vlessforu/vpn/data/ServerRepository.smali >/dev/null
+          if grep -F 'autoRecoveryCount:I' output/decoded/smali*/com/vlessforu/vpn/service/VlessForUVpnService.smali; then
+            echo "Disruptive auto-recovery teardown remains" >&2
+            exit 1
+          fi
+          test "$(grep -F -c 'updatePingsAllSubscriptions(Ljava/util/Map;)V' output/decoded/smali*/com/vlessforu/vpn/ui/MainViewModel\$addTunnels\$2.smali)" -eq 1
+          if grep -F 'updatePingsAllSubscriptions(Ljava/util/Map;)V' output/decoded/smali*/com/vlessforu/vpn/data/ServerRepository.smali | grep -q 'updatePings'; then
+            echo "Duplicate ping fan-out detected" >&2
+            exit 1
+          fi
           grep -F 'SubscriptionStore;->_custom:Lkotlinx/coroutines/flow/StateFlowImpl;' output/decoded/smali*/com/vlessforu/vpn/data/ServerRepository.smali >/dev/null
           grep -F 'SubscriptionStore;->builtin()Lcom/vlessforu/vpn/data/Subscription;' output/decoded/smali*/com/vlessforu/vpn/data/ServerRepository.smali >/dev/null
           grep -F 'ServerRepository;->localSubscription()Lcom/vlessforu/vpn/data/Subscription;' output/decoded/smali*/com/vlessforu/vpn/data/ServerRepository.smali >/dev/null
