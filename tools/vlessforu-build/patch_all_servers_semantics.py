@@ -104,7 +104,6 @@ repo_text = repo.read_text(encoding="utf-8")
 source_sig = ".method public static getAllSourceSubscriptions()Ljava/util/List;"
 ra, rb, source_body = method_region(repo_text, source_sig)
 if "source_snapshot_loop" not in source_body:
-    source_anchor = " :source_done"
     source_insert = """ :source_snapshot_start
  invoke-static {}, Lcom/vlessforu/vpn/data/ScanAllSubscriptions;->getSourceSubscriptions()Ljava/util/List;
  move-result-object v1
@@ -127,9 +126,14 @@ if "source_snapshot_loop" not in source_body:
  invoke-interface {v0, v4, v3}, Ljava/util/Map;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
  goto :source_snapshot_loop
  :source_done"""
-    if source_body.count(source_anchor) != 1:
-        raise SystemExit("getAllSourceSubscriptions terminal anchor changed")
-    source_body = source_body.replace(source_anchor, source_insert, 1)
+    # Insert immediately before the final aggregate-list construction, preserving
+    # the loop-end label regardless of whitespace or earlier identical labels.
+    final_build = " new-instance v1, Ljava/util/ArrayList;"
+    final_at = source_body.rfind(final_build)
+    label_at = source_body.rfind(":source_done", 0, final_at)
+    if final_at < 0 or label_at < 0:
+        raise SystemExit("getAllSourceSubscriptions final list construction anchor changed")
+    source_body = source_body[:label_at] + source_insert + source_body[label_at + len(":source_done"):]
     repo_text = replace_region(repo_text, ra, rb, source_body)
     repo.write_text(repo_text, encoding="utf-8")
 
