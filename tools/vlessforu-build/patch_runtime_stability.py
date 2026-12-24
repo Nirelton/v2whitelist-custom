@@ -89,4 +89,26 @@ if fa < 0 or fb < 0 or "updatePingsAllSubscriptions(Ljava/util/Map;)V" not in sc
     raise SystemExit("Single scan flush fan-out missing")
 if scan.count("updatePingsAllSubscriptions(Ljava/util/Map;)V") != 1:
     raise SystemExit("Expected exactly one scan flush fan-out call")
+
+# Emit the exact country-filter resources and their smali call sites for audit.
+import xml.etree.ElementTree as ET
+for strings_file in (root / "res").glob("values*/strings.xml"):
+    try:
+        tree = ET.parse(strings_file)
+    except Exception:
+        continue
+    for node in tree.getroot().findall("string"):
+        value = "".join(node.itertext())
+        if "стра" in value.lower() or "countr" in value.lower():
+            name = node.attrib.get("name", "")
+            print("COUNTRY_RESOURCE", strings_file, name, value[:180])
+            token = "R$string;->" + name + ":I"
+            for smali_file in root.glob("smali*/**/*.smali"):
+                try:
+                    data = smali_file.read_text(encoding="utf-8")
+                except Exception:
+                    continue
+                if token in data:
+                    print("COUNTRY_CALLSITE", smali_file, token)
+
 print("Live TUN is no longer torn down by reconnect retries; scan ping fan-out is single-shot.")
