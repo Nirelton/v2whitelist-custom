@@ -304,6 +304,11 @@ if "virtual_activate_pool_ready" not in activate_body:
     raise SystemExit("Aggregate activation still rebuilds the pool twice")
 if activate_body.find("monitor-exit v0") > activate_body.find(rebuild_call):
     raise SystemExit("Activation rebuild still runs while holding writeLock")
+mode_guard = """    invoke-static {}, Lcom/vlessforu/vpn/data/ScanAllSubscriptions;->isEnabled()Z
+    move-result v1
+    if-nez v1, :virtual_activate_pool_ready"""
+if mode_guard not in activate_body:
+    raise SystemExit("Activation mode guard/register flow changed; refuse to package unverified smali")
 
 # Static invariants: virtual selection must be a repository activation, must
 # persist and resolve the sentinel, and must load the aggregate instead of builtin.
