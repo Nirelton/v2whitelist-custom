@@ -4,11 +4,22 @@ from pathlib import Path
 import sys
 
 root = Path(sys.argv[1])
-smali_dirs = sorted(root.glob("smali*"))
-repo_matches = [d / "com/vlessforu/vpn/data/ServerRepository.smali" for d in smali_dirs if (d / "com/vlessforu/vpn/data/ServerRepository.smali").exists()]
-if len(repo_matches) != 1:
-    raise SystemExit("Expected exactly one ServerRepository.smali across dex directories; found " + str(len(repo_matches)))
-repo_file = repo_matches[0]
+repo_matches = [
+    p for p in root.rglob("ServerRepository.smali")
+    if p.as_posix().endswith("/com/vlessforu/vpn/data/ServerRepository.smali")
+    and any(part.startswith("smali") for part in p.relative_to(root).parts)
+]
+if not repo_matches:
+    candidates = [p for p in root.rglob("ServerRepository.smali") if p.as_posix().endswith("/com/vlessforu/vpn/data/ServerRepository.smali")]
+    raise SystemExit("ServerRepository.smali not found under multidex folders; candidates=" + repr([str(p) for p in candidates]))
+# A class must be unique across dex at runtime. If Apktool exposes duplicate copies,
+# patch the copy with the repository API used by this build and fail on ambiguity.
+repo_matches.sort(key=lambda p: (p.parent.parent.parent.parent.name != "smali", str(p)))
+preferred = [p for p in repo_matches if ".method public static loadServers(" in p.read_text(encoding="utf-8")]
+if len(preferred) != 1:
+    raise SystemExit("Expected one canonical ServerRepository with loadServers(); found " + repr([str(p) for p in repo_matches]))
+repo_file = preferred[0]
+print("Repository patch target:", repo_file, "copies:", [str(p) for p in repo_matches])
 s = repo_file.read_text(encoding="utf-8")
 
 def replace_method(source, signature, replacement):
