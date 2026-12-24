@@ -102,7 +102,9 @@ object SmartServerSelector {
             val sid = profile.subscriptionId
             if (sid.isNotBlank() && config.subscriptionScenariosMap.isNotEmpty()) {
                 val subScenarios = config.subscriptionScenariosMap[sid]
-                subScenarios?.any { targetScenarios.contains(it) } ?: false
+                // Missing/empty mapping means universal subscription, not a reason
+                // to silently discard every node from that source in one filter tab.
+                subScenarios.isNullOrEmpty() || subScenarios.any { targetScenarios.contains(it) }
             } else {
                 // Ручной узел без подписки или карта сценариев не задана
                 true
