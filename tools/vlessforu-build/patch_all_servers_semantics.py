@@ -77,7 +77,7 @@ p = find_smali("com/vlessforu/vpn/data/PhantomSubscription.smali")
 s = p.read_text(encoding="utf-8")
 sig = ".method public static withAllServers(Ljava/util/List;)Ljava/util/List;"
 a, b, body = method_region(s, sig)
-body = body.replace(".locals 13", ".locals 16", 1)
+body = body.replace(".locals 13", ".locals 15", 1)
 old = """    invoke-virtual {v3, v4, v2}, Ljava/util/ArrayList;->add(ILjava/lang/Object;)V
     invoke-virtual {v3, p0}, Ljava/util/ArrayList;->addAll(Ljava/util/Collection;)Z
     return-object v3"""
@@ -92,9 +92,9 @@ new = """    invoke-virtual {v3, v4, v2}, Ljava/util/ArrayList;->add(ILjava/lang
     move-result-object v14
     check-cast v14, Lcom/vlessforu/vpn/data/Subscription;
     invoke-virtual {v14}, Lcom/vlessforu/vpn/data/Subscription;->getId()Ljava/lang/String;
-    move-result-object v15
+    move-result-object v10
     const-string v12, "__all_servers__"
-    invoke-virtual {v12, v15}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    invoke-virtual {v12, v10}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
     move-result v12
     if-eqz v12, :phantom_keep_original
     goto :phantom_copy_loop
