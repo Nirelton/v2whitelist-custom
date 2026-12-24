@@ -197,24 +197,24 @@ anchor = """    :goto_b
     invoke-static/range {p1 .. p1}, Landroidx/compose/foundation/shape/RoundedCornerShapeKt;->RoundedCornerShape-0680j_4(F)Landroidx/compose/foundation/shape/RoundedCornerShape;"""
 insert = """    :goto_b
     if-eqz v4, :subscription_scenario_picker_skip
-    const v30, 0x6f1b3a21
-    invoke-virtual {v12, v30}, Landroidx/compose/runtime/GapComposer;->startReplaceGroup(I)V
+    const v2, 0x6f1b3a21
+    invoke-virtual {v12, v2}, Landroidx/compose/runtime/GapComposer;->startReplaceGroup(I)V
     invoke-virtual {v12}, Landroidx/compose/runtime/GapComposer;->rememberedValue()Ljava/lang/Object;
-    move-result-object v30
-    sget-object v31, Landroidx/compose/runtime/Composer$Companion;->Empty:Landroidx/compose/runtime/NeverEqualPolicy;
-    if-ne v30, v31, :subscription_scenario_state_ready
+    move-result-object v3
+    sget-object v2, Landroidx/compose/runtime/Composer$Companion;->Empty:Landroidx/compose/runtime/NeverEqualPolicy;
+    if-ne v3, v2, :subscription_scenario_state_ready
     invoke-static {}, Lcom/vlessforu/vpn/ui/SubscriptionScenarioState;->getSelected()I
-    move-result v32
-    invoke-static {v32}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
-    move-result-object v32
-    invoke-static {v32}, Landroidx/compose/runtime/Updater;->mutableStateOf$default(Ljava/lang/Object;)Landroidx/compose/runtime/ParcelableSnapshotMutableState;
-    move-result-object v30
-    invoke-virtual {v12, v30}, Landroidx/compose/runtime/GapComposer;->updateRememberedValue(Ljava/lang/Object;)V
+    move-result v2
+    invoke-static {v2}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
+    move-result-object v2
+    invoke-static {v2}, Landroidx/compose/runtime/Updater;->mutableStateOf$default(Ljava/lang/Object;)Landroidx/compose/runtime/ParcelableSnapshotMutableState;
+    move-result-object v3
+    invoke-virtual {v12, v3}, Landroidx/compose/runtime/GapComposer;->updateRememberedValue(Ljava/lang/Object;)V
     :subscription_scenario_state_ready
-    check-cast v30, Landroidx/compose/runtime/MutableState;
-    invoke-static {v30, v12}, Lcom/vlessforu/vpn/ui/SubscriptionScenarioUi;->show(Landroidx/compose/runtime/MutableState;Landroidx/compose/runtime/GapComposer;)V
-    const/4 v30, 0x0
-    invoke-virtual {v12, v30}, Landroidx/compose/runtime/GapComposer;->end(Z)V
+    check-cast v3, Landroidx/compose/runtime/MutableState;
+    invoke-static {v3, v12}, Lcom/vlessforu/vpn/ui/SubscriptionScenarioUi;->show(Landroidx/compose/runtime/MutableState;Landroidx/compose/runtime/GapComposer;)V
+    const/4 v2, 0x0
+    invoke-virtual {v12, v2}, Landroidx/compose/runtime/GapComposer;->end(Z)V
     :subscription_scenario_picker_skip
     invoke-static/range {p1 .. p1}, Landroidx/compose/foundation/shape/RoundedCornerShapeKt;->RoundedCornerShape-0680j_4(F)Landroidx/compose/foundation/shape/RoundedCornerShape;"""
 if "subscription_scenario_picker_skip" not in s:
