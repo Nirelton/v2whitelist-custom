@@ -6,15 +6,19 @@ import sys
 root = Path(sys.argv[1])
 
 def find_smali(rel):
-    suffix = "/" + rel.replace("\\\\", "/").lstrip("/")
-    matches = [
-        p for p in root.rglob(Path(rel).name)
-        if p.as_posix().endswith(suffix)
-        and any(part.startswith("smali") for part in p.relative_to(root).parts)
-    ]
+    # Apktool emits classes.dex into smali/ and secondary dex files into smali_classesN/.
+    # Iterate those immediate directories explicitly; this mirrors the successful
+    # lookup path used by the earlier repository patchers.
+    search_roots = [p for p in root.iterdir() if p.is_dir() and p.name.startswith("smali")]
+    matches = [d / rel for d in search_roots if (d / rel).is_file()]
     if len(matches) != 1:
-        candidates = [p for p in root.rglob("*.smali") if p.as_posix().endswith(suffix)]
-        raise SystemExit("Expected exactly one " + rel + "; found " + repr([str(p) for p in candidates]))
+        recursive = [p for p in root.rglob("*.smali") if p.as_posix().endswith("/" + rel)]
+        raise SystemExit(
+            "Expected exactly one " + rel +
+            "; dex_dirs=" + repr([str(p) for p in search_roots]) +
+            "; matches=" + repr([str(p) for p in matches]) +
+            "; recursive=" + repr([str(p) for p in recursive])
+        )
     return matches[0]
 
 def read(rel):
