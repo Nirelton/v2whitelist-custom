@@ -162,9 +162,9 @@ normal_mode_guard = """    :normal_subscription_selected
 body = body[:phantom_at] + phantom_branch + normal_mode_guard + body[normal_at + len(normal_label):]
 if 'const-string v0, "__all_servers__"' not in body[phantom_at:phantom_at + len(phantom_branch)]:
     raise SystemExit("Virtual active-ID branch did not persist the sentinel ID")
-if "kotlinx/coroutines/internal/Symbol;->setValue" in body:
+if "kotlinx/coroutines/internal/Symbol;->setValue" in phantom_branch:
     raise SystemExit("Invalid Kotlin Symbol setter invocation in phantom activation")
-if "StateFlowImpl;->updateState(Ljava/lang/Object;Ljava/lang/Object;)Z" not in body:
+if "StateFlowImpl;->updateState(Ljava/lang/Object;Ljava/lang/Object;)Z" not in phantom_branch:
     raise SystemExit("Phantom activation must update the in-memory active-ID StateFlow")
 s = replace_region(s, a, b, body)
 p.write_text(s, encoding="utf-8")
