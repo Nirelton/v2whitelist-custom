@@ -52,6 +52,9 @@ if factory_sig not in s:
     s += "\n" + factory + "\n"
 if factory_sig not in s:
     raise SystemExit("Virtual subscription factory was not installed")
+_, _, factory_body = region(s, factory_sig)
+if "getAllSubscriptionServers()Ljava/util/List;" in factory_body:
+    raise SystemExit("Virtual Subscription metadata factory must not rebuild the server pool")
 write(p, s)
 
 # B) SubscriptionStore.get("__all_servers__") returns the virtual Subscription
