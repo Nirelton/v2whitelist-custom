@@ -42,8 +42,6 @@ if "phantom_all_servers_selected" not in body:
     invoke-static {v0}, Lcom/vlessforu/vpn/data/ScanAllSubscriptions;->setEnabled(Z)V
     return-void
     :normal_subscription_selected
-    const/4 v0, 0x0
-    invoke-static {v0}, Lcom/vlessforu/vpn/data/ScanAllSubscriptions;->setEnabled(Z)V
 """
     body = body.replace(marker, header, 1)
     s = replace_region(s, a, b, body)
