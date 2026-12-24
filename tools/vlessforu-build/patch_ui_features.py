@@ -169,4 +169,4 @@ if "phantom_real_subscription" not in s:
     s = s.replace(anchor, inject, 1)
 put(p, s)
 
-print(f"Telegram promos disabled; launcher label preserved; UI version set to 3.0.c ({patched_ui_version_calls} UI call(s)); update comparison remains 3.0.0; virtual all-servers subscription added.")
+print(f"Telegram promos disabled; VFU launcher label is applied by the identity patch; UI version set to 3.1.c ({patched_ui_version_calls} UI call(s)); technical version is 3.1.1; virtual all-servers subscription added.")
