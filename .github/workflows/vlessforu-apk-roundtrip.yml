@@ -71,6 +71,7 @@ jobs:
           python3 tools/vlessforu-build/patch_scan_coordinator.py output/decoded
           python3 tools/vlessforu-build/patch_network_gate.py output/decoded
           python3 tools/vlessforu-build/patch_warp_mode.py output/decoded
+          python3 tools/vlessforu-build/patch_subscription_pool.py output/decoded
           python3 tools/vlessforu-build/patch_reconnect.py output/decoded
           python3 tools/vlessforu-build/patch_watchdog_hysteresis.py output/decoded
           python3 tools/vlessforu-build/patch_yandex.py output/decoded
@@ -88,7 +89,7 @@ jobs:
           grep -q 'refreshAllSubscriptions()V' output/decoded/smali/com/vlessforu/vpn/ui/MainViewModel.smali
           grep -F -A1 'check-cast v6, Ljava/lang/String;' output/decoded/smali*/com/vlessforu/vpn/ui/MainViewModel\$\$ExternalSyntheticLambda1.smali | grep -F 'const-string v7, "__refresh_all__"' >/dev/null
           # Validate WARP/VPN control order, unique pool IDs, WARP auto-select, and source-safe ping persistence.
-          python3 -m py_compile tools/vlessforu-build/patch_warp_mode.py tools/vlessforu-build/patch_scan_all.py tools/vlessforu-build/patch_scan_coordinator.py tools/vlessforu-build/patch_warp_ui_controls.py
+          python3 -m py_compile tools/vlessforu-build/patch_warp_mode.py tools/vlessforu-build/patch_scan_all.py tools/vlessforu-build/patch_scan_coordinator.py tools/vlessforu-build/patch_warp_ui_controls.py tools/vlessforu-build/patch_subscription_pool.py
           grep -F 'WarpModeToggle;->Show' output/decoded/smali*/com/vlessforu/vpn/ui/components/ModeBarKt.smali >/dev/null
           if grep -F 'WarpModeToggle;->Show' output/decoded/smali*/com/vlessforu/vpn/ui/components/ModeBarKt\$\$ExternalSyntheticLambda0.smali; then
             echo "WARP toggle is still inside the filter/+ row" >&2
@@ -102,6 +103,12 @@ jobs:
           grep -F 'poolId(Lcom/vlessforu/vpn/data/Subscription;Lcom/vlessforu/vpn/core/ServerProfile;)' output/decoded/smali*/com/vlessforu/vpn/data/WarpProfile.smali >/dev/null
           grep -F 'copyWithPoolId' output/decoded/smali*/com/vlessforu/vpn/data/WarpProfile.smali >/dev/null
           grep -F 'mapPingsForSubscription' output/decoded/smali*/com/vlessforu/vpn/data/WarpProfile.smali >/dev/null
+          grep -F 'getAllSourceSubscriptions()Ljava/util/List;' output/decoded/smali*/com/vlessforu/vpn/data/ServerRepository.smali >/dev/null
+          grep -F 'SubscriptionStore;->_custom:Lkotlinx/coroutines/flow/StateFlowImpl;' output/decoded/smali*/com/vlessforu/vpn/data/ServerRepository.smali >/dev/null
+          grep -F 'SubscriptionStore;->builtin()Lcom/vlessforu/vpn/data/Subscription;' output/decoded/smali*/com/vlessforu/vpn/data/ServerRepository.smali >/dev/null
+          grep -F 'ServerRepository;->localSubscription()Lcom/vlessforu/vpn/data/Subscription;' output/decoded/smali*/com/vlessforu/vpn/data/ServerRepository.smali >/dev/null
+          grep -F 'РЕЖИМ WARP' output/decoded/smali*/com/vlessforu/vpn/ui/WarpModeToggle.smali >/dev/null
+          grep -F 'РЕЖИМ VPN' output/decoded/smali*/com/vlessforu/vpn/ui/WarpModeToggle.smali >/dev/null
           grep -F 'warp_auto_candidates_ready' output/decoded/smali*/com/vlessforu/vpn/service/VlessForUVpnService\$establishPrimary\$2.smali >/dev/null
           grep -F 'updatePings(Ljava/util/Map;Z)V' output/decoded/smali*/com/vlessforu/vpn/ui/MainViewModel\$addTunnels\$2.smali >/dev/null
           grep -F 'scan_all_skip_final_persist' output/decoded/smali*/com/vlessforu/vpn/ui/MainViewModel\$addTunnels\$2.smali >/dev/null
