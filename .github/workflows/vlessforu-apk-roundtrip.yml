@@ -265,6 +265,34 @@ jobs:
           aapt dump badging output/vlessforu-custom.apk | head -n 8 | tee output/package-metadata.txt
           sha256sum output/vlessforu-custom.apk | tee output/SHA256SUMS.txt
 
+      - name: Android runtime verifier and launch smoke test
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager "emulator" "system-images;android-35;google_apis;x86_64"
+          echo "no" | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --force --name vlessforu-smoke --package "system-images;android-35;google_apis;x86_64" --device "pixel_2"
+          "$ANDROID_HOME/emulator/emulator" -avd vlessforu-smoke -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 2048 -cores 2 > output/emulator.log 2>&1 &
+          adb wait-for-device
+          for i in $(seq 1 180); do
+            booted="$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')"
+            [ "$booted" = "1" ] && break
+            sleep 2
+          done
+          [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1" ] || { cat output/emulator.log; exit 1; }
+          adb install -r output/vlessforu-custom.apk
+          adb logcat -c
+          adb shell monkey -p com.vlessforu.vpn.custom -c android.intent.category.LAUNCHER 1
+          sleep 12
+          adb logcat -d -v threadtime > output/android-runtime-smoke.log
+          if grep -E "VerifyError|FATAL EXCEPTION|Unable to start activity|Process: com\.vlessforu\.vpn\.custom" output/android-runtime-smoke.log; then
+            echo "Android runtime verification or launch failed" >&2
+            exit 1
+          fi
+          app_pid="$(adb shell pidof com.vlessforu.vpn.custom | tr -d '\r')"
+          [ -n "$app_pid" ] || { echo "App process did not remain alive after launch" >&2; exit 1; }
+          echo "Android 15/API 35 launch smoke test passed; PID=$app_pid"
+          adb emu kill || true
+
       - name: Upload round-trip APK and reports
         uses: actions/upload-artifact@v4
         with:
@@ -275,5 +303,7 @@ jobs:
             output/signature-verification.txt
             output/package-metadata.txt
             output/SHA256SUMS.txt
+            output/android-runtime-smoke.log
+            output/emulator.log
           compression-level: 0
           retention-days: 7
