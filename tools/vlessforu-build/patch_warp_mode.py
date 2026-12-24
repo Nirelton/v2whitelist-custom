@@ -579,10 +579,8 @@ get_all = r""".method public static getAllSubscriptionServers()Ljava/util/List;
  .locals 10
  new-instance v0, Ljava/util/LinkedHashMap;
  invoke-direct {v0}, Ljava/util/LinkedHashMap;-><init>()V
- sget-object v1, Lcom/vlessforu/vpn/data/SubscriptionStore;->_subscriptions:Lkotlinx/coroutines/flow/StateFlowImpl;
- invoke-virtual {v1}, Lkotlinx/coroutines/flow/StateFlowImpl;->getValue()Ljava/lang/Object;
+ invoke-static {}, Lcom/vlessforu/vpn/data/ServerRepository;->getAllSourceSubscriptions()Ljava/util/List;
  move-result-object v1
- check-cast v1, Ljava/util/List;
  invoke-static {}, Lcom/vlessforu/vpn/data/WarpMode;->isEnabled()Z
  move-result v8
  invoke-interface {v1}, Ljava/util/List;->iterator()Ljava/util/Iterator;
@@ -626,6 +624,63 @@ get_all = r""".method public static getAllSubscriptionServers()Ljava/util/List;
 .end method"""
 s = replace_method_exact(s, ".method public static getAllSubscriptionServers()Ljava/util/List;", get_all)
 
+source_subs = r""".method public static getAllSourceSubscriptions()Ljava/util/List;
+ .locals 7
+ new-instance v0, Ljava/util/LinkedHashMap;
+ invoke-direct {v0}, Ljava/util/LinkedHashMap;-><init>()V
+ invoke-static {}, Lcom/vlessforu/vpn/data/SubscriptionStore;->builtin()Lcom/vlessforu/vpn/data/Subscription;
+ move-result-object v1
+ invoke-virtual {v1}, Lcom/vlessforu/vpn/data/Subscription;->getId()Ljava/lang/String;
+ move-result-object v2
+ invoke-interface {v0, v2, v1}, Ljava/util/Map;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+ invoke-static {}, Lcom/vlessforu/vpn/data/ServerRepository;->localSubscription()Lcom/vlessforu/vpn/data/Subscription;
+ move-result-object v1
+ invoke-virtual {v1}, Lcom/vlessforu/vpn/data/Subscription;->getId()Ljava/lang/String;
+ move-result-object v2
+ invoke-interface {v0, v2, v1}, Ljava/util/Map;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+ sget-object v1, Lcom/vlessforu/vpn/data/SubscriptionStore;->_subscriptions:Lkotlinx/coroutines/flow/StateFlowImpl;
+ invoke-virtual {v1}, Lkotlinx/coroutines/flow/StateFlowImpl;->getValue()Ljava/lang/Object;
+ move-result-object v1
+ check-cast v1, Ljava/util/List;
+ invoke-interface {v1}, Ljava/util/List;->iterator()Ljava/util/Iterator;
+ move-result-object v2
+ :source_published_loop
+ invoke-interface {v2}, Ljava/util/Iterator;->hasNext()Z
+ move-result v3
+ if-eqz v3, :source_custom_start
+ invoke-interface {v2}, Ljava/util/Iterator;->next()Ljava/lang/Object;
+ move-result-object v3
+ check-cast v3, Lcom/vlessforu/vpn/data/Subscription;
+ invoke-virtual {v3}, Lcom/vlessforu/vpn/data/Subscription;->getId()Ljava/lang/String;
+ move-result-object v4
+ invoke-interface {v0, v4, v3}, Ljava/util/Map;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+ goto :source_published_loop
+ :source_custom_start
+ sget-object v1, Lcom/vlessforu/vpn/data/SubscriptionStore;->_custom:Lkotlinx/coroutines/flow/StateFlowImpl;
+ invoke-virtual {v1}, Lkotlinx/coroutines/flow/StateFlowImpl;->getValue()Ljava/lang/Object;
+ move-result-object v1
+ check-cast v1, Ljava/util/List;
+ invoke-interface {v1}, Ljava/util/List;->iterator()Ljava/util/Iterator;
+ move-result-object v2
+ :source_custom_loop
+ invoke-interface {v2}, Ljava/util/Iterator;->hasNext()Z
+ move-result v3
+ if-eqz v3, :source_done
+ invoke-interface {v2}, Ljava/util/Iterator;->next()Ljava/lang/Object;
+ move-result-object v3
+ check-cast v3, Lcom/vlessforu/vpn/data/Subscription;
+ invoke-virtual {v3}, Lcom/vlessforu/vpn/data/Subscription;->getId()Ljava/lang/String;
+ move-result-object v4
+ invoke-interface {v0, v4, v3}, Ljava/util/Map;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+ goto :source_custom_loop
+ :source_done
+ new-instance v1, Ljava/util/ArrayList;
+ invoke-interface {v0}, Ljava/util/Map;->values()Ljava/util/Collection;
+ move-result-object v2
+ invoke-direct {v1, v2}, Ljava/util/ArrayList;-><init>(Ljava/util/Collection;)V
+ return-object v1
+.end method"""
+
 rebuild = r""".method public static rebuildScanPool()V
  .locals 3
  invoke-static {}, Lcom/vlessforu/vpn/data/ScanAllSubscriptions;->isEnabled()Z
@@ -651,10 +706,8 @@ s = replace_method_exact(s, ".method public static rebuildScanPool()V", rebuild)
 
 update_all = r""".method public static updatePingsAllSubscriptions(Ljava/util/Map;)V
  .locals 6
- sget-object v0, Lcom/vlessforu/vpn/data/SubscriptionStore;->_subscriptions:Lkotlinx/coroutines/flow/StateFlowImpl;
- invoke-virtual {v0}, Lkotlinx/coroutines/flow/StateFlowImpl;->getValue()Ljava/lang/Object;
+ invoke-static {}, Lcom/vlessforu/vpn/data/ServerRepository;->getAllSourceSubscriptions()Ljava/util/List;
  move-result-object v0
- check-cast v0, Ljava/util/List;
  invoke-interface {v0}, Ljava/util/List;->iterator()Ljava/util/Iterator;
  move-result-object v1
  :warp_ping_all_subs
@@ -674,6 +727,13 @@ update_all = r""".method public static updatePingsAllSubscriptions(Ljava/util/Ma
  return-void
 .end method"""
 s = replace_method_exact(s, ".method public static updatePingsAllSubscriptions(Ljava/util/Map;)V", update_all)
+source_sig = ".method public static getAllSourceSubscriptions()Ljava/util/List;"
+if source_sig in s:
+    s = replace_method_exact(s, source_sig, source_subs)
+else:
+    s += "\\n" + source_subs + "\\n"
+if s.count(source_sig) != 1:
+    raise SystemExit("Definitive source list helper must exist exactly once")
 write(p, s)
 
 # The WARP switch is compact and sits immediately to the left of the blacklist/whitelist control.
