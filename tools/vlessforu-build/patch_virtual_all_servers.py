@@ -103,8 +103,9 @@ new = """    const-string v0, "__all_servers__"
     move-result v1
     if-eqz v1, :normal_subscription_selected
     :phantom_all_servers_selected
-    const/4 v0, 0x1
-    invoke-static {v0}, Lcom/vlessforu/vpn/data/ScanAllSubscriptions;->setEnabled(Z)V
+    const/4 v1, 0x1
+    invoke-static {v1}, Lcom/vlessforu/vpn/data/ScanAllSubscriptions;->setEnabled(Z)V
+    const-string v0, "builtin"
     goto :goto_1
     :normal_subscription_selected
     invoke-static {}, Lcom/vlessforu/vpn/data/ScanAllSubscriptions;->isEnabled()Z
@@ -193,6 +194,8 @@ if "PhantomSubscription;->create()Lcom/vlessforu/vpn/data/Subscription;" not in 
     raise SystemExit("SubscriptionStore.get cannot resolve the virtual all-servers source")
 if "goto :goto_1" not in set_body or "return-void" in set_body[:set_body.find(":normal_subscription_selected")]:
     raise SystemExit("setActive still exits before persisting the virtual source ID")
+if 'const-string v0, "builtin"' not in set_body[:set_body.find(":normal_subscription_selected")]:
+    raise SystemExit("setActive does not restore the original builtin string register before persistence")
 
 repo_text = read("com/vlessforu/vpn/data/ServerRepository.smali")[1]
 _, _, load_body = region(repo_text, ".method public static loadServers(Lcom/vlessforu/vpn/data/Subscription;)Ljava/util/List;")
