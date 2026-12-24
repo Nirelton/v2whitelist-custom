@@ -4,10 +4,11 @@ from pathlib import Path
 import sys
 
 root = Path(sys.argv[1])
-smali = root / "smali"
-repo_file = smali / "com/vlessforu/vpn/data/ServerRepository.smali"
-if not repo_file.exists():
-    raise SystemExit("ServerRepository.smali missing")
+smali_dirs = sorted(root.glob("smali*"))
+repo_matches = [d / "com/vlessforu/vpn/data/ServerRepository.smali" for d in smali_dirs if (d / "com/vlessforu/vpn/data/ServerRepository.smali").exists()]
+if len(repo_matches) != 1:
+    raise SystemExit("Expected exactly one ServerRepository.smali across dex directories; found " + str(len(repo_matches)))
+repo_file = repo_matches[0]
 s = repo_file.read_text(encoding="utf-8")
 
 def replace_method(source, signature, replacement):
