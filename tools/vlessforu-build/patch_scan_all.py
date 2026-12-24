@@ -290,14 +290,9 @@ if "scan_all_pool_rebuilt" not in body:
     invoke-static {}, Lcom/vlessforu/vpn/data/ServerRepository;->rebuildScanPool()V
     :scan_all_pool_rebuilt"""
     body = body.replace(locals_line, locals_line + "\n" + pool_refresh, 1)
-if "getAllSubscriptionServers()Ljava/util/List;" not in body:
-    anchor = "    check-cast v0, Ljava/util/List;\n\n    .line 10"
+if "scan_all_input_ready" not in body:
+    anchor = "    check-cast v0, Ljava/util/List;\\n\\n    .line 10"
     inject = """    check-cast v0, Ljava/util/List;
-    invoke-static {}, Lcom/vlessforu/vpn/data/ScanAllSubscriptions;->isEnabled()Z
-    move-result v1
-    if-eqz v1, :scan_all_input_ready
-    invoke-static {}, Lcom/vlessforu/vpn/data/ServerRepository;->getAllSubscriptionServers()Ljava/util/List;
-    move-result-object v0
     :scan_all_input_ready
     .line 10"""
     if anchor not in body: raise SystemExit("testPingAll insertion anchor changed")
