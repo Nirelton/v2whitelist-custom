@@ -136,6 +136,63 @@ if "virtual_get_active_resolved" not in body:
 p, s = read("com/vlessforu/vpn/data/SubscriptionStore.smali")
 sig = ".method public static setActive(Ljava/lang/String;)V"
 a, b, body = region(s, sig)
+
+# The LOCAL tab uses ServerRepository._servers as its live list. Snapshot that
+# list to the durable local subscription key before setActive changes activeId.
+# This prevents switching to __all_servers__ from leaving only a stale
+# localTunnelCount while the shared pool can no longer read the in-memory list.
+local_snapshot = root / "smali/com/vlessforu/vpn/data/LocalSourceSnapshot.smali"
+local_snapshot.parent.mkdir(parents=True, exist_ok=True)
+local_snapshot.write_text(r""".class public final Lcom/vlessforu/vpn/data/LocalSourceSnapshot;
+.super Ljava/lang/Object;
+
+.method public static persistIfActive()V
+    .locals 4
+    sget-object v0, Lcom/vlessforu/vpn/data/SubscriptionStore;->_activeId:Lkotlinx/coroutines/flow/StateFlowImpl;
+    invoke-virtual {v0}, Lkotlinx/coroutines/flow/StateFlowImpl;->getValue()Ljava/lang/Object;
+    move-result-object v1
+    const-string v2, "local"
+    invoke-virtual {v2, v1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    move-result v1
+    if-eqz v1, :local_snapshot_done
+
+    invoke-static {}, Lcom/vlessforu/vpn/data/ServerRepository;->getCurrent()Ljava/util/List;
+    move-result-object v1
+    if-eqz v1, :local_snapshot_done
+    invoke-interface {v1}, Ljava/util/List;->isEmpty()Z
+    move-result v2
+    if-nez v2, :local_snapshot_done
+
+    invoke-static {}, Lcom/vlessforu/vpn/data/ServerRepository;->localSubscription()Lcom/vlessforu/vpn/data/Subscription;
+    move-result-object v2
+    invoke-static {v2, v1}, Lcom/vlessforu/vpn/data/ServerRepository;->persist(Lcom/vlessforu/vpn/data/Subscription;Ljava/util/List;)V
+
+    invoke-interface {v1}, Ljava/util/List;->size()I
+    move-result v3
+    new-instance v2, Ljava/lang/StringBuilder;
+    const-string v0, "LOCAL_SNAPSHOT saved="
+    invoke-direct {v2, v0}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
+    invoke-virtual {v2, v3}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
+    move-result-object v2
+    invoke-virtual {v2}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+    move-result-object v2
+    const/4 v0, 0x4
+    const-string v3, "VFU-SCAN"
+    const/4 v1, 0x0
+    invoke-static {v0, v3, v2, v1}, Lcom/vlessforu/vpn/diagnostics/AppLog;->log(ILjava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)V
+
+    :local_snapshot_done
+    return-void
+.end method
+""", encoding="utf-8")
+
+snapshot_call = "    invoke-static {}, Lcom/vlessforu/vpn/data/LocalSourceSnapshot;->persistIfActive()V"
+if snapshot_call not in body:
+    method_header = sig + "\n    .locals 6"
+    if method_header not in body:
+        raise SystemExit("SubscriptionStore.setActive register declaration changed")
+    body = body.replace(method_header, method_header + "\n" + snapshot_call, 1)
+
 phantom_label = "    :phantom_all_servers_selected"
 normal_label = "    :normal_subscription_selected"
 phantom_at = body.find(phantom_label)
@@ -332,6 +389,18 @@ if "Prefs;->$delegatedProperties" in active_body:
     raise SystemExit("SubscriptionStore.getActive must not modify Prefs from its getter")
 if "PhantomSubscription;->create()Lcom/vlessforu/vpn/data/Subscription;" not in active_body:
     raise SystemExit("SubscriptionStore.getActive does not resolve the aggregate mode after restart")
+if "LocalSourceSnapshot;->persistIfActive()V" not in set_body:
+    raise SystemExit("Local tunnel snapshot is not called before active source changes")
+snapshot_text = (root / "smali/com/vlessforu/vpn/data/LocalSourceSnapshot.smali").read_text(encoding="utf-8")
+for token in (
+    'const-string v2, "local"',
+    "ServerRepository;->getCurrent()Ljava/util/List;",
+    "ServerRepository;->localSubscription()Lcom/vlessforu/vpn/data/Subscription;",
+    "ServerRepository;->persist(Lcom/vlessforu/vpn/data/Subscription;Ljava/util/List;)V",
+    "LOCAL_SNAPSHOT saved=",
+):
+    if token not in snapshot_text:
+        raise SystemExit("Local tunnel snapshot invariant missing: " + token)
 branch_at = set_body.find(":phantom_all_servers_selected")
 normal_at = set_body.find(":normal_subscription_selected", branch_at + 1)
 if branch_at < 0 or normal_at < 0:
