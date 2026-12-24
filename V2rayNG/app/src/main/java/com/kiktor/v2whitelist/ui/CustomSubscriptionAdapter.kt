@@ -20,6 +20,7 @@ class CustomSubscriptionAdapter(
     private val onToggle: (position: Int, isEnabled: Boolean) -> Unit,
     private val onDelete: (position: Int) -> Unit,
     private val onEdit: (position: Int) -> Unit,
+    private val onAssign: (position: Int) -> Unit,
     private val onUpdate: (position: Int) -> Unit,
     private val onMoveCompleted: () -> Unit
 ) : RecyclerView.Adapter<CustomSubscriptionAdapter.ViewHolder>(), ItemTouchHelperAdapter {
@@ -32,6 +33,7 @@ class CustomSubscriptionAdapter(
         val tvUrl: TextView = view.findViewById(R.id.tv_sub_url)
         val tvLastUpdate: TextView = view.findViewById(R.id.tv_sub_last_update)
         val tvScenarios: TextView = view.findViewById(R.id.tv_sub_scenarios)
+        val btnAssign: com.google.android.material.button.MaterialButton = view.findViewById(R.id.btn_sub_assign_scenarios)
         val switchEnabled: MaterialSwitch = view.findViewById(R.id.switch_sub_enabled)
         val btnUpdate: ImageButton = view.findViewById(R.id.btn_update_sub)
         val pbUpdating: View = view.findViewById(R.id.pb_updating)
@@ -106,6 +108,10 @@ class CustomSubscriptionAdapter(
         } else {
             holder.pbUpdating.visibility = View.GONE
             holder.btnUpdate.visibility = View.VISIBLE
+        }
+
+        holder.btnAssign.setOnClickListener {
+            onAssign(holder.adapterPosition)
         }
 
         holder.btnUpdate.setOnClickListener {
