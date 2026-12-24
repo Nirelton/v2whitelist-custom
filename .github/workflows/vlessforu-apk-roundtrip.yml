@@ -123,10 +123,20 @@ jobs:
           grep -F 'const-string v0, "__all_servers__"' output/decoded/smali*/com/vlessforu/vpn/data/SubscriptionStore.smali >/dev/null
           grep -F 'Prefs;->activeSubscriptionId$delegate' output/decoded/smali*/com/vlessforu/vpn/data/SubscriptionStore.smali >/dev/null
           grep -F 'Prefs;->$$delegatedProperties' output/decoded/smali*/com/vlessforu/vpn/data/SubscriptionStore.smali >/dev/null
-          if grep -F 'const-string v0, "builtin"' output/decoded/smali*/com/vlessforu/vpn/data/SubscriptionStore.smali; then
-            echo "Phantom active subscription still aliases builtin" >&2
-            exit 1
-          fi
+          python3 - <<'PY'
+          from pathlib import Path
+          source = Path("output/decoded/smali/com/vlessforu/vpn/data/SubscriptionStore.smali").read_text(encoding="utf-8")
+          start = source.index(".method public static setActive(Ljava/lang/String;)V")
+          end = source.index(".end method", start)
+          method = source[start:end]
+          phantom_at = method.index(":phantom_all_servers_selected")
+          normal_at = method.index(":normal_subscription_selected", phantom_at + 1)
+          phantom = method[phantom_at:normal_at]
+          assert 'const-string v0, "__all_servers__"' in phantom, "phantom ID is not the active ID"
+          assert 'const-string v0, "builtin"' not in phantom, "phantom branch still aliases builtin"
+          assert "Prefs;->activeSubscriptionId$delegate" in phantom
+          assert "Prefs;->$delegatedProperties" in phantom
+          PY
           grep -F 'virtual_subscription_load_normal' output/decoded/smali*/com/vlessforu/vpn/data/ServerRepository.smali >/dev/null
           grep -F 'ServerRepository;->activate(Ljava/lang/String;)V' output/decoded/smali*/com/vlessforu/vpn/ui/MainViewModel\$\$ExternalSyntheticLambda1.smali >/dev/null
           grep -F 'phantom_country_filter_active' output/decoded/smali*/com/vlessforu/vpn/ui/MainActivityKt\$MainScreen\$3\$1\$3\$43\$1.smali >/dev/null
