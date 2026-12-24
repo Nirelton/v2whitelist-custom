@@ -156,6 +156,39 @@ class SmartServerSelectorTest {
     }
 
     @Test
+    fun testUnassignedSubscriptionIsUniversalInBlacklistAndWhitelist() {
+        val candidates = listOf(
+            "unassigned" to createProfile("Unassigned source", "custom_sub_user"),
+            "whitelist_only" to createProfile("Whitelist source", "custom_sub_white"),
+            "blacklist_only" to createProfile("Blacklist source", "custom_sub_black")
+        )
+        val scenariosMap = mapOf(
+            "custom_sub_white" to setOf(CustomSubData.SCENARIO_WHITELIST),
+            "custom_sub_black" to setOf(CustomSubData.SCENARIO_BLACKLIST)
+        )
+
+        val blacklist = SmartServerSelector.filterServerPairs(
+            candidates,
+            SmartServerFilterConfig(
+                locationFilterMode = LocationFilterMode.DISABLED,
+                appScenario = AppScenario.VPN_BLACKLIST,
+                subscriptionScenariosMap = scenariosMap
+            )
+        )
+        assertEquals(setOf("unassigned", "blacklist_only"), blacklist.map { it.first }.toSet())
+
+        val whitelist = SmartServerSelector.filterServerPairs(
+            candidates,
+            SmartServerFilterConfig(
+                locationFilterMode = LocationFilterMode.DISABLED,
+                appScenario = AppScenario.WHITELIST,
+                subscriptionScenariosMap = scenariosMap
+            )
+        )
+        assertEquals(setOf("unassigned", "whitelist_only"), whitelist.map { it.first }.toSet())
+    }
+
+    @Test
     fun testRankServersWithVipPreference() {
         val candidates = listOf(
             "reg1" to createProfile("Server 1", "sub1"),
