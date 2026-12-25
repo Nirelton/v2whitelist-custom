@@ -338,8 +338,8 @@ if "yandex-fallback" not in body:
     raise SystemExit("Yandex fallback route label missing")
 p = smali / "com/vlessforu/vpn/net/YandexTranslateInterceptor.smali"
 interceptor = p.read_text(encoding="utf-8")
-retry_start = interceptor.find(":captcha_retry")
-retry_end = interceptor.find("\n :captcha_error\n", retry_start)
+retry_start = interceptor.rfind("\n :captcha_retry\n")
+retry_end = interceptor.rfind("\n :captcha_error\n")
 if retry_start < 0 or retry_end < 0:
     raise SystemExit("Yandex CAPTCHA retry block boundaries changed")
 retry = interceptor[retry_start:retry_end]
