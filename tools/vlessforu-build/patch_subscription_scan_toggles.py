@@ -310,7 +310,7 @@ if scenario_start >= 0:
     scenario_end += len("    :subscription_scenario_picker_skip")
     s = s[:scenario_start] + s[scenario_end:]
 s = re.sub(
-    r"(?m)^\\s*invoke-static \\{v2, v12\\}, Lcom/vlessforu/vpn/ui/SubscriptionScanToggleUi;->show\\(Lcom/vlessforu/vpn/data/Subscription;Landroidx/compose/runtime/GapComposer;\\)V\\s*\\n?",
+    r"(?m)^\s*invoke-static \{v2, v12\}, Lcom/vlessforu/vpn/ui/SubscriptionScanToggleUi;->show\(Lcom/vlessforu/vpn/data/Subscription;Landroidx/compose/runtime/GapComposer;\)V\s*\n?",
     "",
     s,
 )
@@ -319,8 +319,8 @@ if "SubscriptionScanMasterUi;->show" not in s:
     at = s.find(refresh_call)
     if at < 0:
         raise SystemExit("Refresh-all NavigationRow not found for master toggle")
-    end = s.find("\\n", at)
-    s = s[:end+1] + "    invoke-static {v12}, Lcom/vlessforu/vpn/ui/SubscriptionScanMasterUi;->show(Landroidx/compose/runtime/GapComposer;)V\\n" + s[end+1:]
+    end = s.find("\n", at)
+    s = s[:end+1] + "    invoke-static {v12}, Lcom/vlessforu/vpn/ui/SubscriptionScanMasterUi;->show(Landroidx/compose/runtime/GapComposer;)V\n" + s[end+1:]
 write(p, s)
 
 # Insert the per-subscription switch as the final child of the existing clickable Row.
@@ -334,7 +334,7 @@ end_call = row_body.find("invoke-virtual {v7, v11}, Landroidx/compose/runtime/Ga
 if end_call < 0:
     raise SystemExit("SubscriptionRow outer Row end instruction missing")
 if "SubscriptionScanToggleUi;->showCompact" not in row_body:
-    row_body = row_body[:end_call] + "invoke-static {v1, v7}, Lcom/vlessforu/vpn/ui/SubscriptionScanToggleUi;->showCompact(Lcom/vlessforu/vpn/data/Subscription;Landroidx/compose/runtime/GapComposer;)V\\n    " + row_body[end_call:]
+    row_body = row_body[:end_call] + "invoke-static {v1, v7}, Lcom/vlessforu/vpn/ui/SubscriptionScanToggleUi;->showCompact(Lcom/vlessforu/vpn/data/Subscription;Landroidx/compose/runtime/GapComposer;)V\n    " + row_body[end_call:]
     s = s[:a0] + row_body + s[b0:]
 write(p, s)
 
