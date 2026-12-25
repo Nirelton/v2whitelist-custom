@@ -65,8 +65,8 @@ put(p, r""".class public final Lcom/vlessforu/vpn/ui/RefreshAllSubscriptions;
  :start_refresh_all
  move-object/from16 v7, p1
  invoke-static {v7}, Lkotlin/ResultKt;->throwOnFailure(Ljava/lang/Object;)V
- sget-object v0, Lcom/vlessforu/vpn/data/SubscriptionStore;->_subscriptions:Lkotlinx/coroutines/flow/StateFlowImpl;
- invoke-virtual {v0}, Lkotlinx/coroutines/flow/StateFlowImpl;->getValue()Ljava/lang/Object;
+ invoke-static {}, Lcom/vlessforu/vpn/data/ServerRepository;->getAllSourceSubscriptions()Ljava/util/List;
+ move-result-object v0
  move-result-object v0
  check-cast v0, Ljava/util/List;
  invoke-interface {v0}, Ljava/util/List;->iterator()Ljava/util/Iterator;
@@ -208,8 +208,8 @@ if "RefreshAllSubscriptionsAction" not in s:
     new-instance v4, Lcom/vlessforu/vpn/ui/RefreshAllSubscriptionsAction;
     move-object v5, v3
     invoke-direct {v4, v5}, Lcom/vlessforu/vpn/ui/RefreshAllSubscriptionsAction;-><init>(Lkotlin/jvm/functions/Function1;)V
-    const-string v5, "Обновить все подписки"
-    const-string v6, "Последовательно, без переключения активной подписки"
+    const-string v5, "↻  ОБНОВИТЬ ВСЕ ПОДПИСКИ"
+    const-string v6, "Нажмите — обновятся все источники по очереди"
     move-object v7, v4
     const/4 v8, 0x0
     move-object v9, v12

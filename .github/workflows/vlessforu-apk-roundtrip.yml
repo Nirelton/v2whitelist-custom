@@ -249,6 +249,9 @@ jobs:
           # owns a persistent scan-enabled flag. This must run after legacy patchers.
           python3 -m py_compile tools/vlessforu-build/patch_subscription_scan_toggles.py
           python3 tools/vlessforu-build/patch_subscription_scan_toggles.py output/decoded
+          python3 -m py_compile tools/vlessforu-build/patch_selector_lte_filter.py tools/vlessforu-build/patch_subscription_ui_cleanup.py
+          python3 tools/vlessforu-build/patch_selector_lte_filter.py output/decoded
+          python3 tools/vlessforu-build/patch_subscription_ui_cleanup.py output/decoded
           python3 -m py_compile tools/vlessforu-build/diagnose_scan_and_subscription_ui.py
           python3 tools/vlessforu-build/diagnose_scan_and_subscription_ui.py output/decoded > output/scan-source-ui-diagnostics.txt
           cat output/scan-source-ui-diagnostics.txt
@@ -267,13 +270,18 @@ jobs:
           assert "SubscriptionScanToggleUi;->showCompact" in row, "Inline per-subscription switch is not inside the row"
           toggle = (root / "smali/com/vlessforu/vpn/ui/SubscriptionScanToggleUi.smali").read_text(encoding="utf-8")
           assert "SwitchKt;->Switch(" in toggle, "Per-subscription UI is not a real Material3 Switch"
-          master = (root / "smali/com/vlessforu/vpn/ui/SubscriptionScanMasterUi.smali").read_text(encoding="utf-8")
-          assert "ModeBarKt;->SwitchRow" in master, "Master scan switch missing"
           all_smali = list((root / "smali").rglob("*.smali"))
           sheet_sources = [p.read_text(encoding="utf-8", errors="replace") for p in all_smali if "ServerCardKt;->SubscriptionRow(" in p.read_text(encoding="utf-8", errors="replace") and "ModeBarKt;->NavigationRow(" in p.read_text(encoding="utf-8", errors="replace")]
-          assert sheet_sources and any("SubscriptionScanMasterUi;->show" in x for x in sheet_sources), "Master toggle is not attached to subscriptions sheet"
-          assert not any("SubscriptionScanToggleUi;->show(" in p.read_text(encoding="utf-8", errors="replace") for p in all_smali), "Legacy below-row toggle remains"
-          print("Inline Material3 source switches and master subscription toggle verified")
+          assert sheet_sources, "Subscriptions sheet source rows missing"
+          assert not any("SubscriptionScanMasterUi;" in p.read_text(encoding="utf-8", errors="replace") for p in all_smali), "Global master toggle reference remains"
+          assert not any("SubscriptionScanMasterAction;" in p.read_text(encoding="utf-8", errors="replace") for p in all_smali), "Global master action remains"
+          assert "CardKt;->RadioButton(" not in row, "Active-subscription radio remains"
+          assert "SubscriptionScanToggleUi;->show(" not in "".join(p.read_text(encoding="utf-8", errors="replace") for p in all_smali), "Legacy below-row toggle remains"
+          store = (root / "smali/com/vlessforu/vpn/data/SubscriptionScanStore.smali").read_text(encoding="utf-8")
+          assert "areAllEnabled" not in store and "setAllEnabled" not in store and "toggleAll" not in store
+          assert "SubscriptionScanToggleUi;->showCompact" in row, "Inline per-subscription switch is missing"
+          print("Only per-subscription Material3 switches remain; master toggle and active-source radio removed")
+
           PY
           if grep -R -F 'LocalSourceSnapshot;' output/decoded/smali*/com/vlessforu/vpn; then
             echo "Unsafe local snapshot hook survived merged scan architecture patch" >&2
@@ -463,6 +471,7 @@ jobs:
             output/main-refresh-diagnostics.txt
             output/deep-scan-path-diagnostics.txt
             output/main-refresh-full-diagnostics.txt
+            output/activity-refresh-diagnostics.txt
             output/signature-verification.txt
             output/package-metadata.txt
             output/SHA256SUMS.txt

@@ -288,3 +288,32 @@ with main_out.open("w", encoding="utf-8") as out:
             if count >= 250:
                 break
     out.write("\nCALL_SITE_COUNT " + str(count) + "\n")
+
+
+# Activity quick-update handler: expose its concrete implementation for validation.
+activity_out = root.parent / "activity-refresh-diagnostics.txt"
+with activity_out.open("w", encoding="utf-8") as out:
+    for rel in ("com/vlessforu/vpn/ui/MainActivity.smali", "com/vlessforu/vpn/ui/MainViewModel.smali"):
+        p = find(rel)
+        out.write("\n===== " + rel + " =====\n")
+        if p is None:
+            continue
+        needles = ("handleUpdateSubscription(", "btnUpdateSubQuick", "refreshAllSubscriptions(", "refreshSubscription(")
+        for sig, body in methods(p):
+            if any(n in sig for n in needles):
+                out.write("\n----- " + sig + " -----\n" + body + "\n")
+    out.write("\n===== MATERIAL BUTTON CALL SITES =====\n")
+    n = 0
+    for d in dirs:
+        for p in d.rglob("*.smali"):
+            lines = p.read_text(encoding="utf-8", errors="replace").splitlines()
+            for i, line in enumerate(lines):
+                if any(x in line for x in ("ButtonKt;->Button(", "ButtonKt;->OutlinedButton(", "CardKt;->TextButton(")):
+                    out.write("\n--- " + str(p.relative_to(root)) + ":" + str(i+1) + " ---\n")
+                    out.write("\n".join(str(j+1) + ": " + lines[j] for j in range(max(0,i-18),min(len(lines),i+12))) + "\n")
+                    n += 1
+                    if n >= 150:
+                        break
+            if n >= 150:
+                break
+    out.write("\nBUTTON_CALLSITE_COUNT " + str(n) + "\n")
