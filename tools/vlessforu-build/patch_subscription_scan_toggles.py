@@ -552,11 +552,15 @@ s = replace_method(s, ".method public static updatePingsAllSubscriptions(Ljava/u
 # Remove the virtual-source fast path from ordinary profile loading.
 sig = ".method public static loadServers(Lcom/vlessforu/vpn/data/Subscription;)Ljava/util/List;"
 a, b, body = method_region(s, sig)
-marker = ":virtual_subscription_load_normal"
-mi = body.find(marker)
-if mi < 0:
-    raise SystemExit("Virtual loadServers entry label missing")
-tail = body[mi + len(marker):]
+locals_at = body.find(".locals 40")
+original_at = body.find(".line 1", locals_at)
+if locals_at < 0 or original_at < 0:
+    raise SystemExit("Original loadServers body boundary missing")
+# The virtual branch target contains the same label text as the actual label.
+# Cut at the first original line-number directive after the register declaration,
+# not at a substring search for the label, otherwise a partial branch can survive
+# and recursively send local sources back into the aggregate loader.
+tail = body[original_at:]
 s = s[:a] + sig + "\n    .locals 40\n" + tail + s[b:]
 write(p, s)
 
@@ -798,6 +802,9 @@ assert "SubscriptionScenarioStore;" not in aggregate
 assert "getAllSourceSubscriptions()Ljava/util/List;" in aggregate
 assert "WarpProfile;->poolId" in aggregate
 assert "TOTAL_ENABLED=" in aggregate
+_, _, load_body = method_region(repo_text, ".method public static loadServers(Lcom/vlessforu/vpn/data/Subscription;)Ljava/util/List;")
+assert "getAllSubscriptionServers()Ljava/util/List;" not in load_body
+assert "virtual_subscription_load_normal" not in load_body
 _, _, rebuild = method_region(repo_text, ".method public static rebuildScanPool()V")
 assert "getAllSubscriptionServers()Ljava/util/List;" in rebuild
 assert "getActive()" not in rebuild
