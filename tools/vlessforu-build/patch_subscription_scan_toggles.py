@@ -334,7 +334,11 @@ end_call = row_body.find("invoke-virtual {v7, v11}, Landroidx/compose/runtime/Ga
 if end_call < 0:
     raise SystemExit("SubscriptionRow outer Row end instruction missing")
 if "SubscriptionScanToggleUi;->showCompact" not in row_body:
-    row_body = row_body[:end_call] + "invoke-static {v1, v7}, Lcom/vlessforu/vpn/ui/SubscriptionScanToggleUi;->showCompact(Lcom/vlessforu/vpn/data/Subscription;Landroidx/compose/runtime/GapComposer;)V\n    " + row_body[end_call:]
+    row_insert = (
+        "move-object/from16 v2, p0\n"
+        "invoke-static {v2, v7}, Lcom/vlessforu/vpn/ui/SubscriptionScanToggleUi;->showCompact(Lcom/vlessforu/vpn/data/Subscription;Landroidx/compose/runtime/GapComposer;)V\n    "
+    )
+    row_body = row_body[:end_call] + row_insert + row_body[end_call:]
     s = s[:a0] + row_body + s[b0:]
 write(p, s)
 
