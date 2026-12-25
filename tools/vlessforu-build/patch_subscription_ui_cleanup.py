@@ -38,6 +38,10 @@ sheet=sorted(sheet_candidates,key=lambda x:("SubscriptionsSheet" not in x.name,s
 t=sheet.read_text(encoding="utf-8")
 t,n=re.subn(r"(?m)^\s*invoke-static(?:/range)? \{[^}]+\}, Lcom/vlessforu/vpn/ui/SubscriptionScanMasterUi;->show\(Landroidx/compose/runtime/GapComposer;\)V\s*\n?","",t)
 if n!=1: raise SystemExit(f"Expected one master UI call, removed {n}")
+t=t.replace('const-string v5, "Обновить все подписки"', 'const-string v5, "↻  ОБНОВИТЬ ВСЕ ПОДПИСКИ"')
+t=t.replace('const-string v6, "Последовательно, без переключения активной подписки"', 'const-string v6, "Нажмите — обновятся все источники по очереди"')
+if 'const-string v5, "↻  ОБНОВИТЬ ВСЕ ПОДПИСКИ"' not in t:
+    raise SystemExit("Prominent refresh-all action title was not found")
 sheet.write_text(t,encoding="utf-8")
 print("Removed global master switch from subscriptions sheet.")
 
