@@ -160,6 +160,7 @@ action = r""".class public final Lcom/vlessforu/vpn/ui/SubscriptionScanToggleAct
     iget-object v1, p0, Lcom/vlessforu/vpn/ui/SubscriptionScanToggleAction;->state:Landroidx/compose/runtime/MutableState;
     invoke-interface {v1, p1}, Landroidx/compose/runtime/MutableState;->setValue(Ljava/lang/Object;)V
     invoke-static {}, Lcom/vlessforu/vpn/data/ServerRepository;->rebuildScanPool()V
+    invoke-static {}, Lcom/vlessforu/vpn/ui/SubscriptionScanMasterUi;->refresh()V
     sget-object v0, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;
     return-object v0
 .end method
@@ -186,6 +187,7 @@ master_action = r""".class public final Lcom/vlessforu/vpn/ui/SubscriptionScanMa
     iget-object v1, p0, Lcom/vlessforu/vpn/ui/SubscriptionScanMasterAction;->state:Landroidx/compose/runtime/MutableState;
     invoke-interface {v1, p1}, Landroidx/compose/runtime/MutableState;->setValue(Ljava/lang/Object;)V
     invoke-static {}, Lcom/vlessforu/vpn/data/ServerRepository;->rebuildScanPool()V
+    invoke-static {}, Lcom/vlessforu/vpn/ui/SubscriptionScanMasterUi;->refresh()V
     sget-object v0, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;
     return-object v0
 .end method
@@ -212,6 +214,8 @@ toggle_ui = r""".class public final Lcom/vlessforu/vpn/ui/SubscriptionScanToggle
     invoke-virtual {p1, v1}, Landroidx/compose/runtime/GapComposer;->updateRememberedValue(Ljava/lang/Object;)V
     :scan_toggle_state_ready
     check-cast v1, Landroidx/compose/runtime/MutableState;
+    invoke-static {v1}, Lcom/vlessforu/vpn/ui/SubscriptionScanMasterUi;->bindState(Landroidx/compose/runtime/MutableState;)V
+    invoke-static {}, Lcom/vlessforu/vpn/ui/SubscriptionScanMasterUi;->refresh()V
     invoke-interface {v1}, Landroidx/compose/runtime/State;->getValue()Ljava/lang/Object;
     move-result-object v4
     check-cast v4, Ljava/lang/Boolean;
@@ -236,6 +240,24 @@ toggle_ui_path.write_text(toggle_ui, encoding="utf-8")
 
 master_ui = r""".class public final Lcom/vlessforu/vpn/ui/SubscriptionScanMasterUi;
 .super Ljava/lang/Object;
+.field private static state:Landroidx/compose/runtime/MutableState;
+.method public static bindState(Landroidx/compose/runtime/MutableState;)V
+    .locals 0
+    sput-object p0, Lcom/vlessforu/vpn/ui/SubscriptionScanMasterUi;->state:Landroidx/compose/runtime/MutableState;
+    return-void
+.end method
+.method public static refresh()V
+    .locals 3
+    invoke-static {}, Lcom/vlessforu/vpn/data/SubscriptionScanStore;->areAllEnabled()Z
+    move-result v0
+    invoke-static {v0}, Ljava/lang/Boolean;->valueOf(Z)Ljava/lang/Boolean;
+    move-result-object v1
+    sget-object v2, Lcom/vlessforu/vpn/ui/SubscriptionScanMasterUi;->state:Landroidx/compose/runtime/MutableState;
+    if-eqz v2, :master_refresh_done
+    invoke-interface {v2, v1}, Landroidx/compose/runtime/MutableState;->setValue(Ljava/lang/Object;)V
+    :master_refresh_done
+    return-void
+.end method
 .method public static show(Landroidx/compose/runtime/GapComposer;)V
     .locals 10
     const v0, 0x53a1b208
@@ -787,6 +809,10 @@ for token in ("scan_source_enabled_", "decodeBool", "encode", "toggleAll()Z", "a
 sheet_text = find_smali("com/vlessforu/vpn/ui/components/SubscriptionsSheetKt$$ExternalSyntheticLambda0.smali").read_text(encoding="utf-8")
 assert "SubscriptionScanToggleUi;->show" in sheet_text
 assert "SubscriptionScanMasterUi;->show" in sheet_text
+master_ui_text = find_smali("com/vlessforu/vpn/ui/SubscriptionScanMasterUi.smali").read_text(encoding="utf-8")
+assert "SwitchRow" in master_ui_text
+assert "SubscriptionScanMasterUi;->refresh()V" in master_ui_text
+assert "SubscriptionScanMasterUi;->refresh()V" in find_smali("com/vlessforu/vpn/ui/SubscriptionScanToggleAction.smali").read_text(encoding="utf-8")
 assert "SubscriptionScenarioUi;" not in sheet_text
 
 print("Per-subscription scan toggles installed. All enabled real sources are merged for every scan; active subscription remains normal; phantom and ЧС/БС add-form assignment removed.")
