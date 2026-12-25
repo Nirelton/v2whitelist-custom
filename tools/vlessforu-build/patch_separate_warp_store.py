@@ -459,7 +459,7 @@ replace_method(mode_cb_path,mode_sig,mode_cb_method)
 # Assertions: WARP is separate, normal local subscriptions no longer contain it.
 warp=warp_path.read_text(encoding="utf-8")
 assert "WarpProfile;->loadSeparate()Ljava/util/List;" in warp
-assert "WarpProfile;->separateLocal(Ljava/util/List;)Ljava/util/ArrayList;" in warp
+assert ".method public static separateLocal(Ljava/util/List;)Ljava/util/ArrayList;" in warp
 assert "WarpProfile;->saveSeparate(Ljava/util/List;)V" in warp
 repo_src=repo_path.read_text(encoding="utf-8")
 _,_,store_body=region(repo_src,".method public static storeLocal(Ljava/util/ArrayList;)V")
