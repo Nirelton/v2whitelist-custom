@@ -349,8 +349,9 @@ server_card=server_card_path.read_text(encoding="utf-8")
 toggle_sig=".method public static final ModeToggleSwitch(ZLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/GapComposer;I)V"
 ta,tb,tbody=region(server_card,toggle_sig)
 original_move="    move-object/from16 v1, p1"
-wrapped_move="""    new-instance v1, Lcom/vlessforu/vpn/ui/ModeFilterCallback;
-    invoke-direct {v1, p1}, Lcom/vlessforu/vpn/ui/ModeFilterCallback;-><init>(Lkotlin/jvm/functions/Function1;)V"""
+wrapped_move="""    move-object/from16 v2, p1
+    new-instance v1, Lcom/vlessforu/vpn/ui/ModeFilterCallback;
+    invoke-direct {v1, v2}, Lcom/vlessforu/vpn/ui/ModeFilterCallback;-><init>(Lkotlin/jvm/functions/Function1;)V"""
 if "ModeFilterCallback;-><init>" not in tbody:
     if tbody.count(original_move)!=1: raise SystemExit("ModeToggleSwitch callback binding changed")
     tbody=tbody.replace(original_move,wrapped_move,1)
