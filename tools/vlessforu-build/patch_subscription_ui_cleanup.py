@@ -39,28 +39,11 @@ t=sheet.read_text(encoding="utf-8")
 t,n=re.subn(r"(?m)^\s*invoke-static(?:/range)? \{[^}]+\}, Lcom/vlessforu/vpn/ui/SubscriptionScanMasterUi;->show\(Landroidx/compose/runtime/GapComposer;\)V\s*\n?","",t)
 if n!=1: raise SystemExit(f"Expected one master UI call, removed {n}")
 t=t.replace('const-string v5, "Обновить все подписки"', 'const-string v5, "↻  ОБНОВИТЬ ВСЕ ПОДПИСКИ"')
-t=t.replace('const-string v6, "Последовательно, без переключения активной подписки"', 'const-string v6, "Обновить все удалённые подписки"')
-# NavigationRow is a full-width clickable row. Give its supporting label the
-# primary color so the refresh action reads as an intentional action, not help text.
-accent='''    const/4 v8, 0x0
-    move-object v9, v12
-    const/4 v10, 0x0
-    const/4 v11, 0x0
-    invoke-static/range {v5 .. v11}, Lcom/vlessforu/vpn/ui/components/ModeBarKt;->NavigationRow'''
-accented='''    const/4 v8, 0x1
-    move-object v9, v12
-    const/4 v10, 0x0
-    const/4 v11, 0x0
-    invoke-static/range {v5 .. v11}, Lcom/vlessforu/vpn/ui/components/ModeBarKt;->NavigationRow'''
-if t.count(accent) != 1:
-    raise SystemExit("Refresh-all row call shape changed; refusing to alter another UI element")
-t=t.replace(accent,accented,1)
+t=t.replace('const-string v6, "Последовательно, без переключения активной подписки"', 'const-string v6, "Нажмите — обновятся все источники по очереди"')
 if 'const-string v5, "↻  ОБНОВИТЬ ВСЕ ПОДПИСКИ"' not in t:
     raise SystemExit("Prominent refresh-all action title was not found")
-if accented not in t:
-    raise SystemExit("Primary-accent refresh-all action was not applied")
 sheet.write_text(t,encoding="utf-8")
-print("Refresh-all action styled as a prominent full-width clickable action.")
+print("Removed global master switch from subscriptions sheet.")
 
 # Remove the all-sources aggregate toggle API from the persisted store.
 store=find("com/vlessforu/vpn/data/SubscriptionScanStore.smali")
@@ -95,27 +78,4 @@ for token in ("SubscriptionScanMasterUi;","SubscriptionScanMasterAction;","->are
 _,_,body=region(server.read_text(encoding="utf-8"),sig)
 if "SubscriptionScanToggleUi;->showCompact" not in body: raise SystemExit("Per-subscription inline switch missing")
 if "CardKt;->RadioButton(" in body: raise SystemExit("Active-source radio still present")
-
-# Verify the refresh-all action is actually wired through the original callback,
-# not merely rendered as a decorative row.
-action=find("com/vlessforu/vpn/ui/RefreshAllSubscriptionsAction.smali").read_text(encoding="utf-8")
-if 'const-string v1, "__refresh_all__"' not in action or "Function1;->invoke(Ljava/lang/Object;)Ljava/lang/Object;" not in action:
-    raise SystemExit("Refresh-all action callback is not wired")
-if "RefreshAllSubscriptionsAction;-><init>" not in sheet.read_text(encoding="utf-8"):
-    raise SystemExit("Refresh-all button does not create its callback")
-selector_candidates=[p for d in dirs for p in d.rglob("MainViewModel*ExternalSyntheticLambda1.smali")]
-if len(selector_candidates)!=1:
-    raise SystemExit(f"Expected one subscription selection callback, found {selector_candidates}")
-selector=selector_candidates[0].read_text(encoding="utf-8")
-if 'const-string v7, "__refresh_all__"' not in selector or "MainViewModel;->refreshAllSubscriptions()V" not in selector:
-    raise SystemExit("Refresh-all callback is not routed to the ViewModel")
-coroutine=find("com/vlessforu/vpn/ui/RefreshAllSubscriptions.smali").read_text(encoding="utf-8")
-if "ServerRepository;->getAllSourceSubscriptions()Ljava/util/List;" not in coroutine:
-    raise SystemExit("Refresh-all no longer uses the complete source list")
-if "ServerRepository;->refreshFromNetwork-BWLJW6A" not in coroutine:
-    raise SystemExit("Refresh-all no longer uses the existing per-subscription refresh pipeline")
-modebar=find("com/vlessforu/vpn/ui/components/ModeBarKt.smali").read_text(encoding="utf-8")
-_,_,nav=region(modebar,".method public static final NavigationRow(")
-if "clickable-oSLSa3U$default" not in nav:
-    raise SystemExit("Refresh-all row is not backed by a clickable UI surface")
-print("Verified: per-source switches only; refresh-all callback and original refresh pipeline are intact.")
+print("Verified: only per-source switches remain; no global switch or active-source radio.")

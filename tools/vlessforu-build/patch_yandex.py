@@ -135,19 +135,19 @@ put("com/vlessforu/vpn/net/YandexTranslateInterceptor.smali", r""".class public 
  const-string v4, "showcaptcha"
  invoke-virtual {v3, v4}, Ljava/lang/String;->contains(Ljava/lang/CharSequence;)Z
  move-result v4
- if-nez v4, :captcha_error
+ if-nez v4, :captcha_retry
  const-string v4, "are you not a robot"
  invoke-virtual {v3, v4}, Ljava/lang/String;->contains(Ljava/lang/CharSequence;)Z
  move-result v4
- if-nez v4, :captcha_error
+ if-nez v4, :captcha_retry
  const-string v4, "smartcaptcha"
  invoke-virtual {v3, v4}, Ljava/lang/String;->contains(Ljava/lang/CharSequence;)Z
  move-result v4
- if-nez v4, :captcha_error
+ if-nez v4, :captcha_retry
  const-string v4, "too many requests"
  invoke-virtual {v3, v4}, Ljava/lang/String;->contains(Ljava/lang/CharSequence;)Z
  move-result v4
- if-nez v4, :captcha_error
+ if-nez v4, :captcha_retry
 
  # Yandex's site proxy commonly places the translated source in PRE; otherwise parse the whole page.
  const-string v4, "(?is)<pre[^>]*>(.*?)</pre>"
