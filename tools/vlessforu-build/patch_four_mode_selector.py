@@ -181,7 +181,7 @@ warp_show=""".method public static final Show(Landroidx/compose/runtime/GapCompo
 replace_method(warp_ui_path,".method public static final Show(Landroidx/compose/runtime/GapComposer;I)V",warp_show)
 
 # 5) Auto is a real mode; tapping it again restores the previous mode.
-auto_ui_path=smali("com/vlessforu/vpn/ui/AutoModeToggle.smali")
+auto_ui_path=root / "smali/com/vlessforu/vpn/ui/AutoModeToggle.smali"
 auto_ui=""".class public final Lcom/vlessforu/vpn/ui/AutoModeToggle;
 .super Ljava/lang/Object;
 .method public static final Show(Landroidx/compose/runtime/GapComposer;I)V
@@ -244,7 +244,7 @@ warp_callback=""".class public final Lcom/vlessforu/vpn/ui/WarpModeToggleCallbac
 """
 warp_callback_path.write_text(warp_callback,encoding="utf-8")
 
-auto_callback_path=smali("com/vlessforu/vpn/ui/AutoModeToggleCallback.smali")
+auto_callback_path=root / "smali/com/vlessforu/vpn/ui/AutoModeToggleCallback.smali"
 auto_callback=""".class public final Lcom/vlessforu/vpn/ui/AutoModeToggleCallback;
 .super Ljava/lang/Object;
 .implements Lkotlin/jvm/functions/Function0;
@@ -282,7 +282,7 @@ auto_callback=""".class public final Lcom/vlessforu/vpn/ui/AutoModeToggleCallbac
 auto_callback_path.write_text(auto_callback,encoding="utf-8")
 
 # 7) Guard the existing two-position switch: it cannot override Auto or WARP.
-mode_filter_callback_path=smali("com/vlessforu/vpn/ui/ModeFilterCallback.smali")
+mode_filter_callback_path=root / "smali/com/vlessforu/vpn/ui/ModeFilterCallback.smali"
 mode_filter_callback=""".class public final Lcom/vlessforu/vpn/ui/ModeFilterCallback;
 .super Ljava/lang/Object;
 .implements Lkotlin/jvm/functions/Function1;
