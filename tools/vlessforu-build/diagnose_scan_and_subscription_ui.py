@@ -1,0 +1,115 @@
+#!/usr/bin/env python3
+"""Dump the exact scan-source and subscription-row Compose paths from a decoded VFU APK."""
+from pathlib import Path
+import re
+import sys
+
+root = Path(sys.argv[1])
+dirs = [p for p in root.iterdir() if p.is_dir() and p.name.startswith("smali")]
+
+def find(rel):
+    matches = [d / rel for d in dirs if (d / rel).is_file()]
+    if not matches:
+        print("MISSING", rel)
+        return None
+    return matches[0]
+
+def methods(path):
+    if path is None:
+        return []
+    src = path.read_text(encoding="utf-8", errors="replace")
+    out = []
+    for m in re.finditer(r"(?m)^\.method[^\n]*", src):
+        end = src.find(".end method", m.start())
+        if end < 0:
+            continue
+        out.append((m.group(0), src[m.start():end+11]))
+    return out
+
+def dump(rel, predicate, limit=12000):
+    p = find(rel)
+    print(f"\n===== FILE {rel} =====")
+    if p is None:
+        return
+    selected = [(sig, body) for sig, body in methods(p) if predicate(sig, body)]
+    if not selected:
+        print("NO_MATCHING_METHOD")
+    for sig, body in selected:
+        print("\n----- " + sig + " -----")
+        lines = body.splitlines()
+        if len(lines) > 350:
+            lines = lines[:170] + ["... TRUNCATED ..."] + lines[-150:]
+        print("\n".join(lines))
+        print("----- END METHOD -----")
+
+dump("com/vlessforu/vpn/data/ServerRepository.smali",
+     lambda sig, body: any(x in sig for x in (
+         " loadServers(", " getAllSourceSubscriptions(", " getAllSubscriptionServers(",
+         " updatePingsForSubscription(", " updatePingsAllSubscriptions(", " rebuildScanPool(",
+         " withoutExcluded(")))
+dump("com/vlessforu/vpn/ui/MainViewModel.smali",
+     lambda sig, body: " testPingAll(" in sig)
+dump("com/vlessforu/vpn/ui/components/SubscriptionsSheetKt$$ExternalSyntheticLambda0.smali",
+     lambda sig, body: "SubscriptionRow(" in body or "SubscriptionScanToggleUi;->show" in body, 1)
+dump("com/vlessforu/vpn/ui/components/ServerCardKt.smali",
+     lambda sig, body: "SubscriptionRow(" in sig)
+dump("com/vlessforu/vpn/ui/components/ModeBarKt.smali",
+     lambda sig, body: " SwitchRow(" in sig)
+dump("com/vlessforu/vpn/ui/SubscriptionScanToggleUi.smali",
+     lambda sig, body: " show(" in sig)
+dump("com/vlessforu/vpn/ui/SubscriptionScanToggleAction.smali",
+     lambda sig, body: " invoke(" in sig)
+
+# Enumerate actual Compose Switch implementation descriptors and call sites.
+print("\n===== COMPOSE SWITCH SYMBOLS =====")
+count = 0
+for d in dirs:
+    for p in d.rglob("*.smali"):
+        src = p.read_text(encoding="utf-8", errors="replace")
+        for line_no, line in enumerate(src.splitlines(), 1):
+            if "SwitchKt;->Switch(" in line or "SwitchKt;->Switch$default(" in line:
+                print(f"{p.relative_to(root)}:{line_no}: {line.strip()}")
+                count += 1
+                if count >= 80:
+                    break
+        if count >= 80:
+            break
+print("SWITCH_CALLSITE_COUNT", count)
+
+# Show every direct call to the existing subscription row; this gives the precise
+# parent composable and argument registers needed for a trailing inline control.
+print("\n===== SUBSCRIPTION ROW CALLS =====")
+count = 0
+for d in dirs:
+    for p in d.rglob("*.smali"):
+        src = p.read_text(encoding="utf-8", errors="replace")
+        if "ServerCardKt;->SubscriptionRow(" not in src:
+            continue
+        lines = src.splitlines()
+        for i, line in enumerate(lines):
+            if "ServerCardKt;->SubscriptionRow(" in line:
+                print(f"\n{p.relative_to(root)}:{i+1}")
+                print("\n".join(f"{n+1}: {lines[n]}" for n in range(max(0,i-18),min(len(lines),i+12))))
+                count += 1
+                if count >= 30:
+                    break
+        if count >= 30:
+            break
+print("SUBSCRIPTION_ROW_CALL_COUNT", count)
+
+# Count relevant logic and identify all paths that still branch specially on BUILTIN.
+print("\n===== SOURCE BRANCH COUNTS =====")
+for rel in (
+    "com/vlessforu/vpn/data/ServerRepository.smali",
+    "com/vlessforu/vpn/ui/MainViewModel.smali",
+):
+    p = find(rel)
+    if p is None:
+        continue
+    src = p.read_text(encoding="utf-8", errors="replace")
+    print(rel,
+          "isBuiltin=", src.count("->isBuiltin()Z"),
+          "scanStore=", src.count("SubscriptionScanStore;->isEnabled"),
+          "sourceList=", src.count("getAllSourceSubscriptions()Ljava/util/List;"),
+          "excluded=", src.count("withoutExcluded(Ljava/util/List;Ljava/util/Set;)Ljava/util/List;"))
+print("DIAGNOSTIC_COMPLETE")
