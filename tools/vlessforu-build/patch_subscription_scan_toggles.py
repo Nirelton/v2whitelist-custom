@@ -140,7 +140,7 @@ store_path.write_text(store, encoding="utf-8")
 
 action = r""".class public final Lcom/vlessforu/vpn/ui/SubscriptionScanToggleAction;
 .super Ljava/lang/Object;
-.implements Lkotlin/jvm/functions/Function0;
+.implements Lkotlin/jvm/functions/Function1;
 .field private final source:Lcom/vlessforu/vpn/data/Subscription;
 .field private final state:Landroidx/compose/runtime/MutableState;
 .method public constructor <init>(Lcom/vlessforu/vpn/data/Subscription;Landroidx/compose/runtime/MutableState;)V
@@ -150,15 +150,15 @@ action = r""".class public final Lcom/vlessforu/vpn/ui/SubscriptionScanToggleAct
     iput-object p2, p0, Lcom/vlessforu/vpn/ui/SubscriptionScanToggleAction;->state:Landroidx/compose/runtime/MutableState;
     return-void
 .end method
-.method public invoke()Ljava/lang/Object;
-    .locals 3
-    iget-object v0, p0, Lcom/vlessforu/vpn/ui/SubscriptionScanToggleAction;->source:Lcom/vlessforu/vpn/data/Subscription;
-    invoke-static {v0}, Lcom/vlessforu/vpn/data/SubscriptionScanStore;->toggle(Lcom/vlessforu/vpn/data/Subscription;)Z
+.method public final invoke(Ljava/lang/Object;)Ljava/lang/Object;
+    .locals 2
+    check-cast p1, Ljava/lang/Boolean;
+    invoke-virtual {p1}, Ljava/lang/Boolean;->booleanValue()Z
     move-result v0
-    invoke-static {v0}, Ljava/lang/Boolean;->valueOf(Z)Ljava/lang/Boolean;
-    move-result-object v1
-    iget-object v2, p0, Lcom/vlessforu/vpn/ui/SubscriptionScanToggleAction;->state:Landroidx/compose/runtime/MutableState;
-    invoke-interface {v2, v1}, Landroidx/compose/runtime/MutableState;->setValue(Ljava/lang/Object;)V
+    iget-object v1, p0, Lcom/vlessforu/vpn/ui/SubscriptionScanToggleAction;->source:Lcom/vlessforu/vpn/data/Subscription;
+    invoke-static {v1, v0}, Lcom/vlessforu/vpn/data/SubscriptionScanStore;->setEnabled(Lcom/vlessforu/vpn/data/Subscription;Z)V
+    iget-object v1, p0, Lcom/vlessforu/vpn/ui/SubscriptionScanToggleAction;->state:Landroidx/compose/runtime/MutableState;
+    invoke-interface {v1, p1}, Landroidx/compose/runtime/MutableState;->setValue(Ljava/lang/Object;)V
     invoke-static {}, Lcom/vlessforu/vpn/data/ServerRepository;->rebuildScanPool()V
     sget-object v0, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;
     return-object v0
@@ -169,7 +169,7 @@ action_path.write_text(action, encoding="utf-8")
 
 master_action = r""".class public final Lcom/vlessforu/vpn/ui/SubscriptionScanMasterAction;
 .super Ljava/lang/Object;
-.implements Lkotlin/jvm/functions/Function0;
+.implements Lkotlin/jvm/functions/Function1;
 .field private final state:Landroidx/compose/runtime/MutableState;
 .method public constructor <init>(Landroidx/compose/runtime/MutableState;)V
     .locals 0
@@ -177,14 +177,14 @@ master_action = r""".class public final Lcom/vlessforu/vpn/ui/SubscriptionScanMa
     iput-object p1, p0, Lcom/vlessforu/vpn/ui/SubscriptionScanMasterAction;->state:Landroidx/compose/runtime/MutableState;
     return-void
 .end method
-.method public invoke()Ljava/lang/Object;
-    .locals 3
-    invoke-static {}, Lcom/vlessforu/vpn/data/SubscriptionScanStore;->toggleAll()Z
+.method public final invoke(Ljava/lang/Object;)Ljava/lang/Object;
+    .locals 2
+    check-cast p1, Ljava/lang/Boolean;
+    invoke-virtual {p1}, Ljava/lang/Boolean;->booleanValue()Z
     move-result v0
-    invoke-static {v0}, Ljava/lang/Boolean;->valueOf(Z)Ljava/lang/Boolean;
-    move-result-object v1
-    iget-object v2, p0, Lcom/vlessforu/vpn/ui/SubscriptionScanMasterAction;->state:Landroidx/compose/runtime/MutableState;
-    invoke-interface {v2, v1}, Landroidx/compose/runtime/MutableState;->setValue(Ljava/lang/Object;)V
+    invoke-static {v0}, Lcom/vlessforu/vpn/data/SubscriptionScanStore;->setAllEnabled(Z)V
+    iget-object v1, p0, Lcom/vlessforu/vpn/ui/SubscriptionScanMasterAction;->state:Landroidx/compose/runtime/MutableState;
+    invoke-interface {v1, p1}, Landroidx/compose/runtime/MutableState;->setValue(Ljava/lang/Object;)V
     invoke-static {}, Lcom/vlessforu/vpn/data/ServerRepository;->rebuildScanPool()V
     sget-object v0, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;
     return-object v0
@@ -196,7 +196,7 @@ master_action_path.write_text(master_action, encoding="utf-8")
 toggle_ui = r""".class public final Lcom/vlessforu/vpn/ui/SubscriptionScanToggleUi;
 .super Ljava/lang/Object;
 .method public static show(Lcom/vlessforu/vpn/data/Subscription;Landroidx/compose/runtime/GapComposer;)V
-    .locals 9
+    .locals 10
     const v0, 0x53a1b207
     invoke-virtual {p1, v0}, Landroidx/compose/runtime/GapComposer;->startReplaceGroup(I)V
     invoke-virtual {p1}, Landroidx/compose/runtime/GapComposer;->rememberedValue()Ljava/lang/Object;
@@ -213,25 +213,19 @@ toggle_ui = r""".class public final Lcom/vlessforu/vpn/ui/SubscriptionScanToggle
     :scan_toggle_state_ready
     check-cast v1, Landroidx/compose/runtime/MutableState;
     invoke-interface {v1}, Landroidx/compose/runtime/State;->getValue()Ljava/lang/Object;
-    move-result-object v0
-    check-cast v0, Ljava/lang/Boolean;
-    invoke-virtual {v0}, Ljava/lang/Boolean;->booleanValue()Z
-    move-result v0
-    if-eqz v0, :scan_toggle_off
-    const-string v2, "Сканирование: ВКЛ"
-    const-string v3, "Участвует в общем сканировании"
-    goto :scan_toggle_label_ready
-    :scan_toggle_off
-    const-string v2, "Сканирование: ВЫКЛ"
-    const-string v3, "Исключена из общего сканирования"
-    :scan_toggle_label_ready
-    new-instance v4, Lcom/vlessforu/vpn/ui/SubscriptionScanToggleAction;
-    invoke-direct {v4, p0, v1}, Lcom/vlessforu/vpn/ui/SubscriptionScanToggleAction;-><init>(Lcom/vlessforu/vpn/data/Subscription;Landroidx/compose/runtime/MutableState;)V
-    const/4 v5, 0x0
-    move-object v6, p1
-    const/4 v7, 0x0
+    move-result-object v4
+    check-cast v4, Ljava/lang/Boolean;
+    invoke-virtual {v4}, Ljava/lang/Boolean;->booleanValue()Z
+    move-result v4
+    const-string v2, "Участвует в сканировании"
+    const-string v3, "Отключи, чтобы исключить эту подписку из общего пула"
+    new-instance v5, Lcom/vlessforu/vpn/ui/SubscriptionScanToggleAction;
+    invoke-direct {v5, p0, v1}, Lcom/vlessforu/vpn/ui/SubscriptionScanToggleAction;-><init>(Lcom/vlessforu/vpn/data/Subscription;Landroidx/compose/runtime/MutableState;)V
+    const/4 v6, 0x1
+    move-object v7, p1
     const/4 v8, 0x0
-    invoke-static/range {v2 .. v8}, Lcom/vlessforu/vpn/ui/components/ModeBarKt;->NavigationRow(Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function0;ZLandroidx/compose/runtime/GapComposer;II)V
+    const/4 v9, 0x0
+    invoke-static/range {v2 .. v9}, Lcom/vlessforu/vpn/ui/components/ModeBarKt;->SwitchRow(Ljava/lang/String;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;ZLandroidx/compose/runtime/GapComposer;II)V
     const/4 v0, 0x0
     invoke-virtual {p1, v0}, Landroidx/compose/runtime/GapComposer;->end(Z)V
     return-void
@@ -243,7 +237,7 @@ toggle_ui_path.write_text(toggle_ui, encoding="utf-8")
 master_ui = r""".class public final Lcom/vlessforu/vpn/ui/SubscriptionScanMasterUi;
 .super Ljava/lang/Object;
 .method public static show(Landroidx/compose/runtime/GapComposer;)V
-    .locals 9
+    .locals 10
     const v0, 0x53a1b208
     invoke-virtual {p0, v0}, Landroidx/compose/runtime/GapComposer;->startReplaceGroup(I)V
     invoke-virtual {p0}, Landroidx/compose/runtime/GapComposer;->rememberedValue()Ljava/lang/Object;
@@ -260,25 +254,19 @@ master_ui = r""".class public final Lcom/vlessforu/vpn/ui/SubscriptionScanMaster
     :scan_master_state_ready
     check-cast v1, Landroidx/compose/runtime/MutableState;
     invoke-interface {v1}, Landroidx/compose/runtime/State;->getValue()Ljava/lang/Object;
-    move-result-object v0
-    check-cast v0, Ljava/lang/Boolean;
-    invoke-virtual {v0}, Ljava/lang/Boolean;->booleanValue()Z
-    move-result v0
-    if-eqz v0, :scan_master_off
-    const-string v2, "Все подписки: ВКЛ"
-    const-string v3, "Выключить участие всех источников в сканировании"
-    goto :scan_master_label_ready
-    :scan_master_off
-    const-string v2, "Все подписки: ВЫКЛ"
-    const-string v3, "Включить все источники одним нажатием"
-    :scan_master_label_ready
-    new-instance v4, Lcom/vlessforu/vpn/ui/SubscriptionScanMasterAction;
-    invoke-direct {v4, v1}, Lcom/vlessforu/vpn/ui/SubscriptionScanMasterAction;-><init>(Landroidx/compose/runtime/MutableState;)V
-    const/4 v5, 0x0
-    move-object v6, p0
-    const/4 v7, 0x0
+    move-result-object v4
+    check-cast v4, Ljava/lang/Boolean;
+    invoke-virtual {v4}, Ljava/lang/Boolean;->booleanValue()Z
+    move-result v4
+    const-string v2, "Участвовать во всех подписках"
+    const-string v3, "Включает или выключает все источники для общего сканирования"
+    new-instance v5, Lcom/vlessforu/vpn/ui/SubscriptionScanMasterAction;
+    invoke-direct {v5, v1}, Lcom/vlessforu/vpn/ui/SubscriptionScanMasterAction;-><init>(Landroidx/compose/runtime/MutableState;)V
+    const/4 v6, 0x1
+    move-object v7, p0
     const/4 v8, 0x0
-    invoke-static/range {v2 .. v8}, Lcom/vlessforu/vpn/ui/components/ModeBarKt;->NavigationRow(Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function0;ZLandroidx/compose/runtime/GapComposer;II)V
+    const/4 v9, 0x0
+    invoke-static/range {v2 .. v9}, Lcom/vlessforu/vpn/ui/components/ModeBarKt;->SwitchRow(Ljava/lang/String;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;ZLandroidx/compose/runtime/GapComposer;II)V
     const/4 v0, 0x0
     invoke-virtual {p0, v0}, Landroidx/compose/runtime/GapComposer;->end(Z)V
     return-void
@@ -587,7 +575,7 @@ tail = re.sub(
 )
 replacement = (
     sig + "\n    .locals 6\n"
-    "    invoke-static {}, Lcom/vlessforu/vpn/data/LocalSourceSnapshot;->persistIfActive()V\n"
+    ""
     + tail
 )
 s = s[:a] + replacement + s[b + len(".end method"):]
@@ -656,6 +644,7 @@ write(p, s)
 # Delete obsolete phantom/scenario implementation classes.
 for rel in (
     "com/vlessforu/vpn/data/PhantomSubscription.smali",
+    "com/vlessforu/vpn/data/LocalSourceSnapshot.smali",
     "com/vlessforu/vpn/data/ScanAllSubscriptions.smali",
     "com/vlessforu/vpn/data/SubscriptionScenarioStore.smali",
     "com/vlessforu/vpn/ui/ScanAllSubscriptionsToggle.smali",
@@ -674,6 +663,7 @@ all_smali = [p for d in smali_dirs for p in d.rglob("*.smali")]
 joined = "\n".join(p.read_text(encoding="utf-8", errors="replace") for p in all_smali)
 for forbidden in (
     "PhantomSubscription;",
+    "LocalSourceSnapshot;",
     "ScanAllSubscriptions;",
     "SubscriptionScenarioStore;",
     'const-string v7, "__all_servers__"',
