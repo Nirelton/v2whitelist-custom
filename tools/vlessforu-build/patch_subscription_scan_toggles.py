@@ -617,6 +617,24 @@ tail = re.sub(
 )
 replacement = sig + "\n    .locals 6\n" + tail + ".end method"
 s = s[:a0] + replacement + s[b0 + len(".end method"):]
+# Replace the old conditional scan-mode refresh in SubscriptionStore.publish.
+p, s = read("com/vlessforu/vpn/data/SubscriptionStore.smali")
+sig = ".method public static publish()V"
+a0, b0, publish_body = method_region(s, sig)
+publish_body = re.sub(
+    r"invoke-static \{\}, Lcom/vlessforu/vpn/data/ScanAllSubscriptions;->isEnabled\(\)Z\s*\n\s*move-result v3\s*\n\s*if-eqz v3, :publish_pool_done\s*\n\s*invoke-static \{\}, Lcom/vlessforu/vpn/data/ServerRepository;->rebuildScanPool\(\)V\s*\n\s*:publish_pool_done",
+    "invoke-static {}, Lcom/vlessforu/vpn/data/ServerRepository;->rebuildScanPool()V",
+    publish_body,
+)
+if "ScanAllSubscriptions;" in publish_body:
+    raise SystemExit("Legacy scan flag remains in SubscriptionStore.publish")
+if "rebuildScanPool()V" not in publish_body:
+    publish_body = publish_body.replace(
+        "    return-void",
+        "    invoke-static {}, Lcom/vlessforu/vpn/data/ServerRepository;->rebuildScanPool()V\n    return-void",
+        1,
+    )
+s = s[:a0] + publish_body + s[b0:]
 write(p, s)
 
 # 7. Remove the phantom-selection path from the source-row click callback.
