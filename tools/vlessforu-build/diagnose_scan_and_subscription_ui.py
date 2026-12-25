@@ -56,7 +56,7 @@ dump("com/vlessforu/vpn/ui/components/ServerCardKt.smali",
 dump("com/vlessforu/vpn/ui/components/ModeBarKt.smali",
      lambda sig, body: " SwitchRow(" in sig)
 dump("com/vlessforu/vpn/ui/SubscriptionScanToggleUi.smali",
-     lambda sig, body: " show(" in sig)
+     lambda sig, body: " showCompact(" in sig)
 dump("com/vlessforu/vpn/ui/SubscriptionScanToggleAction.smali",
      lambda sig, body: " invoke(" in sig)
 
