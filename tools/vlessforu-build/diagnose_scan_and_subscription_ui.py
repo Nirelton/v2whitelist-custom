@@ -202,3 +202,89 @@ with refresh_out.open("w", encoding="utf-8") as out:
             if count >= 180:
                 break
     out.write("\nREFRESH_CALL_SITE_COUNT " + str(count) + "\n")
+
+
+# Full method dumps for the automatic connection/selection route, distinct from
+# the manual testPingAll path. These establish whether whitelist mode bypasses
+# the merged server pool or reloads only the active/builtin source.
+deep_out = root.parent / "deep-scan-path-diagnostics.txt"
+targets = (
+    ("com/vlessforu/vpn/data/ServerRepository.smali", (
+        " loadServers(", " getCurrent(", " getAllSourceSubscriptions(",
+        " getAllSubscriptionServers(", " rebuildScanPool(",
+        " refreshFromNetwork-BWLJW6A("
+    )),
+    ("com/vlessforu/vpn/service/VlessForUVpnService.smali", (
+        " establishPrimary(", " handleGroupFailure(", " startOptimizer(",
+        " connect(", " select"
+    )),
+    ("com/vlessforu/vpn/servers/ServerSelector.smali", ()),
+    ("com/vlessforu/vpn/servers/FetchTunnel.smali", ()),
+    ("com/vlessforu/vpn/ui/MainViewModel$addTunnels$2.smali", ()),
+    ("com/vlessforu/vpn/ui/MainActivityKt$$ExternalSyntheticLambda25.smali", ()),
+)
+with deep_out.open("w", encoding="utf-8") as out:
+    for rel, needles in targets:
+        p = find(rel)
+        out.write("\n===== " + rel + " =====\n")
+        if p is None:
+            continue
+        selected = [(sig, body) for sig, body in methods(p)
+                    if not needles or any(n in sig for n in needles)]
+        if not selected:
+            out.write("NO_SELECTED_METHODS\n")
+        for sig, body in selected:
+            out.write("\n----- " + sig + " -----\n")
+            out.write(body + "\n")
+    out.write("\n===== REPOSITORY/SELECTOR CALL SITES =====\n")
+    needles = (
+        "ServerRepository;->loadServers(",
+        "ServerRepository;->getCurrent(",
+        "ServerRepository;->getAllSubscriptionServers(",
+        "SubscriptionStore;->getActive(",
+        "NetworkProbe;->whitelistForServerChoice(",
+        "ServerSelector;->",
+        "FetchTunnel;->",
+    )
+    count = 0
+    for d in dirs:
+        for path in d.rglob("*.smali"):
+            lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+            for i, line in enumerate(lines):
+                if any(n in line for n in needles):
+                    out.write("\n--- " + str(path.relative_to(root)) + ":" + str(i+1) + " ---\n")
+                    out.write("\n".join(str(j+1) + ": " + lines[j]
+                                        for j in range(max(0,i-12),min(len(lines),i+18))) + "\n")
+                    count += 1
+                    if count >= 500:
+                        break
+            if count >= 500:
+                break
+    out.write("\nCALL_SITE_COUNT " + str(count) + "\n")
+
+# All call sites for the main screen refresh lambda reveal which branch instance
+# is the primary quick-refresh button versus background/update checks.
+main_out = root.parent / "main-refresh-full-diagnostics.txt"
+with main_out.open("w", encoding="utf-8") as out:
+    needles = (
+        "MainActivityKt$$ExternalSyntheticLambda25;-><init>",
+        "MainActivityKt$$ExternalSyntheticLambda25",
+        "MainViewModel;->refreshSubscription",
+        "MainViewModel;->refreshAllSubscriptions",
+        "refreshSubscription$default",
+    )
+    count = 0
+    for d in dirs:
+        for path in d.rglob("*.smali"):
+            lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+            for i, line in enumerate(lines):
+                if any(n in line for n in needles):
+                    out.write("\n--- " + str(path.relative_to(root)) + ":" + str(i+1) + " ---\n")
+                    out.write("\n".join(str(j+1) + ": " + lines[j]
+                                        for j in range(max(0,i-16),min(len(lines),i+22))) + "\n")
+                    count += 1
+                    if count >= 250:
+                        break
+            if count >= 250:
+                break
+    out.write("\nCALL_SITE_COUNT " + str(count) + "\n")
