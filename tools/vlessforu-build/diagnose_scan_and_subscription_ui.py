@@ -60,6 +60,30 @@ dump("com/vlessforu/vpn/ui/SubscriptionScanToggleUi.smali",
 dump("com/vlessforu/vpn/ui/SubscriptionScanToggleAction.smali",
      lambda sig, body: " invoke(" in sig)
 
+# Save the full SubscriptionRow composable and its switch helper to a separate
+# artifact file. The method is large, so the console preview above is truncated.
+server_card = find("com/vlessforu/vpn/ui/components/ServerCardKt.smali")
+mode_bar = find("com/vlessforu/vpn/ui/components/ModeBarKt.smali")
+toggle_ui = find("com/vlessforu/vpn/ui/SubscriptionScanToggleUi.smali")
+full_output = root.parent / "subscription-row-full.txt"
+with full_output.open("w", encoding="utf-8") as out:
+    for label, path, needle in (
+        ("ServerCardKt.SubscriptionRow", server_card, " SubscriptionRow("),
+        ("ModeBarKt.SwitchRow", mode_bar, " SwitchRow("),
+        ("SubscriptionScanToggleUi.show", toggle_ui, " show("),
+    ):
+        out.write("\\n===== " + label + " =====\\n")
+        if path is None:
+            out.write("MISSING\\n")
+            continue
+        found = [(sig, body) for sig, body in methods(path) if needle in sig]
+        if not found:
+            out.write("NO_MATCH\\n")
+        for sig, body in found:
+            out.write(body + "\\n")
+
+print("FULL_ROW_DUMP", full_output)
+
 # Enumerate actual Compose Switch implementation descriptors and call sites.
 print("\n===== COMPOSE SWITCH SYMBOLS =====")
 count = 0
