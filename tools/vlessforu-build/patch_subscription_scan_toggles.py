@@ -214,8 +214,6 @@ toggle_ui = r""".class public final Lcom/vlessforu/vpn/ui/SubscriptionScanToggle
     invoke-virtual {p1, v1}, Landroidx/compose/runtime/GapComposer;->updateRememberedValue(Ljava/lang/Object;)V
     :scan_toggle_state_ready
     check-cast v1, Landroidx/compose/runtime/MutableState;
-    invoke-static {v1}, Lcom/vlessforu/vpn/ui/SubscriptionScanMasterUi;->bindState(Landroidx/compose/runtime/MutableState;)V
-    invoke-static {}, Lcom/vlessforu/vpn/ui/SubscriptionScanMasterUi;->refresh()V
     invoke-interface {v1}, Landroidx/compose/runtime/State;->getValue()Ljava/lang/Object;
     move-result-object v4
     check-cast v4, Ljava/lang/Boolean;
@@ -275,6 +273,8 @@ master_ui = r""".class public final Lcom/vlessforu/vpn/ui/SubscriptionScanMaster
     invoke-virtual {p0, v1}, Landroidx/compose/runtime/GapComposer;->updateRememberedValue(Ljava/lang/Object;)V
     :scan_master_state_ready
     check-cast v1, Landroidx/compose/runtime/MutableState;
+    invoke-static {v1}, Lcom/vlessforu/vpn/ui/SubscriptionScanMasterUi;->bindState(Landroidx/compose/runtime/MutableState;)V
+    invoke-static {}, Lcom/vlessforu/vpn/ui/SubscriptionScanMasterUi;->refresh()V
     invoke-interface {v1}, Landroidx/compose/runtime/State;->getValue()Ljava/lang/Object;
     move-result-object v4
     check-cast v4, Ljava/lang/Boolean;
