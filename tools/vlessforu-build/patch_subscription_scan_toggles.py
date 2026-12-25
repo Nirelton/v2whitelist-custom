@@ -722,6 +722,12 @@ for candidate in [p for d in smali_dirs for p in d.rglob("*.smali")]:
         "",
         data,
     )
+    # The current server flow is a merged pool, not a local-only list.
+    data = re.sub(
+        r"(?m)^\s*invoke-static \{\}, Lcom/vlessforu/vpn/data/LocalSourceSnapshot;->persistIfActive\(\)V\s*\n?",
+        "",
+        data,
+    )
     if replaced or data != candidate.read_text(encoding="utf-8", errors="replace"):
         candidate.write_text(data, encoding="utf-8")
 
