@@ -1,0 +1,704 @@
+#!/usr/bin/env python3
+"""Replace the phantom aggregate subscription with persistent per-source scan toggles."""
+from pathlib import Path
+import re
+import sys
+
+root = Path(sys.argv[1])
+smali_dirs = [p for p in root.iterdir() if p.is_dir() and p.name.startswith("smali")]
+
+def find_smali(rel: str) -> Path:
+    matches = [d / rel for d in smali_dirs if (d / rel).is_file()]
+    if len(matches) != 1:
+        raise SystemExit(f"Expected exactly one {rel}; found {[str(p) for p in matches]}")
+    return matches[0]
+
+def read(rel: str):
+    p = find_smali(rel)
+    return p, p.read_text(encoding="utf-8")
+
+def write(p: Path, text: str):
+    p.write_text(text, encoding="utf-8")
+
+def method_region(src: str, signature: str):
+    a = src.find(signature)
+    b = src.find(".end method", a)
+    if a < 0 or b < 0:
+        raise SystemExit("Missing method " + signature)
+    return a, b, src[a:b]
+
+def replace_method(src: str, signature: str, replacement: str) -> str:
+    a, b, _ = method_region(src, signature)
+    return src[:a] + replacement + src[b + len(".end method"):]
+
+# 1. Durable source participation flags. Missing keys default to ON so every
+# existing subscription is included immediately after upgrading.
+p, s = read("com/vlessforu/vpn/data/ServerRepository.smali")
+store = r""".class public final Lcom/vlessforu/vpn/data/SubscriptionScanStore;
+.super Ljava/lang/Object;
+
+.method public static isEnabled(Lcom/vlessforu/vpn/data/Subscription;)Z
+    .locals 4
+    invoke-virtual {p0}, Lcom/vlessforu/vpn/data/Subscription;->getId()Ljava/lang/String;
+    move-result-object v0
+    const-string v1, "scan_source_enabled_"
+    invoke-virtual {v1, v0}, Ljava/lang/String;->concat(Ljava/lang/String;)Ljava/lang/String;
+    move-result-object v1
+    invoke-static {}, Lcom/vlessforu/vpn/data/Prefs;->getMmkv()Lcom/tencent/mmkv/MMKV;
+    move-result-object v0
+    const/4 v2, 0x1
+    invoke-virtual {v0, v1, v2}, Lcom/tencent/mmkv/MMKV;->decodeBool(Ljava/lang/String;Z)Z
+    move-result v0
+    return v0
+.end method
+
+.method public static setEnabled(Lcom/vlessforu/vpn/data/Subscription;Z)V
+    .locals 4
+    invoke-virtual {p0}, Lcom/vlessforu/vpn/data/Subscription;->getId()Ljava/lang/String;
+    move-result-object v0
+    const-string v1, "scan_source_enabled_"
+    invoke-virtual {v1, v0}, Ljava/lang/String;->concat(Ljava/lang/String;)Ljava/lang/String;
+    move-result-object v1
+    invoke-static {}, Lcom/vlessforu/vpn/data/Prefs;->getMmkv()Lcom/tencent/mmkv/MMKV;
+    move-result-object v0
+    invoke-virtual {v0, v1, p1}, Lcom/tencent/mmkv/MMKV;->encode(Ljava/lang/String;Z)Z
+    return-void
+.end method
+
+.method public static toggle(Lcom/vlessforu/vpn/data/Subscription;)Z
+    .locals 2
+    invoke-static {p0}, Lcom/vlessforu/vpn/data/SubscriptionScanStore;->isEnabled(Lcom/vlessforu/vpn/data/Subscription;)Z
+    move-result v0
+    xor-int/lit8 v0, v0, 0x1
+    invoke-static {p0, v0}, Lcom/vlessforu/vpn/data/SubscriptionScanStore;->setEnabled(Lcom/vlessforu/vpn/data/Subscription;Z)V
+    return v0
+.end method
+
+.method public static areAllEnabled()Z
+    .locals 4
+    invoke-static {}, Lcom/vlessforu/vpn/data/ServerRepository;->getAllSourceSubscriptions()Ljava/util/List;
+    move-result-object v0
+    invoke-interface {v0}, Ljava/util/List;->iterator()Ljava/util/Iterator;
+    move-result-object v1
+    :scan_all_enabled_loop
+    invoke-interface {v1}, Ljava/util/Iterator;->hasNext()Z
+    move-result v2
+    if-eqz v2, :scan_all_enabled_yes
+    invoke-interface {v1}, Ljava/util/Iterator;->next()Ljava/lang/Object;
+    move-result-object v2
+    check-cast v2, Lcom/vlessforu/vpn/data/Subscription;
+    invoke-static {v2}, Lcom/vlessforu/vpn/data/SubscriptionScanStore;->isEnabled(Lcom/vlessforu/vpn/data/Subscription;)Z
+    move-result v3
+    if-eqz v3, :scan_all_enabled_no
+    goto :scan_all_enabled_loop
+    :scan_all_enabled_yes
+    const/4 v0, 0x1
+    return v0
+    :scan_all_enabled_no
+    const/4 v0, 0x0
+    return v0
+.end method
+
+.method public static setAllEnabled(Z)V
+    .locals 6
+    invoke-static {}, Lcom/vlessforu/vpn/data/ServerRepository;->getAllSourceSubscriptions()Ljava/util/List;
+    move-result-object v0
+    invoke-interface {v0}, Ljava/util/List;->iterator()Ljava/util/Iterator;
+    move-result-object v1
+    :scan_set_all_loop
+    invoke-interface {v1}, Ljava/util/Iterator;->hasNext()Z
+    move-result v2
+    if-eqz v2, :scan_set_all_done
+    invoke-interface {v1}, Ljava/util/Iterator;->next()Ljava/lang/Object;
+    move-result-object v2
+    check-cast v2, Lcom/vlessforu/vpn/data/Subscription;
+    invoke-virtual {v2}, Lcom/vlessforu/vpn/data/Subscription;->getId()Ljava/lang/String;
+    move-result-object v3
+    const-string v4, "scan_source_enabled_"
+    invoke-virtual {v4, v3}, Ljava/lang/String;->concat(Ljava/lang/String;)Ljava/lang/String;
+    move-result-object v4
+    invoke-static {}, Lcom/vlessforu/vpn/data/Prefs;->getMmkv()Lcom/tencent/mmkv/MMKV;
+    move-result-object v5
+    invoke-virtual {v5, v4, p0}, Lcom/tencent/mmkv/MMKV;->encode(Ljava/lang/String;Z)Z
+    goto :scan_set_all_loop
+    :scan_set_all_done
+    return-void
+.end method
+
+.method public static toggleAll()Z
+    .locals 2
+    invoke-static {}, Lcom/vlessforu/vpn/data/SubscriptionScanStore;->areAllEnabled()Z
+    move-result v0
+    xor-int/lit8 v1, v0, 0x1
+    invoke-static {v1}, Lcom/vlessforu/vpn/data/SubscriptionScanStore;->setAllEnabled(Z)V
+    return v1
+.end method
+"""
+store_path = root / "smali/com/vlessforu/vpn/data/SubscriptionScanStore.smali"
+store_path.parent.mkdir(parents=True, exist_ok=True)
+store_path.write_text(store, encoding="utf-8")
+
+action = r""".class public final Lcom/vlessforu/vpn/ui/SubscriptionScanToggleAction;
+.super Ljava/lang/Object;
+.implements Lkotlin/jvm/functions/Function0;
+.field private final source:Lcom/vlessforu/vpn/data/Subscription;
+.field private final state:Landroidx/compose/runtime/MutableState;
+.method public constructor <init>(Lcom/vlessforu/vpn/data/Subscription;Landroidx/compose/runtime/MutableState;)V
+    .locals 0
+    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+    iput-object p1, p0, Lcom/vlessforu/vpn/ui/SubscriptionScanToggleAction;->source:Lcom/vlessforu/vpn/data/Subscription;
+    iput-object p2, p0, Lcom/vlessforu/vpn/ui/SubscriptionScanToggleAction;->state:Landroidx/compose/runtime/MutableState;
+    return-void
+.end method
+.method public invoke()Ljava/lang/Object;
+    .locals 3
+    iget-object v0, p0, Lcom/vlessforu/vpn/ui/SubscriptionScanToggleAction;->source:Lcom/vlessforu/vpn/data/Subscription;
+    invoke-static {v0}, Lcom/vlessforu/vpn/data/SubscriptionScanStore;->toggle(Lcom/vlessforu/vpn/data/Subscription;)Z
+    move-result v0
+    invoke-static {v0}, Ljava/lang/Boolean;->valueOf(Z)Ljava/lang/Boolean;
+    move-result-object v1
+    iget-object v2, p0, Lcom/vlessforu/vpn/ui/SubscriptionScanToggleAction;->state:Landroidx/compose/runtime/MutableState;
+    invoke-interface {v2, v1}, Landroidx/compose/runtime/MutableState;->setValue(Ljava/lang/Object;)V
+    invoke-static {}, Lcom/vlessforu/vpn/data/ServerRepository;->rebuildScanPool()V
+    sget-object v0, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;
+    return-object v0
+.end method
+"""
+action_path = root / "smali/com/vlessforu/vpn/ui/SubscriptionScanToggleAction.smali"
+action_path.write_text(action, encoding="utf-8")
+
+master_action = r""".class public final Lcom/vlessforu/vpn/ui/SubscriptionScanMasterAction;
+.super Ljava/lang/Object;
+.implements Lkotlin/jvm/functions/Function0;
+.field private final state:Landroidx/compose/runtime/MutableState;
+.method public constructor <init>(Landroidx/compose/runtime/MutableState;)V
+    .locals 0
+    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+    iput-object p1, p0, Lcom/vlessforu/vpn/ui/SubscriptionScanMasterAction;->state:Landroidx/compose/runtime/MutableState;
+    return-void
+.end method
+.method public invoke()Ljava/lang/Object;
+    .locals 3
+    invoke-static {}, Lcom/vlessforu/vpn/data/SubscriptionScanStore;->toggleAll()Z
+    move-result v0
+    invoke-static {v0}, Ljava/lang/Boolean;->valueOf(Z)Ljava/lang/Boolean;
+    move-result-object v1
+    iget-object v2, p0, Lcom/vlessforu/vpn/ui/SubscriptionScanMasterAction;->state:Landroidx/compose/runtime/MutableState;
+    invoke-interface {v2, v1}, Landroidx/compose/runtime/MutableState;->setValue(Ljava/lang/Object;)V
+    invoke-static {}, Lcom/vlessforu/vpn/data/ServerRepository;->rebuildScanPool()V
+    sget-object v0, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;
+    return-object v0
+.end method
+"""
+master_action_path = root / "smali/com/vlessforu/vpn/ui/SubscriptionScanMasterAction.smali"
+master_action_path.write_text(master_action, encoding="utf-8")
+
+toggle_ui = r""".class public final Lcom/vlessforu/vpn/ui/SubscriptionScanToggleUi;
+.super Ljava/lang/Object;
+.method public static show(Lcom/vlessforu/vpn/data/Subscription;Landroidx/compose/runtime/GapComposer;)V
+    .locals 9
+    const v0, 0x53a1b207
+    invoke-virtual {p1, v0}, Landroidx/compose/runtime/GapComposer;->startReplaceGroup(I)V
+    invoke-virtual {p1}, Landroidx/compose/runtime/GapComposer;->rememberedValue()Ljava/lang/Object;
+    move-result-object v1
+    sget-object v0, Landroidx/compose/runtime/Composer$Companion;->Empty:Landroidx/compose/runtime/NeverEqualPolicy;
+    if-ne v1, v0, :scan_toggle_state_ready
+    invoke-static {p0}, Lcom/vlessforu/vpn/data/SubscriptionScanStore;->isEnabled(Lcom/vlessforu/vpn/data/Subscription;)Z
+    move-result v1
+    invoke-static {v1}, Ljava/lang/Boolean;->valueOf(Z)Ljava/lang/Boolean;
+    move-result-object v1
+    invoke-static {v1}, Landroidx/compose/runtime/Updater;->mutableStateOf$default(Ljava/lang/Object;)Landroidx/compose/runtime/ParcelableSnapshotMutableState;
+    move-result-object v1
+    invoke-virtual {p1, v1}, Landroidx/compose/runtime/GapComposer;->updateRememberedValue(Ljava/lang/Object;)V
+    :scan_toggle_state_ready
+    check-cast v1, Landroidx/compose/runtime/MutableState;
+    invoke-interface {v1}, Landroidx/compose/runtime/State;->getValue()Ljava/lang/Object;
+    move-result-object v0
+    check-cast v0, Ljava/lang/Boolean;
+    invoke-virtual {v0}, Ljava/lang/Boolean;->booleanValue()Z
+    move-result v0
+    if-eqz v0, :scan_toggle_off
+    const-string v2, "Сканирование: ВКЛ"
+    const-string v3, "Участвует в общем сканировании"
+    goto :scan_toggle_label_ready
+    :scan_toggle_off
+    const-string v2, "Сканирование: ВЫКЛ"
+    const-string v3, "Исключена из общего сканирования"
+    :scan_toggle_label_ready
+    new-instance v4, Lcom/vlessforu/vpn/ui/SubscriptionScanToggleAction;
+    invoke-direct {v4, p0, v1}, Lcom/vlessforu/vpn/ui/SubscriptionScanToggleAction;-><init>(Lcom/vlessforu/vpn/data/Subscription;Landroidx/compose/runtime/MutableState;)V
+    const/4 v5, 0x0
+    move-object v6, p1
+    const/4 v7, 0x0
+    const/4 v8, 0x0
+    invoke-static/range {v2 .. v8}, Lcom/vlessforu/vpn/ui/components/ModeBarKt;->NavigationRow(Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function0;ZLandroidx/compose/runtime/GapComposer;II)V
+    const/4 v0, 0x0
+    invoke-virtual {p1, v0}, Landroidx/compose/runtime/GapComposer;->end(Z)V
+    return-void
+.end method
+"""
+toggle_ui_path = root / "smali/com/vlessforu/vpn/ui/SubscriptionScanToggleUi.smali"
+toggle_ui_path.write_text(toggle_ui, encoding="utf-8")
+
+master_ui = r""".class public final Lcom/vlessforu/vpn/ui/SubscriptionScanMasterUi;
+.super Ljava/lang/Object;
+.method public static show(Landroidx/compose/runtime/GapComposer;)V
+    .locals 9
+    const v0, 0x53a1b208
+    invoke-virtual {p0, v0}, Landroidx/compose/runtime/GapComposer;->startReplaceGroup(I)V
+    invoke-virtual {p0}, Landroidx/compose/runtime/GapComposer;->rememberedValue()Ljava/lang/Object;
+    move-result-object v1
+    sget-object v0, Landroidx/compose/runtime/Composer$Companion;->Empty:Landroidx/compose/runtime/NeverEqualPolicy;
+    if-ne v1, v0, :scan_master_state_ready
+    invoke-static {}, Lcom/vlessforu/vpn/data/SubscriptionScanStore;->areAllEnabled()Z
+    move-result v1
+    invoke-static {v1}, Ljava/lang/Boolean;->valueOf(Z)Ljava/lang/Boolean;
+    move-result-object v1
+    invoke-static {v1}, Landroidx/compose/runtime/Updater;->mutableStateOf$default(Ljava/lang/Object;)Landroidx/compose/runtime/ParcelableSnapshotMutableState;
+    move-result-object v1
+    invoke-virtual {p0, v1}, Landroidx/compose/runtime/GapComposer;->updateRememberedValue(Ljava/lang/Object;)V
+    :scan_master_state_ready
+    check-cast v1, Landroidx/compose/runtime/MutableState;
+    invoke-interface {v1}, Landroidx/compose/runtime/State;->getValue()Ljava/lang/Object;
+    move-result-object v0
+    check-cast v0, Ljava/lang/Boolean;
+    invoke-virtual {v0}, Ljava/lang/Boolean;->booleanValue()Z
+    move-result v0
+    if-eqz v0, :scan_master_off
+    const-string v2, "Все подписки: ВКЛ"
+    const-string v3, "Выключить участие всех источников в сканировании"
+    goto :scan_master_label_ready
+    :scan_master_off
+    const-string v2, "Все подписки: ВЫКЛ"
+    const-string v3, "Включить все источники одним нажатием"
+    :scan_master_label_ready
+    new-instance v4, Lcom/vlessforu/vpn/ui/SubscriptionScanMasterAction;
+    invoke-direct {v4, v1}, Lcom/vlessforu/vpn/ui/SubscriptionScanMasterAction;-><init>(Landroidx/compose/runtime/MutableState;)V
+    const/4 v5, 0x0
+    move-object v6, p0
+    const/4 v7, 0x0
+    const/4 v8, 0x0
+    invoke-static/range {v2 .. v8}, Lcom/vlessforu/vpn/ui/components/ModeBarKt;->NavigationRow(Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function0;ZLandroidx/compose/runtime/GapComposer;II)V
+    const/4 v0, 0x0
+    invoke-virtual {p0, v0}, Landroidx/compose/runtime/GapComposer;->end(Z)V
+    return-void
+.end method
+"""
+master_ui_path = root / "smali/com/vlessforu/vpn/ui/SubscriptionScanMasterUi.smali"
+master_ui_path.write_text(master_ui, encoding="utf-8")
+
+# 2. Add the source toggles below every real subscription row, and a master switch
+# near the top of the existing subscriptions sheet.
+p, s = read("com/vlessforu/vpn/ui/components/SubscriptionsSheetKt$$ExternalSyntheticLambda0.smali")
+scenario_start = s.find("    if-eqz v4, :subscription_scenario_picker_skip")
+if scenario_start >= 0:
+    scenario_end = s.find("    :subscription_scenario_picker_skip", scenario_start)
+    if scenario_end < 0:
+        raise SystemExit("Scenario picker end label missing")
+    scenario_end += len("    :subscription_scenario_picker_skip")
+    s = s[:scenario_start] + s[scenario_end:]
+row_call = "    invoke-static/range {v2 .. v10}, Lcom/vlessforu/vpn/ui/components/ServerCardKt;->SubscriptionRow("
+if "SubscriptionScanToggleUi;->show" not in s:
+    at = s.find(row_call)
+    if at < 0:
+        raise SystemExit("SubscriptionRow rendering call not found")
+    end = s.find("\n", at)
+    s = s[:end+1] + "    invoke-static {v2, v12}, Lcom/vlessforu/vpn/ui/SubscriptionScanToggleUi;->show(Lcom/vlessforu/vpn/data/Subscription;Landroidx/compose/runtime/GapComposer;)V\n" + s[end+1:]
+refresh_call = "    invoke-static/range {v5 .. v11}, Lcom/vlessforu/vpn/ui/components/ModeBarKt;->NavigationRow("
+if "SubscriptionScanMasterUi;->show" not in s:
+    at = s.find(refresh_call)
+    if at < 0:
+        raise SystemExit("Refresh-all NavigationRow not found for master toggle")
+    end = s.find("\n", at)
+    s = s[:end+1] + "    invoke-static {v12}, Lcom/vlessforu/vpn/ui/SubscriptionScanMasterUi;->show(Landroidx/compose/runtime/GapComposer;)V\n" + s[end+1:]
+write(p, s)
+
+# 3. Remove the phantom subscription from the sheet input. The original source
+# list remains untouched and activeSubscriptionId always stays a real source.
+p, s = read("com/vlessforu/vpn/ui/components/ServerCardKt.smali")
+sig = ".method public static final SubscriptionsSheet("
+a, b, body = method_region(s, sig)
+phantom = """    invoke-static/range {p1 .. p1}, Lcom/vlessforu/vpn/data/PhantomSubscription;->withAllServers(Ljava/util/List;)Ljava/util/List;
+    move-result-object p1
+    invoke-static {}, Lcom/vlessforu/vpn/data/ScanAllSubscriptions;->isEnabled()Z
+    move-result v0
+    if-eqz v0, :phantom_subscription_not_active
+    const-string p2, "__all_servers__"
+    :phantom_subscription_not_active
+"""
+if phantom in body:
+    body = body.replace(phantom, "", 1)
+else:
+    if "PhantomSubscription;->withAllServers" in body:
+        raise SystemExit("Unexpected phantom row insertion layout")
+s = s[:a] + body + s[b:]
+write(p, s)
+
+# 4. Remove the old add-form destination selector and its save callback.
+p, s = read("com/vlessforu/vpn/ui/MainViewModel$addTunnels$2.smali")
+s = re.sub(
+    r"\s*invoke-static \{\}, Lcom/vlessforu/vpn/ui/SubscriptionScenarioState;->getSelected\(\)I\s*\n\s*move-result v10\s*\n\s*invoke-static \{v4, v10\}, Lcom/vlessforu/vpn/data/SubscriptionScenarioStore;->save\(Lcom/vlessforu/vpn/data/Subscription;I\)V\s*",
+    "\n",
+    s,
+)
+write(p, s)
+
+# 5. Replace the old source registry with the real persistent stores only.
+p, s = read("com/vlessforu/vpn/data/ServerRepository.smali")
+source_method = r""".method public static getAllSourceSubscriptions()Ljava/util/List;
+    .locals 6
+    new-instance v0, Ljava/util/LinkedHashMap;
+    invoke-direct {v0}, Ljava/util/LinkedHashMap;-><init>()V
+
+    invoke-static {}, Lcom/vlessforu/vpn/data/SubscriptionStore;->builtin()Lcom/vlessforu/vpn/data/Subscription;
+    move-result-object v1
+    invoke-virtual {v1}, Lcom/vlessforu/vpn/data/Subscription;->getId()Ljava/lang/String;
+    move-result-object v2
+    invoke-interface {v0, v2, v1}, Ljava/util/Map;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+
+    invoke-static {}, Lcom/vlessforu/vpn/data/ServerRepository;->localSubscription()Lcom/vlessforu/vpn/data/Subscription;
+    move-result-object v1
+    invoke-virtual {v1}, Lcom/vlessforu/vpn/data/Subscription;->getId()Ljava/lang/String;
+    move-result-object v2
+    invoke-interface {v0, v2, v1}, Ljava/util/Map;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+
+    sget-object v1, Lcom/vlessforu/vpn/data/SubscriptionStore;->_subscriptions:Lkotlinx/coroutines/flow/StateFlowImpl;
+    invoke-virtual {v1}, Lkotlinx/coroutines/flow/StateFlowImpl;->getValue()Ljava/lang/Object;
+    move-result-object v1
+    check-cast v1, Ljava/util/List;
+    invoke-interface {v1}, Ljava/util/List;->iterator()Ljava/util/Iterator;
+    move-result-object v2
+    :source_published_loop
+    invoke-interface {v2}, Ljava/util/Iterator;->hasNext()Z
+    move-result v3
+    if-eqz v3, :source_custom_start
+    invoke-interface {v2}, Ljava/util/Iterator;->next()Ljava/lang/Object;
+    move-result-object v3
+    check-cast v3, Lcom/vlessforu/vpn/data/Subscription;
+    invoke-virtual {v3}, Lcom/vlessforu/vpn/data/Subscription;->getId()Ljava/lang/String;
+    move-result-object v4
+    invoke-interface {v0, v4, v3}, Ljava/util/Map;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+    goto :source_published_loop
+
+    :source_custom_start
+    sget-object v1, Lcom/vlessforu/vpn/data/SubscriptionStore;->_custom:Lkotlinx/coroutines/flow/StateFlowImpl;
+    invoke-virtual {v1}, Lkotlinx/coroutines/flow/StateFlowImpl;->getValue()Ljava/lang/Object;
+    move-result-object v1
+    check-cast v1, Ljava/util/List;
+    invoke-interface {v1}, Ljava/util/List;->iterator()Ljava/util/Iterator;
+    move-result-object v2
+    :source_custom_loop
+    invoke-interface {v2}, Ljava/util/Iterator;->hasNext()Z
+    move-result v3
+    if-eqz v3, :source_done
+    invoke-interface {v2}, Ljava/util/Iterator;->next()Ljava/lang/Object;
+    move-result-object v3
+    check-cast v3, Lcom/vlessforu/vpn/data/Subscription;
+    invoke-virtual {v3}, Lcom/vlessforu/vpn/data/Subscription;->getId()Ljava/lang/String;
+    move-result-object v4
+    invoke-interface {v0, v4, v3}, Ljava/util/Map;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+    goto :source_custom_loop
+
+    :source_done
+    new-instance v1, Ljava/util/ArrayList;
+    invoke-interface {v0}, Ljava/util/Map;->values()Ljava/util/Collection;
+    move-result-object v2
+    invoke-direct {v1, v2}, Ljava/util/ArrayList;-><init>(Ljava/util/Collection;)V
+    return-object v1
+.end method
+"""
+s = replace_method(s, ".method public static getAllSourceSubscriptions()Ljava/util/List;", source_method)
+
+# Build one pool from every enabled real source. The active subscription is not
+# substituted, and no whitelist/blacklist scenario assignment can hide a source.
+aggregate_method = r""".method public static getAllSubscriptionServers()Ljava/util/List;
+    .locals 14
+    new-instance v0, Ljava/util/LinkedHashMap;
+    invoke-direct {v0}, Ljava/util/LinkedHashMap;-><init>()V
+    invoke-static {}, Lcom/vlessforu/vpn/data/ServerRepository;->getAllSourceSubscriptions()Ljava/util/List;
+    move-result-object v1
+    invoke-static {}, Lcom/vlessforu/vpn/data/WarpMode;->isEnabled()Z
+    move-result v8
+    invoke-interface {v1}, Ljava/util/List;->iterator()Ljava/util/Iterator;
+    move-result-object v2
+
+    :scan_sources_loop
+    invoke-interface {v2}, Ljava/util/Iterator;->hasNext()Z
+    move-result v3
+    if-eqz v3, :scan_sources_done
+    invoke-interface {v2}, Ljava/util/Iterator;->next()Ljava/lang/Object;
+    move-result-object v3
+    check-cast v3, Lcom/vlessforu/vpn/data/Subscription;
+
+    invoke-static {v3}, Lcom/vlessforu/vpn/data/SubscriptionScanStore;->isEnabled(Lcom/vlessforu/vpn/data/Subscription;)Z
+    move-result v9
+    if-eqz v9, :scan_sources_loop
+
+    invoke-static {v3}, Lcom/vlessforu/vpn/data/ServerRepository;->loadServers(Lcom/vlessforu/vpn/data/Subscription;)Ljava/util/List;
+    move-result-object v4
+    if-eqz v4, :scan_sources_loop
+
+    invoke-virtual {v3}, Lcom/vlessforu/vpn/data/Subscription;->getId()Ljava/lang/String;
+    move-result-object v10
+    invoke-interface {v4}, Ljava/util/List;->size()I
+    move-result v11
+    new-instance v12, Ljava/lang/StringBuilder;
+    const-string v13, "source="
+    invoke-direct {v12, v13}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
+    invoke-virtual {v12, v10}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+    move-result-object v12
+    const-string v13, " enabled=true loaded="
+    invoke-virtual {v12, v13}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+    move-result-object v12
+    invoke-virtual {v12, v11}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
+    move-result-object v12
+    invoke-virtual {v12}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+    move-result-object v13
+    const/4 v10, 0x4
+    const-string v11, "VFU-SCAN"
+    const/4 v12, 0x0
+    invoke-static {v10, v11, v13, v12}, Lcom/vlessforu/vpn/diagnostics/AppLog;->log(ILjava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)V
+
+    invoke-interface {v4}, Ljava/util/List;->iterator()Ljava/util/Iterator;
+    move-result-object v5
+    :scan_source_servers_loop
+    invoke-interface {v5}, Ljava/util/Iterator;->hasNext()Z
+    move-result v6
+    if-eqz v6, :scan_sources_loop
+    invoke-interface {v5}, Ljava/util/Iterator;->next()Ljava/lang/Object;
+    move-result-object v6
+    check-cast v6, Lcom/vlessforu/vpn/core/ServerProfile;
+    invoke-static {v6}, Lcom/vlessforu/vpn/data/WarpProfile;->isWarp(Lcom/vlessforu/vpn/core/ServerProfile;)Z
+    move-result v7
+    if-ne v7, v8, :scan_source_servers_loop
+    invoke-static {v3, v6}, Lcom/vlessforu/vpn/data/WarpProfile;->poolId(Lcom/vlessforu/vpn/data/Subscription;Lcom/vlessforu/vpn/core/ServerProfile;)Ljava/lang/String;
+    move-result-object v7
+    invoke-interface {v0, v7}, Ljava/util/Map;->containsKey(Ljava/lang/Object;)Z
+    move-result v9
+    if-nez v9, :scan_source_servers_loop
+    invoke-static {v6, v7}, Lcom/vlessforu/vpn/data/WarpProfile;->copyWithPoolId(Lcom/vlessforu/vpn/core/ServerProfile;Ljava/lang/String;)Lcom/vlessforu/vpn/core/ServerProfile;
+    move-result-object v6
+    invoke-interface {v0, v7, v6}, Ljava/util/Map;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+    goto :scan_source_servers_loop
+
+    :scan_sources_done
+    new-instance v1, Ljava/util/ArrayList;
+    invoke-interface {v0}, Ljava/util/Map;->values()Ljava/util/Collection;
+    move-result-object v2
+    invoke-direct {v1, v2}, Ljava/util/ArrayList;-><init>(Ljava/util/Collection;)V
+    invoke-interface {v1}, Ljava/util/List;->size()I
+    move-result v10
+    new-instance v12, Ljava/lang/StringBuilder;
+    const-string v13, "TOTAL_ENABLED="
+    invoke-direct {v12, v13}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
+    invoke-virtual {v12, v10}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
+    move-result-object v12
+    invoke-virtual {v12}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+    move-result-object v13
+    const/4 v10, 0x4
+    const-string v11, "VFU-SCAN"
+    const/4 v12, 0x0
+    invoke-static {v10, v11, v13, v12}, Lcom/vlessforu/vpn/diagnostics/AppLog;->log(ILjava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)V
+    return-object v1
+.end method
+"""
+s = replace_method(s, ".method public static getAllSubscriptionServers()Ljava/util/List;", aggregate_method)
+
+pool_method = r""".method public static rebuildScanPool()V
+    .locals 3
+    invoke-static {}, Lcom/vlessforu/vpn/data/ServerRepository;->getAllSubscriptionServers()Ljava/util/List;
+    move-result-object v1
+    sget-object v0, Lcom/vlessforu/vpn/data/ServerRepository;->_servers:Lkotlinx/coroutines/flow/StateFlowImpl;
+    const/4 v2, 0x0
+    invoke-virtual {v0, v2, v1}, Lkotlinx/coroutines/flow/StateFlowImpl;->updateState(Ljava/lang/Object;Ljava/lang/Object;)Z
+    return-void
+.end method
+"""
+s = replace_method(s, ".method public static rebuildScanPool()V", pool_method)
+
+# updatePingsAllSubscriptions now iterates all real sources (builtin/local/custom),
+# so results are persisted back to each original subscription rather than a phantom.
+ping_method = r""".method public static updatePingsAllSubscriptions(Ljava/util/Map;)V
+    .locals 4
+    invoke-static {}, Lcom/vlessforu/vpn/data/ServerRepository;->getAllSourceSubscriptions()Ljava/util/List;
+    move-result-object v0
+    invoke-interface {v0}, Ljava/util/List;->iterator()Ljava/util/Iterator;
+    move-result-object v1
+    :update_all_source_ping_loop
+    invoke-interface {v1}, Ljava/util/Iterator;->hasNext()Z
+    move-result v2
+    if-eqz v2, :update_all_source_ping_done
+    invoke-interface {v1}, Ljava/util/Iterator;->next()Ljava/lang/Object;
+    move-result-object v2
+    check-cast v2, Lcom/vlessforu/vpn/data/Subscription;
+    invoke-static {p0, v2}, Lcom/vlessforu/vpn/data/ServerRepository;->updatePingsForSubscription(Ljava/util/Map;Lcom/vlessforu/vpn/data/Subscription;)V
+    goto :update_all_source_ping_loop
+    :update_all_source_ping_done
+    return-void
+.end method
+"""
+s = replace_method(s, ".method public static updatePingsAllSubscriptions(Ljava/util/Map;)V", ping_method)
+
+# Remove the virtual-source fast path from ordinary profile loading.
+sig = ".method public static loadServers(Lcom/vlessforu/vpn/data/Subscription;)Ljava/util/List;"
+a, b, body = method_region(s, sig)
+marker = ":virtual_subscription_load_normal"
+mi = body.find(marker)
+if mi < 0:
+    raise SystemExit("Virtual loadServers entry label missing")
+tail = body[mi + len(marker):]
+s = s[:a] + sig + "\n    .locals 40\n" + tail + s[b:]
+write(p, s)
+
+# 6. SubscriptionStore returns only actual subscriptions. Preserve local snapshotting,
+# but remove all virtual-ID branches and mode-state side effects.
+p, s = read("com/vlessforu/vpn/data/SubscriptionStore.smali")
+sig = ".method public static get(Ljava/lang/String;)Lcom/vlessforu/vpn/data/Subscription;"
+a, b, body = method_region(s, sig)
+marker = ":virtual_subscription_normal_lookup"
+mi = body.find(marker)
+if mi < 0:
+    raise SystemExit("SubscriptionStore.get virtual branch marker missing")
+tail = body[mi + len(marker):]
+s = s[:a] + sig + "\n    .locals 3\n" + tail + s[b:]
+
+sig = ".method public static getActive()Lcom/vlessforu/vpn/data/Subscription;"
+a, b, body = method_region(s, sig)
+marker = ":virtual_get_active_real"
+mi = body.find(marker)
+if mi < 0:
+    raise SystemExit("SubscriptionStore.getActive virtual branch marker missing")
+tail = body[mi + len(marker):]
+replacement = sig + "\n    .locals 1\n" + tail
+s = s[:a] + replacement + s[b + len(".end method"):]
+
+sig = ".method public static setActive(Ljava/lang/String;)V"
+a, b, body = method_region(s, sig)
+marker = ":normal_subscription_selected"
+mi = body.find(marker)
+if mi < 0:
+    raise SystemExit("SubscriptionStore.setActive normal path marker missing")
+tail = body[mi + len(marker):]
+tail = re.sub(
+    r"\s*const/4 v1, 0x0\s*\n\s*invoke-static \{v1\}, Lcom/vlessforu/vpn/data/ScanAllSubscriptions;->setEnabled\(Z\)V",
+    "",
+    tail,
+    count=1,
+)
+replacement = (
+    sig + "\n    .locals 6\n"
+    "    invoke-static {}, Lcom/vlessforu/vpn/data/LocalSourceSnapshot;->persistIfActive()V\n"
+    + tail
+)
+s = s[:a] + replacement + s[b + len(".end method"):]
+write(p, s)
+
+# 7. Remove the phantom-selection path from the source-row click callback.
+p, s = read("com/vlessforu/vpn/ui/MainViewModel$$ExternalSyntheticLambda1.smali")
+start = s.find('    const-string v7, "__all_servers__"')
+if start >= 0:
+    end_label = s.find("    :phantom_real_subscription", start)
+    if end_label < 0:
+        raise SystemExit("Phantom click callback end label missing")
+    end = s.find("\n", end_label)
+    s = s[:start] + s[end+1:]
+s = s.replace(
+    "    const/4 v7, 0x0\n    invoke-static {v7}, Lcom/vlessforu/vpn/data/ScanAllSubscriptions;->setEnabled(Z)V\n",
+    "",
+)
+write(p, s)
+
+# 8. The scan always uses the enabled-source pool. Remove the obsolete phantom
+# country-filter namespace and keep country exclusions keyed to the real source ID.
+p, s = read("com/vlessforu/vpn/ui/MainViewModel.smali")
+s = s.replace(
+    "    invoke-static {}, Lcom/vlessforu/vpn/data/ScanAllSubscriptions;->isEnabled()Z\n    move-result v6",
+    "    const/4 v6, 0x1",
+)
+s = s.replace('" all_sources="', '" enabled_sources="')
+write(p, s)
+
+p, s = read("com/vlessforu/vpn/ui/MainActivityKt$MainScreen$3$1$3$43$1.smali")
+s = re.sub(
+    r"\s*invoke-static \{\}, Lcom/vlessforu/vpn/data/ScanAllSubscriptions;->isEnabled\(\)Z\s*\n\s*move-result v0\s*\n\s*if-eqz v0, :phantom_country_filter_key_ready\s*\n\s*const-string p1, \"__all_servers__\"\s*\n\s*:phantom_country_filter_key_ready\s*",
+    "\n",
+    s,
+)
+write(p, s)
+
+# 9. Persist scan results per real source, never to the active subscription's cache
+# as one merged list.
+p, s = read("com/vlessforu/vpn/ui/MainViewModel$addTunnels$2.smali")
+s = s.replace(
+    """    invoke-static {}, Lcom/vlessforu/vpn/data/ScanAllSubscriptions;->isEnabled()Z
+    move-result v1
+    if-eqz v1, :scan_all_flush_done
+    invoke-static {v0}, Lcom/vlessforu/vpn/data/ServerRepository;->updatePingsAllSubscriptions(Ljava/util/Map;)V
+    :scan_all_flush_done""",
+    """    invoke-static {v0}, Lcom/vlessforu/vpn/data/ServerRepository;->updatePingsAllSubscriptions(Ljava/util/Map;)V
+    :scan_all_flush_done""",
+)
+s = re.sub(
+    r"\s*invoke-static \{\}, Lcom/vlessforu/vpn/data/ScanAllSubscriptions;->isEnabled\(\)Z\s*\n\s*move-result v0\s*\n\s*if-nez v0, :scan_all_skip_final_persist\s*\n\s*invoke-static \{\}, Lcom/vlessforu/vpn/data/SubscriptionStore;->getActive\(\)Lcom/vlessforu/vpn/data/Subscription;\s*\n\s*move-result-object v0\s*\n\s*invoke-static \{\}, Lcom/vlessforu/vpn/data/ServerRepository;->getCurrent\(\)Ljava/util/List;\s*\n\s*move-result-object v4\s*\n\s*invoke-static \{v0, v4\}, Lcom/vlessforu/vpn/data/ServerRepository;->persist\(Lcom/vlessforu/vpn/data/Subscription;Ljava/util/List;\)V\s*\n\s*:scan_all_skip_final_persist",
+    "\n    :scan_all_skip_final_persist",
+    s,
+    count=1,
+)
+s = re.sub(
+    r"\s*invoke-static \{\}, Lcom/vlessforu/vpn/ui/SubscriptionScenarioState;->getSelected\(\)I\s*\n\s*move-result v10\s*\n\s*invoke-static \{v4, v10\}, Lcom/vlessforu/vpn/data/SubscriptionScenarioStore;->save\(Lcom/vlessforu/vpn/data/Subscription;I\)V",
+    "",
+    s,
+)
+write(p, s)
+
+# 10. The normal active source is no longer virtual; current source remains selected,
+# while each enabled source contributes to the scanner's pool independently.
+# Delete obsolete phantom/scenario implementation classes.
+for rel in (
+    "com/vlessforu/vpn/data/PhantomSubscription.smali",
+    "com/vlessforu/vpn/data/ScanAllSubscriptions.smali",
+    "com/vlessforu/vpn/data/SubscriptionScenarioStore.smali",
+    "com/vlessforu/vpn/ui/ScanAllSubscriptionsToggle.smali",
+    "com/vlessforu/vpn/ui/SubscriptionScenarioState.smali",
+    "com/vlessforu/vpn/ui/SubscriptionScenarioCycleAction.smali",
+    "com/vlessforu/vpn/ui/SubscriptionScenarioUi.smali",
+):
+    for d in smali_dirs:
+        candidate = d / rel
+        if candidate.exists():
+            candidate.unlink()
+
+# Verify that the runtime no longer references phantom selection, old scenario
+# filtering, or the all-subscription mode flag.
+all_smali = [p for d in smali_dirs for p in d.rglob("*.smali")]
+joined = "\n".join(p.read_text(encoding="utf-8", errors="replace") for p in all_smali)
+for forbidden in (
+    "PhantomSubscription;",
+    "ScanAllSubscriptions;",
+    "SubscriptionScenarioStore;",
+    'const-string v7, "__all_servers__"',
+):
+    if forbidden in joined:
+        raise SystemExit("Legacy phantom/scenario reference remains: " + forbidden)
+
+repo_text = find_smali("com/vlessforu/vpn/data/ServerRepository.smali").read_text(encoding="utf-8")
+_, _, aggregate = method_region(repo_text, ".method public static getAllSubscriptionServers()Ljava/util/List;")
+assert "SubscriptionScanStore;->isEnabled" in aggregate
+assert "SubscriptionScenarioStore;" not in aggregate
+assert "getAllSourceSubscriptions()Ljava/util/List;" in aggregate
+assert "WarpProfile;->poolId" in aggregate
+assert "TOTAL_ENABLED=" in aggregate
+_, _, rebuild = method_region(repo_text, ".method public static rebuildScanPool()V")
+assert "getAllSubscriptionServers()Ljava/util/List;" in rebuild
+assert "getActive()" not in rebuild
+
+store_text = store_path.read_text(encoding="utf-8")
+for token in ("scan_source_enabled_", "decodeBool", "encode", "toggleAll()Z", "areAllEnabled()Z"):
+    assert token in store_text
+
+sheet_text = find_smali("com/vlessforu/vpn/ui/components/SubscriptionsSheetKt$$ExternalSyntheticLambda0.smali").read_text(encoding="utf-8")
+assert "SubscriptionScanToggleUi;->show" in sheet_text
+assert "SubscriptionScanMasterUi;->show" in sheet_text
+assert "SubscriptionScenarioUi;" not in sheet_text
+
+print("Per-subscription scan toggles installed. All enabled real sources are merged for every scan; active subscription remains normal; phantom and ЧС/БС add-form assignment removed.")
