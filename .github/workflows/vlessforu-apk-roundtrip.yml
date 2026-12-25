@@ -440,6 +440,8 @@ jobs:
           path: |
             output/vlessforu-custom.apk
             output/yandex-diagnostics/api.txt
+            output/subscription-row-full.txt
+            output/scan-source-ui-diagnostics.txt
             output/signature-verification.txt
             output/package-metadata.txt
             output/SHA256SUMS.txt
