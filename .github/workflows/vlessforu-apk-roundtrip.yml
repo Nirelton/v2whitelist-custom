@@ -249,6 +249,9 @@ jobs:
           # owns a persistent scan-enabled flag. This must run after legacy patchers.
           python3 -m py_compile tools/vlessforu-build/patch_subscription_scan_toggles.py
           python3 tools/vlessforu-build/patch_subscription_scan_toggles.py output/decoded
+          python3 -m py_compile tools/vlessforu-build/diagnose_scan_and_subscription_ui.py
+          python3 tools/vlessforu-build/diagnose_scan_and_subscription_ui.py output/decoded > output/scan-source-ui-diagnostics.txt
+          cat output/scan-source-ui-diagnostics.txt
           grep -F 'SubscriptionScanStore;->isEnabled' output/decoded/smali*/com/vlessforu/vpn/data/ServerRepository.smali >/dev/null
           grep -F 'SubscriptionScanToggleUi;->show' output/decoded/smali*/com/vlessforu/vpn/ui/components/SubscriptionsSheetKt\$\$ExternalSyntheticLambda0.smali >/dev/null
           grep -F 'SubscriptionScanMasterUi;->show' output/decoded/smali*/com/vlessforu/vpn/ui/components/SubscriptionsSheetKt\$\$ExternalSyntheticLambda0.smali >/dev/null
