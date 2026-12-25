@@ -3,9 +3,9 @@
 
 The shared scan pool encodes source identity into ordinary profile IDs:
   __pool__:builtin:<original-id>
-Other sources use their own prefix. In single-source mode the active builtin
-subscription has its original, unprefixed IDs. WARP profiles have a global
-pool ID and are deliberately excluded from this VLESS-source rule.
+The final scan pipeline passes a source-tagged shared pool to the selector.
+WARP profiles have a global pool ID and are deliberately excluded from this
+VLESS-source rule.
 
 When whitelist mode is active, prefer LTE profiles from the builtin VlessForU
 source if at least one exists. Keep every profile from every other source.
@@ -143,16 +143,13 @@ if final_body.count("isBuiltinLteTarget(") != 2 or final_body.count("->isLte()Z"
     raise SystemExit("Source-aware LTE probe/filter or regional LTE rule is missing")
 if "if-eqz p2, :cond_b" in final_body:
     raise SystemExit("Global whitelist/blacklist LTE branch survived")
-if "__pool__:builtin:" not in src or "ScanAllSubscriptions;" in src:
-    raise SystemExit("Builtin source identity check is missing or legacy aggregate mode leaked in")
+if "__pool__:builtin:" not in src:
+    raise SystemExit("Builtin source identity check is missing")
 if "WarpProfile;->isWarp" not in src:
     raise SystemExit("WARP exclusion guard is missing")
-if "->isBuiltin()Z" not in src:
-    raise SystemExit("Single-source builtin identity check is missing")
-
 # Behaviour-level regression examples: builtin LTE is preferred only in
 # whitelist mode; all custom/blacklist candidates are retained.
-def simulate(items, whitelist, flat_builtin=False):
+def simulate(items, whitelist):
     if not whitelist:
         return list(items)
     def is_builtin(item):
@@ -173,8 +170,5 @@ assert simulate(mixed, True) == mixed[1:]
 assert simulate(mixed, False) == mixed
 assert simulate([("builtin-pool", False, False), ("blacklist", True, False)], True) == [
     ("builtin-pool", False, False), ("blacklist", True, False)
-]
-assert simulate([("flat-active", False, False), ("flat-active", True, False)], True) == [
-    ("flat-active", False, False), ("flat-active", True, False)
 ]
 print("Whitelist LTE preference now filters only builtin VlessForU profiles; custom/blacklist sources and WARP remain unchanged.")
