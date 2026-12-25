@@ -47,8 +47,6 @@ replacement = """    :goto_4
     # builtin VlessForU source has LTE candidates before changing anything.
     # All other source IDs are passed through unchanged.
     if-eqz p2, :goto_7
-    invoke-static {}, Lcom/vlessforu/vpn/servers/ServerSelector;->isBuiltinFlatSourceActive()Z
-    move-result v12
     const/4 v11, 0x0
     invoke-interface {v5}, Ljava/lang/Iterable;->iterator()Ljava/util/Iterator;
     move-result-object v6
@@ -59,7 +57,7 @@ replacement = """    :goto_4
     invoke-interface {v6}, Ljava/util/Iterator;->next()Ljava/lang/Object;
     move-result-object v8
     check-cast v8, Lcom/vlessforu/vpn/core/ServerProfile;
-    invoke-static {v8, v12}, Lcom/vlessforu/vpn/servers/ServerSelector;->isBuiltinLteTarget(Lcom/vlessforu/vpn/core/ServerProfile;Z)Z
+    invoke-static {v8}, Lcom/vlessforu/vpn/servers/ServerSelector;->isBuiltinLteTarget(Lcom/vlessforu/vpn/core/ServerProfile;)Z
     move-result v9
     if-eqz v9, :vfu_builtin_lte_probe
     invoke-virtual {v8}, Lcom/vlessforu/vpn/core/ServerProfile;->isLte()Z
@@ -82,7 +80,7 @@ replacement = """    :goto_4
     add-int/lit8 v7, v7, 0x1
     move-object v9, v8
     check-cast v9, Lcom/vlessforu/vpn/core/ServerProfile;
-    invoke-static {v9, v12}, Lcom/vlessforu/vpn/servers/ServerSelector;->isBuiltinLteTarget(Lcom/vlessforu/vpn/core/ServerProfile;Z)Z
+    invoke-static {v9}, Lcom/vlessforu/vpn/servers/ServerSelector;->isBuiltinLteTarget(Lcom/vlessforu/vpn/core/ServerProfile;)Z
     move-result v10
     # Keep every non-builtin source exactly as it entered this selector.
     if-eqz v10, :vfu_builtin_lte_keep
@@ -101,23 +99,7 @@ body = body[:start] + replacement + body[end + len("    :goto_7\n"):]
 # The helpers make source identity explicit without changing ServerProfile's
 # serialized data or any subscription's stored configuration.
 helpers = """
-.method public static isBuiltinFlatSourceActive()Z
-    .locals 2
-    invoke-static {}, Lcom/vlessforu/vpn/data/ScanAllSubscriptions;->isEnabled()Z
-    move-result v0
-    if-nez v0, :vfu_builtin_flat_source_no
-    invoke-static {}, Lcom/vlessforu/vpn/data/SubscriptionStore;->getActive()Lcom/vlessforu/vpn/data/Subscription;
-    move-result-object v0
-    if-eqz v0, :vfu_builtin_flat_source_no
-    invoke-virtual {v0}, Lcom/vlessforu/vpn/data/Subscription;->isBuiltin()Z
-    move-result v0
-    return v0
-    :vfu_builtin_flat_source_no
-    const/4 v0, 0x0
-    return v0
-.end method
-
-.method public static isBuiltinLteTarget(Lcom/vlessforu/vpn/core/ServerProfile;Z)Z
+.method public static isBuiltinLteTarget(Lcom/vlessforu/vpn/core/ServerProfile;)Z
     .locals 2
     # WARP imports are globally de-duplicated and are not part of this VLESS rule.
     invoke-static {p0}, Lcom/vlessforu/vpn/data/WarpProfile;->isWarp(Lcom/vlessforu/vpn/core/ServerProfile;)Z
@@ -132,9 +114,9 @@ helpers = """
     invoke-virtual {v0, v1}, Ljava/lang/String;->startsWith(Ljava/lang/String;)Z
     move-result v0
     if-nez v0, :vfu_builtin_lte_yes
-    # In a non-aggregate view every unprefixed profile belongs to the active
-    # source. Only treat it as builtin when that active source really is builtin.
-    move v0, p1
+    # The final scan architecture always feeds this selector a source-tagged
+    # shared pool. Unprefixed custom profiles must never be treated as builtin.
+    const/4 v0, 0x0
     return v0
     :vfu_builtin_lte_yes
     const/4 v0, 0x1
@@ -144,7 +126,7 @@ helpers = """
 if "->isBuiltinLteTarget(" not in src:
     insert_at = src.find(signature)
     src = src[:insert_at] + helpers + "\n" + src[insert_at:]
-elif "isBuiltinFlatSourceActive()Z" not in src:
+elif "isBuiltinLteTarget(Lcom/vlessforu/vpn/core/ServerProfile;)Z" not in src:
     raise SystemExit("Only one of the source-aware LTE helper methods exists")
 src = src[:src.find(signature)] + body + src[src.find(".end method", src.find(signature)):]
 path.write_text(src, encoding="utf-8")
@@ -161,8 +143,8 @@ if final_body.count("isBuiltinLteTarget(") != 2 or final_body.count("->isLte()Z"
     raise SystemExit("Source-aware LTE probe/filter or regional LTE rule is missing")
 if "if-eqz p2, :cond_b" in final_body:
     raise SystemExit("Global whitelist/blacklist LTE branch survived")
-if "__pool__:builtin:" not in src or "ScanAllSubscriptions;->isEnabled()Z" not in src:
-    raise SystemExit("Builtin source identity checks are missing")
+if "__pool__:builtin:" not in src or "ScanAllSubscriptions;" in src:
+    raise SystemExit("Builtin source identity check is missing or legacy aggregate mode leaked in")
 if "WarpProfile;->isWarp" not in src:
     raise SystemExit("WARP exclusion guard is missing")
 if "->isBuiltin()Z" not in src:
@@ -175,8 +157,7 @@ def simulate(items, whitelist, flat_builtin=False):
         return list(items)
     def is_builtin(item):
         source, is_lte, is_warp = item
-        return not is_warp and (source == "builtin-pool" or
-                                (flat_builtin and source == "flat-active"))
+        return not is_warp and source == "builtin-pool"
     if not any(is_builtin(x) and x[1] for x in items):
         return list(items)
     return [x for x in items if not is_builtin(x) or x[1]]
@@ -193,7 +174,7 @@ assert simulate(mixed, False) == mixed
 assert simulate([("builtin-pool", False, False), ("blacklist", True, False)], True) == [
     ("builtin-pool", False, False), ("blacklist", True, False)
 ]
-assert simulate([("flat-active", False, False), ("flat-active", True, False)], True, True) == [
-    ("flat-active", True, False)
+assert simulate([("flat-active", False, False), ("flat-active", True, False)], True) == [
+    ("flat-active", False, False), ("flat-active", True, False)
 ]
 print("Whitelist LTE preference now filters only builtin VlessForU profiles; custom/blacklist sources and WARP remain unchanged.")
