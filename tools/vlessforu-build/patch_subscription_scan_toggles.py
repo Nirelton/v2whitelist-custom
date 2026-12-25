@@ -538,47 +538,85 @@ tail = body[mi + len(marker):]
 s = s[:a] + sig + "\n    .locals 40\n" + tail + s[b:]
 write(p, s)
 
-# 6. SubscriptionStore returns only actual subscriptions. Preserve local snapshotting,
-# but remove all virtual-ID branches and mode-state side effects.
+# 6. SubscriptionStore returns only actual subscriptions. Replace both lookups
+# explicitly instead of trimming old synthetic branches; migrate a persisted
+# "__all_servers__" active ID back to builtin so no ghost row survives upgrade.
 p, s = read("com/vlessforu/vpn/data/SubscriptionStore.smali")
-sig = ".method public static get(Ljava/lang/String;)Lcom/vlessforu/vpn/data/Subscription;"
-a, b, body = method_region(s, sig)
-marker = ":virtual_subscription_normal_lookup"
-mi = body.find(marker)
-if mi < 0:
-    raise SystemExit("SubscriptionStore.get virtual branch marker missing")
-tail = body[mi + len(marker):]
-s = s[:a] + sig + "\n    .locals 3\n" + tail + s[b:]
 
-sig = ".method public static getActive()Lcom/vlessforu/vpn/data/Subscription;"
-a, b, body = method_region(s, sig)
-marker = ":virtual_get_active_real"
-mi = body.find(marker)
-if mi < 0:
-    raise SystemExit("SubscriptionStore.getActive virtual branch marker missing")
-tail = body[mi + len(marker):]
-replacement = sig + "\n    .locals 1\n" + tail
-s = s[:a] + replacement + s[b + len(".end method"):]
+get_method = r""".method public static get(Ljava/lang/String;)Lcom/vlessforu/vpn/data/Subscription;
+    .locals 3
+    sget-object v0, Lcom/vlessforu/vpn/data/SubscriptionStore;->_subscriptions:Lkotlinx/coroutines/flow/StateFlowImpl;
+    invoke-virtual {v0}, Lkotlinx/coroutines/flow/StateFlowImpl;->getValue()Ljava/lang/Object;
+    move-result-object v0
+    check-cast v0, Ljava/lang/Iterable;
+    invoke-interface {v0}, Ljava/lang/Iterable;->iterator()Ljava/util/Iterator;
+    move-result-object v0
+    :real_subscription_lookup_loop
+    invoke-interface {v0}, Ljava/util/Iterator;->hasNext()Z
+    move-result v1
+    if-eqz v1, :real_subscription_not_found
+    invoke-interface {v0}, Ljava/util/Iterator;->next()Ljava/lang/Object;
+    move-result-object v1
+    move-object v2, v1
+    check-cast v2, Lcom/vlessforu/vpn/data/Subscription;
+    invoke-virtual {v2}, Lcom/vlessforu/vpn/data/Subscription;->getId()Ljava/lang/String;
+    move-result-object v2
+    invoke-static {v2, p0}, Lkotlin/jvm/internal/Intrinsics;->areEqual(Ljava/lang/Object;Ljava/lang/Object;)Z
+    move-result v2
+    if-eqz v2, :real_subscription_lookup_loop
+    check-cast v1, Lcom/vlessforu/vpn/data/Subscription;
+    return-object v1
+    :real_subscription_not_found
+    const/4 v0, 0x0
+    return-object v0
+.end method
+"""
+s = replace_method(s, ".method public static get(Ljava/lang/String;)Lcom/vlessforu/vpn/data/Subscription;", get_method)
+
+active_method = r""".method public static getActive()Lcom/vlessforu/vpn/data/Subscription;
+    .locals 4
+    sget-object v0, Lcom/vlessforu/vpn/data/SubscriptionStore;->_activeId:Lkotlinx/coroutines/flow/StateFlowImpl;
+    invoke-virtual {v0}, Lkotlinx/coroutines/flow/StateFlowImpl;->getValue()Ljava/lang/Object;
+    move-result-object v1
+    const-string v2, "__all_servers__"
+    invoke-virtual {v2, v1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    move-result v2
+    if-eqz v2, :real_active_id_ready
+    const-string v1, "builtin"
+    sget-object v0, Lcom/vlessforu/vpn/data/SubscriptionStore;->_activeId:Lkotlinx/coroutines/flow/StateFlowImpl;
+    const/4 v2, 0x0
+    invoke-virtual {v0, v2, v1}, Lkotlinx/coroutines/flow/StateFlowImpl;->updateState(Ljava/lang/Object;Ljava/lang/Object;)Z
+    :real_active_id_ready
+    sget-object v0, Lcom/vlessforu/vpn/data/SubscriptionStore;->_activeId:Lkotlinx/coroutines/flow/StateFlowImpl;
+    invoke-virtual {v0}, Lkotlinx/coroutines/flow/StateFlowImpl;->getValue()Ljava/lang/Object;
+    move-result-object v0
+    check-cast v0, Ljava/lang/String;
+    invoke-static {v0}, Lcom/vlessforu/vpn/data/SubscriptionStore;->get(Ljava/lang/String;)Lcom/vlessforu/vpn/data/Subscription;
+    move-result-object v0
+    if-nez v0, :real_active_result
+    invoke-static {}, Lcom/vlessforu/vpn/data/SubscriptionStore;->builtin()Lcom/vlessforu/vpn/data/Subscription;
+    move-result-object v0
+    :real_active_result
+    return-object v0
+.end method
+"""
+s = replace_method(s, ".method public static getActive()Lcom/vlessforu/vpn/data/Subscription;", active_method)
 
 sig = ".method public static setActive(Ljava/lang/String;)V"
-a, b, body = method_region(s, sig)
-marker = ":normal_subscription_selected"
-mi = body.find(marker)
-if mi < 0:
+a0, b0, body = method_region(s, sig)
+normal = ":normal_subscription_selected"
+ni = body.find(normal)
+if ni < 0:
     raise SystemExit("SubscriptionStore.setActive normal path marker missing")
-tail = body[mi + len(marker):]
+tail = body[ni + len(normal):]
 tail = re.sub(
     r"\s*const/4 v1, 0x0\s*\n\s*invoke-static \{v1\}, Lcom/vlessforu/vpn/data/ScanAllSubscriptions;->setEnabled\(Z\)V",
     "",
     tail,
     count=1,
 )
-replacement = (
-    sig + "\n    .locals 6\n"
-    ""
-    + tail
-)
-s = s[:a] + replacement + s[b + len(".end method"):]
+replacement = sig + "\n    .locals 6\n" + tail + ".end method"
+s = s[:a0] + replacement + s[b0 + len(".end method"):]
 write(p, s)
 
 # 7. Remove the phantom-selection path from the source-row click callback.
