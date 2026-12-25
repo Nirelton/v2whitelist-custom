@@ -336,11 +336,15 @@ if body.find(":goto_1") > call:
     raise SystemExit("Yandex route is not after normal route ordering")
 if "yandex-fallback" not in body:
     raise SystemExit("Yandex fallback route label missing")
-const p = smali / "com/vlessforu/vpn/net/YandexTranslateInterceptor.smali"
-const code = p.read_text(encoding="utf-8")
-retry = code[code.find(":captcha_retry"):code.find(":captcha_error")]
+p = smali / "com/vlessforu/vpn/net/YandexTranslateInterceptor.smali"
+interceptor = p.read_text(encoding="utf-8")
+retry_start = interceptor.find(":captcha_retry")
+retry_end = interceptor.find("\\n :captcha_error\\n", retry_start)
+if retry_start < 0 or retry_end < 0:
+    raise SystemExit("Yandex CAPTCHA retry block boundaries changed")
+retry = interceptor[retry_start:retry_end]
 if "goto :decode_html" not in retry:
     raise SystemExit("Successful Yandex CAPTCHA-cookie retry does not rejoin the subscription parser")
-if retry.find("goto :decode_html") < retry.find('if-nez v12, :captcha_error'):
+if retry.find("goto :decode_html") < retry.rfind("if-nez v12, :captcha_error"):
     raise SystemExit("Yandex retry parser jump is placed before CAPTCHA checks")
 print("Yandex fallback patched: normal and CAPTCHA-cookie retry both feed the same HTML/URI parser.")
