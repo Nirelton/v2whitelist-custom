@@ -251,8 +251,6 @@ jobs:
           python3 tools/vlessforu-build/patch_subscription_scan_toggles.py output/decoded
           python3 -m py_compile tools/vlessforu-build/diagnose_scan_and_subscription_ui.py
           python3 tools/vlessforu-build/diagnose_scan_and_subscription_ui.py output/decoded > output/scan-source-ui-diagnostics.txt
-            output/network-probe-diagnostics.txt
-            output/main-refresh-diagnostics.txt
           cat output/scan-source-ui-diagnostics.txt
           grep -F 'SubscriptionScanStore;->isEnabled' output/decoded/smali*/com/vlessforu/vpn/data/ServerRepository.smali >/dev/null
           grep -F 'TOTAL_ENABLED=' output/decoded/smali*/com/vlessforu/vpn/data/ServerRepository.smali >/dev/null
@@ -461,6 +459,8 @@ jobs:
             output/yandex-diagnostics/api.txt
             output/subscription-row-full.txt
             output/scan-source-ui-diagnostics.txt
+            output/network-probe-diagnostics.txt
+            output/main-refresh-diagnostics.txt
             output/network-probe-diagnostics.txt
             output/main-refresh-diagnostics.txt
             output/signature-verification.txt
