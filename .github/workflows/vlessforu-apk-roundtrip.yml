@@ -253,11 +253,28 @@ jobs:
           python3 tools/vlessforu-build/diagnose_scan_and_subscription_ui.py output/decoded > output/scan-source-ui-diagnostics.txt
           cat output/scan-source-ui-diagnostics.txt
           grep -F 'SubscriptionScanStore;->isEnabled' output/decoded/smali*/com/vlessforu/vpn/data/ServerRepository.smali >/dev/null
-          grep -F 'SubscriptionScanToggleUi;->show' output/decoded/smali*/com/vlessforu/vpn/ui/components/SubscriptionsSheetKt\$\$ExternalSyntheticLambda0.smali >/dev/null
-          grep -F 'SubscriptionScanMasterUi;->show' output/decoded/smali*/com/vlessforu/vpn/ui/components/SubscriptionsSheetKt\$\$ExternalSyntheticLambda0.smali >/dev/null
           grep -F 'TOTAL_ENABLED=' output/decoded/smali*/com/vlessforu/vpn/data/ServerRepository.smali >/dev/null
-          grep -F 'ModeBarKt;->SwitchRow' output/decoded/smali*/com/vlessforu/vpn/ui/SubscriptionScanToggleUi.smali >/dev/null
-          grep -F 'ModeBarKt;->SwitchRow' output/decoded/smali*/com/vlessforu/vpn/ui/SubscriptionScanMasterUi.smali >/dev/null
+          python3 - <<'PY'
+          from pathlib import Path
+          root = Path("output/decoded")
+          server = root / "smali/com/vlessforu/vpn/ui/components/ServerCardKt.smali"
+          source = server.read_text(encoding="utf-8")
+          signature = ".method public static final SubscriptionRow(Lcom/vlessforu/vpn/data/Subscription;ZILkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ILkotlin/jvm/functions/Function0;Landroidx/compose/runtime/GapComposer;I)V"
+          start = source.find(signature)
+          end = source.find(".end method", start)
+          assert start >= 0 and end > start, "SubscriptionRow method missing"
+          row = source[start:end]
+          assert "SubscriptionScanToggleUi;->showCompact" in row, "Inline per-subscription switch is not inside the row"
+          toggle = (root / "smali/com/vlessforu/vpn/ui/SubscriptionScanToggleUi.smali").read_text(encoding="utf-8")
+          assert "SwitchKt;->Switch(" in toggle, "Per-subscription UI is not a real Material3 Switch"
+          master = (root / "smali/com/vlessforu/vpn/ui/SubscriptionScanMasterUi.smali").read_text(encoding="utf-8")
+          assert "ModeBarKt;->SwitchRow" in master, "Master scan switch missing"
+          all_smali = list((root / "smali").rglob("*.smali"))
+          sheet_sources = [p.read_text(encoding="utf-8", errors="replace") for p in all_smali if "ServerCardKt;->SubscriptionRow(" in p.read_text(encoding="utf-8", errors="replace") and "ModeBarKt;->NavigationRow(" in p.read_text(encoding="utf-8", errors="replace")]
+          assert sheet_sources and any("SubscriptionScanMasterUi;->show" in x for x in sheet_sources), "Master toggle is not attached to subscriptions sheet"
+          assert not any("SubscriptionScanToggleUi;->show(" in p.read_text(encoding="utf-8", errors="replace") for p in all_smali), "Legacy below-row toggle remains"
+          print("Inline Material3 source switches and master subscription toggle verified")
+          PY
           if grep -R -F 'LocalSourceSnapshot;' output/decoded/smali*/com/vlessforu/vpn; then
             echo "Unsafe local snapshot hook survived merged scan architecture patch" >&2
             exit 1
