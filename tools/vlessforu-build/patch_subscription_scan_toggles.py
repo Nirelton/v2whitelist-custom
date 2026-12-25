@@ -344,6 +344,26 @@ if "SubscriptionScanMasterUi;->show" not in s:
     s = s[:line_end+1] + "    invoke-static {v12}, Lcom/vlessforu/vpn/ui/SubscriptionScanMasterUi;->show(Landroidx/compose/runtime/GapComposer;)V\n" + s[line_end+1:]
 sheet_path.write_text(s, encoding="utf-8")
 
+# Add the compact scan switch as the last child of the existing subscription Row.
+# p0 is the subscription parameter; v7 is the Row's current Compose composer.
+p, s = read("com/vlessforu/vpn/ui/components/ServerCardKt.smali")
+sig = ".method public static final SubscriptionRow(Lcom/vlessforu/vpn/data/Subscription;ZILkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ILkotlin/jvm/functions/Function0;Landroidx/compose/runtime/GapComposer;I)V"
+a0, b0, row_body = method_region(s, sig)
+row_end = row_body.find(":goto_1e")
+if row_end < 0:
+    raise SystemExit("SubscriptionRow outer Row end label missing")
+end_call = row_body.find("invoke-virtual {v7, v11}, Landroidx/compose/runtime/GapComposer;->end(Z)V", row_end)
+if end_call < 0:
+    raise SystemExit("SubscriptionRow outer Row end instruction missing")
+if "SubscriptionScanToggleUi;->showCompact" not in row_body:
+    row_insert = (
+        "    move-object/from16 v2, p0\n"
+        "    invoke-static {v2, v7}, Lcom/vlessforu/vpn/ui/SubscriptionScanToggleUi;->showCompact(Lcom/vlessforu/vpn/data/Subscription;Landroidx/compose/runtime/GapComposer;)V\n    "
+    )
+    row_body = row_body[:end_call] + row_insert + row_body[end_call:]
+    s = s[:a0] + row_body + s[b0:]
+write(p, s)
+
 # 3. Remove the phantom subscription from the sheet input.# 3. Remove the phantom subscription from the sheet input. The original source
 # list remains untouched and activeSubscriptionId always stays a real source.
 p, s = read("com/vlessforu/vpn/ui/components/ServerCardKt.smali")
