@@ -235,7 +235,7 @@ toggle_ui = r""".class public final Lcom/vlessforu/vpn/ui/SubscriptionScanToggle
     return-void
 .end method
 """
-toggle_ui_path = root / "smali/com/vlessforu/vpn/ui/SubscriptionScanToggleUi.smali"toggle_ui_path = root / "smali/com/vlessforu/vpn/ui/SubscriptionScanToggleUi.smali"
+toggle_ui_path = root / "smali/com/vlessforu/vpn/ui/SubscriptionScanToggleUi.smali"
 toggle_ui_path.write_text(toggle_ui, encoding="utf-8")
 
 master_ui = r""".class public final Lcom/vlessforu/vpn/ui/SubscriptionScanMasterUi;
