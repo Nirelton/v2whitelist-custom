@@ -233,7 +233,7 @@ write(find_smali("com/vlessforu/vpn/data/SubscriptionFilterStore.smali"), r""".c
     move-result v0
     return v0
 .end method
-"""))
+""")
 
 # Insert the selector in the actual subscription-add form, immediately before Add & Enable.
 p = find_smali("com/vlessforu/vpn/ui/components/SubscriptionsSheetKt$$ExternalSyntheticLambda0.smali")
