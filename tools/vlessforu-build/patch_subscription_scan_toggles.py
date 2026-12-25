@@ -669,6 +669,14 @@ for forbidden in (
     'const-string v7, "__all_servers__"',
 ):
     if forbidden in joined:
+        offenders = []
+        for candidate in all_smali:
+            for line_number, line in enumerate(candidate.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
+                if forbidden in line:
+                    offenders.append(f"{candidate.relative_to(root)}:{line_number}: {line.strip()}")
+        print("LEGACY_REFERENCE_DIAGNOSTIC " + forbidden)
+        for offender in offenders:
+            print("LEGACY_REFERENCE " + offender)
         raise SystemExit("Legacy phantom/scenario reference remains: " + forbidden)
 
 repo_text = find_smali("com/vlessforu/vpn/data/ServerRepository.smali").read_text(encoding="utf-8")
