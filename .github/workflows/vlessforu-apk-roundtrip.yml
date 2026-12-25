@@ -257,10 +257,16 @@ jobs:
           # Restore per-subscription destination assignment after the legacy cleanup pass.
           python3 -m py_compile tools/vlessforu-build/patch_subscription_scenario_picker.py
           python3 tools/vlessforu-build/patch_subscription_scenario_picker.py output/decoded
+          python3 -m py_compile tools/vlessforu-build/patch_four_mode_selector.py
+          python3 tools/vlessforu-build/patch_four_mode_selector.py output/decoded
           grep -F 'SubscriptionFilterUi;->show' output/decoded/smali*/com/vlessforu/vpn/ui/components/SubscriptionsSheetKt\$\$ExternalSyntheticLambda0.smali >/dev/null
           grep -F 'SubscriptionFilterStore;->save' output/decoded/smali*/com/vlessforu/vpn/ui/MainViewModel\$addTunnels\$2.smali >/dev/null
           grep -F 'SubscriptionFilterStore;->shouldInclude' output/decoded/smali*/com/vlessforu/vpn/data/ServerRepository.smali >/dev/null
           python3 -m py_compile tools/vlessforu-build/diagnose_scan_and_subscription_ui.py
+          grep -F 'AutoModeToggle;->Show' output/decoded/smali/com/vlessforu/vpn/ui/components/ModeBarKt.smali >/dev/null
+          grep -F 'WarpModeToggle;->Show' output/decoded/smali/com/vlessforu/vpn/ui/components/ModeBarKt.smali >/dev/null
+          grep -F 'ModeFilterCallback;-><init>' output/decoded/smali/com/vlessforu/vpn/ui/components/ServerCardKt.smali >/dev/null
+          grep -F 'WarpProfile;->hasAny()Z' output/decoded/smali/com/vlessforu/vpn/ui/WarpModeToggle.smali >/dev/null
           python3 - <<'PY'
           from pathlib import Path
           p = Path("output/decoded/smali/com/vlessforu/vpn/data/ServerRepository.smali")
