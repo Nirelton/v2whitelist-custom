@@ -137,3 +137,68 @@ for rel in (
           "sourceList=", src.count("getAllSourceSubscriptions()Ljava/util/List;"),
           "excluded=", src.count("withoutExcluded(Ljava/util/List;Ljava/util/Set;)Ljava/util/List;"))
 print("DIAGNOSTIC_COMPLETE")
+
+
+# Inspect the actual APK whitelist transport-selection state machine. These methods
+# are separate from ESAP candidate ranking and can alter the network used by scans.
+probe_out = root.parent / "network-probe-diagnostics.txt"
+with probe_out.open("w", encoding="utf-8") as out:
+    out.write("===== NETWORK PROBE METHODS =====\n")
+    for d in dirs:
+        for path in sorted((d / "com/vlessforu/vpn/net").glob("NetworkProbe*.smali")):
+            out.write("\n===== " + str(path.relative_to(root)) + " =====\n")
+            for sig, body in methods(path):
+                if any(token in sig + body for token in (
+                    "whitelistForServerChoice", "confirmWhitelist",
+                    "getManualWhitelistTransport", "getManualWhitelist",
+                    "whitelistMode", "Whitelist", "whitelist",
+                    "RESTRICTED_LTE", "LTE/5G"
+                )):
+                    out.write(body + "\n")
+    out.write("\n===== NETWORK PROBE CALL SITES =====\n")
+    needles = (
+        "NetworkProbe;->whitelistForServerChoice",
+        "NetworkProbe;->confirmWhitelist",
+        "NetworkProbe;->getManualWhitelistTransport",
+        "NetworkProbe;->getManualWhitelist",
+        "NetworkProbe;->get_whitelistMode",
+        "NetworkProbe;->get_whitelistMode$delegate",
+    )
+    count = 0
+    for d in dirs:
+        for path in d.rglob("*.smali"):
+            lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+            for i, line in enumerate(lines):
+                if any(n in line for n in needles):
+                    out.write("\n--- " + str(path.relative_to(root)) + ":" + str(i+1) + " ---\n")
+                    out.write("\n".join(str(j+1) + ": " + lines[j] for j in range(max(0,i-8),min(len(lines),i+13))) + "\n")
+                    count += 1
+                    if count >= 150:
+                        break
+            if count >= 150:
+                break
+    out.write("\nCALL_SITE_COUNT " + str(count) + "\n")
+
+# The actual main-screen quick-refresh click path is also needed to route it
+# through refreshAllSubscriptions rather than refreshing only the active source.
+refresh_out = root.parent / "main-refresh-diagnostics.txt"
+with refresh_out.open("w", encoding="utf-8") as out:
+    needles = (
+        "checkForUpdates(", "refreshSubscription(",
+        "refreshAllSubscriptions(", "RefreshAllSubscriptionsAction",
+        "refreshFromNetwork-BWLJW6A"
+    )
+    count = 0
+    for d in dirs:
+        for path in d.rglob("*.smali"):
+            lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+            for i, line in enumerate(lines):
+                if any(n in line for n in needles):
+                    out.write("\n--- " + str(path.relative_to(root)) + ":" + str(i+1) + " ---\n")
+                    out.write("\n".join(str(j+1) + ": " + lines[j] for j in range(max(0,i-10),min(len(lines),i+15))) + "\n")
+                    count += 1
+                    if count >= 180:
+                        break
+            if count >= 180:
+                break
+    out.write("\nREFRESH_CALL_SITE_COUNT " + str(count) + "\n")
