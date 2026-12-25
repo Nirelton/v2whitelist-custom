@@ -703,12 +703,12 @@ for candidate in [p for d in smali_dirs for p in d.rglob("*.smali")]:
     data = candidate.read_text(encoding="utf-8", errors="replace")
     default_flag = "0x0" if candidate.name == "MainActivityKt$MainScreen$3$1$3$43$1.smali" else "0x1"
     data, replaced = re.subn(
-        r"(?m)^[ \\t]*invoke-static \\{\\}, Lcom/vlessforu/vpn/data/ScanAllSubscriptions;->isEnabled\\(\\)Z[ \\t]*\\n(?:[ \\t]*\\.line[ \\t]+\\d+[ \\t]*\\n)*[ \\t]*move-result ([vp]\\d+)[ \\t]*$",
+        r"(?m)^\s*invoke-static \{\}, Lcom/vlessforu/vpn/data/ScanAllSubscriptions;->isEnabled\(\)Z\s*\n(?:\s*\.line\s+\d+\s*\n)*\s*move-result ([vp]\d+)\s*$",
         lambda m: "    const/4 " + m.group(1) + ", " + default_flag,
         data,
     )
     data = re.sub(
-        r"(?m)^[ \\t]*invoke-static \\{[vp]\\d+\\}, Lcom/vlessforu/vpn/data/ScanAllSubscriptions;->setEnabled\\(Z\\)V[ \\t]*\\n?",
+        r"(?m)^\s*invoke-static \{[vp]\d+\}, Lcom/vlessforu/vpn/data/ScanAllSubscriptions;->setEnabled\(Z\)V\s*\n?",
         "",
         data,
     )
