@@ -695,8 +695,26 @@ s = re.sub(
 )
 write(p, s)
 
-# 10. The normal active source is no longer virtual; current source remains selected,
-# while each enabled source contributes to the scanner's pool independently.
+# Finalize all old scan-mode gates left behind in upstream helper methods.
+# The historical flag represented "use all" and is now permanently true for
+# multi-source fan-out, except the country-filter active-ID fast path which
+# must be false so real per-source country exclusions still update normally.
+for candidate in [p for d in smali_dirs for p in d.rglob("*.smali")]:
+    data = candidate.read_text(encoding="utf-8", errors="replace")
+    default_flag = "0x0" if candidate.name == "MainActivityKt$MainScreen$3$1$3$43$1.smali" else "0x1"
+    data, replaced = re.subn(
+        r"(?m)^[ \\t]*invoke-static \\{\\}, Lcom/vlessforu/vpn/data/ScanAllSubscriptions;->isEnabled\\(\\)Z[ \\t]*\\n(?:[ \\t]*\\.line[ \\t]+\\d+[ \\t]*\\n)*[ \\t]*move-result ([vp]\\d+)[ \\t]*$",
+        lambda m: "    const/4 " + m.group(1) + ", " + default_flag,
+        data,
+    )
+    data = re.sub(
+        r"(?m)^[ \\t]*invoke-static \\{[vp]\\d+\\}, Lcom/vlessforu/vpn/data/ScanAllSubscriptions;->setEnabled\\(Z\\)V[ \\t]*\\n?",
+        "",
+        data,
+    )
+    if replaced or data != candidate.read_text(encoding="utf-8", errors="replace"):
+        candidate.write_text(data, encoding="utf-8")
+
 # Delete obsolete phantom/scenario implementation classes.
 for rel in (
     "com/vlessforu/vpn/data/PhantomSubscription.smali",
