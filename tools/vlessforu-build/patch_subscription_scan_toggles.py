@@ -695,6 +695,16 @@ s = re.sub(
 )
 write(p, s)
 
+# Replace any legacy synthetic-subscription factory fallback left in helper paths
+# with the real builtin subscription; there is no virtual source in this architecture.
+for candidate in [p for d in smali_dirs for p in d.rglob("*.smali")]:
+    data = candidate.read_text(encoding="utf-8", errors="replace")
+    data = data.replace(
+        "invoke-static {}, Lcom/vlessforu/vpn/data/PhantomSubscription;->create()Lcom/vlessforu/vpn/data/Subscription;",
+        "invoke-static {}, Lcom/vlessforu/vpn/data/SubscriptionStore;->builtin()Lcom/vlessforu/vpn/data/Subscription;",
+    )
+    candidate.write_text(data, encoding="utf-8")
+
 # Finalize all old scan-mode gates left behind in upstream helper methods.
 # The historical flag represented "use all" and is now permanently true for
 # multi-source fan-out, except the country-filter active-ID fast path which
