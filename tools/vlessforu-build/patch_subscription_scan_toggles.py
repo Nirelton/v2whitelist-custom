@@ -663,6 +663,50 @@ if "rebuildScanPool()V" not in publish_body:
 s = s[:a0] + publish_body + s[b0:]
 write(p, s)
 
+# Apply the aggregate's source-aware IDs back to each original subscription.
+p, s = read("com/vlessforu/vpn/data/ServerRepository.smali")
+sig = ".method public static updatePingsForSubscription(Ljava/util/Map;Lcom/vlessforu/vpn/data/Subscription;)V"
+a0, b0, update_body = method_region(s, sig)
+map_anchor = """    invoke-static/range {p1 .. p1}, Lcom/vlessforu/vpn/data/ServerRepository;->loadServers(Lcom/vlessforu/vpn/data/Subscription;)Ljava/util/List;
+    move-result-object v0"""
+if "WarpProfile;->mapPingsForSubscription" not in update_body:
+    if map_anchor not in update_body:
+        raise SystemExit("updatePingsForSubscription cache-loader anchor missing")
+    map_code = map_anchor + """
+    # Results are keyed by __pool__:<source-id>:<profile-id>. Translate them
+    # to the original profile IDs before applying pings and saving the source.
+    move-object/from16 v5, p0
+    move-object v6, v0
+    move-object/from16 v7, p1
+    invoke-static {v5, v6, v7}, Lcom/vlessforu/vpn/data/WarpProfile;->mapPingsForSubscription(Ljava/util/Map;Ljava/util/List;Lcom/vlessforu/vpn/data/Subscription;)Ljava/util/Map;
+    move-result-object v5
+    move-object/from16 p0, v5"""
+    update_body = update_body.replace(map_anchor, map_code, 1)
+    s = s[:a0] + update_body + s[b0:]
+    write(p, s)
+
+# Read _servers directly after rebuilding it. MainViewModel.servers is an
+# asynchronous stateIn projection (usableServers); reading it immediately can
+# return a stale pool, which is why adding the builtin source could show only
+# the prior builtin snapshot.
+p, s = read("com/vlessforu/vpn/ui/MainViewModel.smali")
+sig = ".method public final testPingAll()V"
+a0, b0, test_body = method_region(s, sig)
+if "ServerRepository;->getCurrent()Ljava/util/List;" not in test_body:
+    start = test_body.find("    iget-object v0, p0, Lcom/vlessforu/vpn/ui/MainViewModel;->servers:Lkotlinx/coroutines/flow/ReadonlyStateFlow;")
+    if start < 0:
+        raise SystemExit("testPingAll derived servers flow read missing")
+    cast = "    check-cast v0, Ljava/util/List;"
+    end = test_body.find(cast, start)
+    if end < 0:
+        raise SystemExit("testPingAll derived servers list cast missing")
+    end += len(cast)
+    direct = """    invoke-static {}, Lcom/vlessforu/vpn/data/ServerRepository;->getCurrent()Ljava/util/List;
+    move-result-object v0"""
+    test_body = test_body[:start] + direct + test_body[end:]
+    s = s[:a0] + test_body + s[b0:]
+write(p, s)
+
 # 7. Remove the phantom-selection path from the source-row click callback.
 p, s = read("com/vlessforu/vpn/ui/MainViewModel$$ExternalSyntheticLambda1.smali")
 start = s.find('    const-string v7, "__all_servers__"')
@@ -805,9 +849,17 @@ assert "TOTAL_ENABLED=" in aggregate
 _, _, load_body = method_region(repo_text, ".method public static loadServers(Lcom/vlessforu/vpn/data/Subscription;)Ljava/util/List;")
 assert "getAllSubscriptionServers()Ljava/util/List;" not in load_body
 assert "virtual_subscription_load_normal" not in load_body
+_, _, update_body = method_region(repo_text, ".method public static updatePingsForSubscription(Ljava/util/Map;Lcom/vlessforu/vpn/data/Subscription;)V")
+assert "WarpProfile;->mapPingsForSubscription" in update_body
 _, _, rebuild = method_region(repo_text, ".method public static rebuildScanPool()V")
 assert "getAllSubscriptionServers()Ljava/util/List;" in rebuild
 assert "getActive()" not in rebuild
+
+main_text = find_smali("com/vlessforu/vpn/ui/MainViewModel.smali").read_text(encoding="utf-8")
+_, _, scan_body = method_region(main_text, ".method public final testPingAll()V")
+assert "ServerRepository;->getCurrent()Ljava/util/List;" in scan_body
+assert "MainViewModel;->servers:Lkotlinx/coroutines/flow/ReadonlyStateFlow;" not in scan_body
+assert "withoutExcluded(Ljava/util/List;Ljava/util/Set;)Ljava/util/List;" in scan_body
 
 store_text = store_path.read_text(encoding="utf-8")
 for token in ("scan_source_enabled_", "decodeBool", "encode", "toggleAll()Z", "areAllEnabled()Z"):
