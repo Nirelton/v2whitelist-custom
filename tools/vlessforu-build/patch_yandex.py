@@ -277,6 +277,10 @@ put("com/vlessforu/vpn/net/YandexTranslateInterceptor.smali", r""".class public 
  invoke-virtual {v3, v12}, Ljava/lang/String;->contains(Ljava/lang/CharSequence;)Z
  move-result v12
  if-nez v12, :captcha_error
+ # A successful cookie retry must rejoin the same HTML/URI parser as the
+ # ordinary Yandex response. Without this jump it fell through into the
+ # CAPTCHA error handler even when the retry returned valid subscription data.
+ goto :decode_html
  :captcha_error
  invoke-virtual {v1}, Lokhttp3/Response;->close()V
  new-instance v0, Ljava/io/IOException;
@@ -332,4 +336,11 @@ if body.find(":goto_1") > call:
     raise SystemExit("Yandex route is not after normal route ordering")
 if "yandex-fallback" not in body:
     raise SystemExit("Yandex fallback route label missing")
-print("Yandex fallback patched: after normal routes; HTML extraction, URI-only output, Base64 guard, CAPTCHA detection.")
+const p = smali / "com/vlessforu/vpn/net/YandexTranslateInterceptor.smali"
+const code = p.read_text(encoding="utf-8")
+retry = code[code.find(":captcha_retry"):code.find(":captcha_error")]
+if "goto :decode_html" not in retry:
+    raise SystemExit("Successful Yandex CAPTCHA-cookie retry does not rejoin the subscription parser")
+if retry.find("goto :decode_html") < retry.find('if-nez v12, :captcha_error'):
+    raise SystemExit("Yandex retry parser jump is placed before CAPTCHA checks")
+print("Yandex fallback patched: normal and CAPTCHA-cookie retry both feed the same HTML/URI parser.")
