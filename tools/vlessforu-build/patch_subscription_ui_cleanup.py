@@ -103,7 +103,10 @@ if 'const-string v1, "__refresh_all__"' not in action or "Function1;->invoke(Lja
     raise SystemExit("Refresh-all action callback is not wired")
 if "RefreshAllSubscriptionsAction;-><init>" not in sheet.read_text(encoding="utf-8"):
     raise SystemExit("Refresh-all button does not create its callback")
-selector=find("com/vlessforu/vpn/ui/MainViewModel$ExternalSyntheticLambda1.smali").read_text(encoding="utf-8")
+selector_candidates=[p for d in dirs for p in d.rglob("MainViewModel*ExternalSyntheticLambda1.smali")]
+if len(selector_candidates)!=1:
+    raise SystemExit(f"Expected one subscription selection callback, found {selector_candidates}")
+selector=selector_candidates[0].read_text(encoding="utf-8")
 if 'const-string v7, "__refresh_all__"' not in selector or "MainViewModel;->refreshAllSubscriptions()V" not in selector:
     raise SystemExit("Refresh-all callback is not routed to the ViewModel")
 coroutine=find("com/vlessforu/vpn/ui/RefreshAllSubscriptions.smali").read_text(encoding="utf-8")
