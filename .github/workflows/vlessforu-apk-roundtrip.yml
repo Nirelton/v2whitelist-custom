@@ -126,7 +126,7 @@ jobs:
           test -f output/decoded/smali/com/vlessforu/vpn/ui/RefreshAllSubscriptions.smali
           grep -q 'refreshAllSubscriptions()V' output/decoded/smali/com/vlessforu/vpn/ui/MainViewModel.smali
           grep -F 'SubscriptionStore;->builtin()Lcom/vlessforu/vpn/data/Subscription;' output/decoded/smali*/com/vlessforu/vpn/ui/MainViewModel\$refreshSubscription\$1.smali >/dev/null
-          grep -F 'refreshSubscription$default' output/decoded/smali*/com/vlessforu/vpn/ui/MainActivityKt\\$\\$ExternalSyntheticLambda25.smali >/dev/null
+          grep -F 'refreshSubscription$default' output/decoded/smali*/com/vlessforu/vpn/ui/MainActivityKt*ExternalSyntheticLambda25.smali >/dev/null
           grep -F -A1 'check-cast v6, Ljava/lang/String;' output/decoded/smali*/com/vlessforu/vpn/ui/MainViewModel\$\$ExternalSyntheticLambda1.smali | grep -F 'const-string v7, "__refresh_all__"' >/dev/null
           # Validate WARP/VPN control order, unique pool IDs, WARP auto-select, and source-safe ping persistence.
           python3 -m py_compile tools/vlessforu-build/patch_warp_mode.py tools/vlessforu-build/patch_scan_all.py tools/vlessforu-build/patch_scan_coordinator.py tools/vlessforu-build/patch_warp_ui_controls.py tools/vlessforu-build/patch_all_servers_semantics.py tools/vlessforu-build/patch_virtual_all_servers.py
