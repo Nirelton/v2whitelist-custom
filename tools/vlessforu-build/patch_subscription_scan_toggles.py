@@ -667,12 +667,14 @@ write(p, s)
 p, s = read("com/vlessforu/vpn/data/ServerRepository.smali")
 sig = ".method public static updatePingsForSubscription(Ljava/util/Map;Lcom/vlessforu/vpn/data/Subscription;)V"
 a0, b0, update_body = method_region(s, sig)
-map_anchor = """    invoke-static/range {p1 .. p1}, Lcom/vlessforu/vpn/data/ServerRepository;->loadServers(Lcom/vlessforu/vpn/data/Subscription;)Ljava/util/List;
-    move-result-object v0"""
+map_pattern = re.compile(
+    r"(?m)^(\s*invoke-static(?:/range)? \{p1(?: \.\. p1)?\}, Lcom/vlessforu/vpn/data/ServerRepository;->loadServers\(Lcom/vlessforu/vpn/data/Subscription;\)Ljava/util/List;\s*\n(?:\s*\.line \d+\s*\n)*\s*move-result-object v0)"
+)
 if "WarpProfile;->mapPingsForSubscription" not in update_body:
-    if map_anchor not in update_body:
+    match = map_pattern.search(update_body)
+    if not match:
         raise SystemExit("updatePingsForSubscription cache-loader anchor missing")
-    map_code = map_anchor + """
+    map_code = match.group(1) + """
     # Results are keyed by __pool__:<source-id>:<profile-id>. Translate them
     # to the original profile IDs before applying pings and saving the source.
     move-object/from16 v5, p0
@@ -681,7 +683,7 @@ if "WarpProfile;->mapPingsForSubscription" not in update_body:
     invoke-static {v5, v6, v7}, Lcom/vlessforu/vpn/data/WarpProfile;->mapPingsForSubscription(Ljava/util/Map;Ljava/util/List;Lcom/vlessforu/vpn/data/Subscription;)Ljava/util/Map;
     move-result-object v5
     move-object/from16 p0, v5"""
-    update_body = update_body.replace(map_anchor, map_code, 1)
+    update_body = update_body[:match.start()] + map_code + update_body[match.end():]
     s = s[:a0] + update_body + s[b0:]
     write(p, s)
 
