@@ -245,7 +245,28 @@ jobs:
           assert "fillMaxWidth" in body, "WARP row is not full-width"
           assert "width-3ABfNKs" not in body, "WARP still uses the old narrow width"
           PY
-                    python3 tools/vlessforu-build/rename_package.py output/decoded
+                    # Final architecture: no synthetic aggregate subscription; each real source
+          # owns a persistent scan-enabled flag. This must run after legacy patchers.
+          python3 -m py_compile tools/vlessforu-build/patch_subscription_scan_toggles.py
+          python3 tools/vlessforu-build/patch_subscription_scan_toggles.py output/decoded
+          grep -F 'SubscriptionScanStore;->isEnabled' output/decoded/smali*/com/vlessforu/vpn/data/ServerRepository.smali >/dev/null
+          grep -F 'SubscriptionScanToggleUi;->show' output/decoded/smali*/com/vlessforu/vpn/ui/components/SubscriptionsSheetKt\$\$ExternalSyntheticLambda0.smali >/dev/null
+          grep -F 'SubscriptionScanMasterUi;->show' output/decoded/smali*/com/vlessforu/vpn/ui/components/SubscriptionsSheetKt\$\$ExternalSyntheticLambda0.smali >/dev/null
+          grep -F 'TOTAL_ENABLED=' output/decoded/smali*/com/vlessforu/vpn/data/ServerRepository.smali >/dev/null
+          if grep -R -F 'PhantomSubscription;' output/decoded/smali*/com/vlessforu/vpn; then
+            echo "Phantom subscription reference survived final scan architecture patch" >&2
+            exit 1
+          fi
+          if grep -R -F 'ScanAllSubscriptions;' output/decoded/smali*/com/vlessforu/vpn; then
+            echo "Legacy all-subscriptions virtual mode survived final scan architecture patch" >&2
+            exit 1
+          fi
+          if grep -R -F 'SubscriptionScenarioStore;' output/decoded/smali*/com/vlessforu/vpn; then
+            echo "Legacy ЧС/БС per-subscription assignment survived final scan architecture patch" >&2
+            exit 1
+          fi
+
+          python3 tools/vlessforu-build/rename_package.py output/decoded
           grep -F 'const-string v0, "3.1.c"' output/decoded/smali/com/vlessforu/vpn/core/AppUpdateManager.smali >/dev/null
           grep -F 'const-string v0, "3.1.1"' output/decoded/smali/com/vlessforu/vpn/core/AppUpdateManager.smali >/dev/null
           grep -F 'versionName: 3.1.1' output/decoded/apktool.yml >/dev/null
