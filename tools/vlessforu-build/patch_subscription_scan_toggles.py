@@ -197,14 +197,16 @@ master_action_path.write_text(master_action, encoding="utf-8")
 
 toggle_ui = r""".class public final Lcom/vlessforu/vpn/ui/SubscriptionScanToggleUi;
 .super Ljava/lang/Object;
-.method public static show(Lcom/vlessforu/vpn/data/Subscription;Landroidx/compose/runtime/GapComposer;)V
+
+# Compact switch rendered as the trailing child of ServerCardKt.SubscriptionRow.
+.method public static showCompact(Lcom/vlessforu/vpn/data/Subscription;Landroidx/compose/runtime/GapComposer;)V
     .locals 10
-    const v0, 0x53a1b207
+    const v0, 0x53a1b20a
     invoke-virtual {p1, v0}, Landroidx/compose/runtime/GapComposer;->startReplaceGroup(I)V
     invoke-virtual {p1}, Landroidx/compose/runtime/GapComposer;->rememberedValue()Ljava/lang/Object;
     move-result-object v1
     sget-object v0, Landroidx/compose/runtime/Composer$Companion;->Empty:Landroidx/compose/runtime/NeverEqualPolicy;
-    if-ne v1, v0, :scan_toggle_state_ready
+    if-ne v1, v0, :scan_inline_state_ready
     invoke-static {p0}, Lcom/vlessforu/vpn/data/SubscriptionScanStore;->isEnabled(Lcom/vlessforu/vpn/data/Subscription;)Z
     move-result v1
     invoke-static {v1}, Ljava/lang/Boolean;->valueOf(Z)Ljava/lang/Boolean;
@@ -212,28 +214,28 @@ toggle_ui = r""".class public final Lcom/vlessforu/vpn/ui/SubscriptionScanToggle
     invoke-static {v1}, Landroidx/compose/runtime/Updater;->mutableStateOf$default(Ljava/lang/Object;)Landroidx/compose/runtime/ParcelableSnapshotMutableState;
     move-result-object v1
     invoke-virtual {p1, v1}, Landroidx/compose/runtime/GapComposer;->updateRememberedValue(Ljava/lang/Object;)V
-    :scan_toggle_state_ready
+    :scan_inline_state_ready
     check-cast v1, Landroidx/compose/runtime/MutableState;
     invoke-interface {v1}, Landroidx/compose/runtime/State;->getValue()Ljava/lang/Object;
-    move-result-object v4
-    check-cast v4, Ljava/lang/Boolean;
-    invoke-virtual {v4}, Ljava/lang/Boolean;->booleanValue()Z
-    move-result v4
-    const-string v2, "Участвует в сканировании"
-    const-string v3, "Отключи, чтобы исключить эту подписку из общего пула"
-    new-instance v5, Lcom/vlessforu/vpn/ui/SubscriptionScanToggleAction;
-    invoke-direct {v5, p0, v1}, Lcom/vlessforu/vpn/ui/SubscriptionScanToggleAction;-><init>(Lcom/vlessforu/vpn/data/Subscription;Landroidx/compose/runtime/MutableState;)V
-    const/4 v6, 0x1
+    move-result-object v2
+    check-cast v2, Ljava/lang/Boolean;
+    invoke-virtual {v2}, Ljava/lang/Boolean;->booleanValue()Z
+    move-result v2
+    new-instance v3, Lcom/vlessforu/vpn/ui/SubscriptionScanToggleAction;
+    invoke-direct {v3, p0, v1}, Lcom/vlessforu/vpn/ui/SubscriptionScanToggleAction;-><init>(Lcom/vlessforu/vpn/data/Subscription;Landroidx/compose/runtime/MutableState;)V
+    const/4 v4, 0x0
+    const/4 v5, 0x1
+    const/4 v6, 0x0
     move-object v7, p1
     const/4 v8, 0x0
-    const/4 v9, 0x0
-    invoke-static/range {v2 .. v9}, Lcom/vlessforu/vpn/ui/components/ModeBarKt;->SwitchRow(Ljava/lang/String;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;ZLandroidx/compose/runtime/GapComposer;II)V
+    const/16 v9, 0x6c
+    invoke-static/range {v2 .. v9}, Landroidx/compose/material3/SwitchKt;->Switch(ZLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;ZLandroidx/compose/material3/SwitchColors;Landroidx/compose/runtime/GapComposer;II)V
     const/4 v0, 0x0
     invoke-virtual {p1, v0}, Landroidx/compose/runtime/GapComposer;->end(Z)V
     return-void
 .end method
 """
-toggle_ui_path = root / "smali/com/vlessforu/vpn/ui/SubscriptionScanToggleUi.smali"
+toggle_ui_path = root / "smali/com/vlessforu/vpn/ui/SubscriptionScanToggleUi.smali"toggle_ui_path = root / "smali/com/vlessforu/vpn/ui/SubscriptionScanToggleUi.smali"
 toggle_ui_path.write_text(toggle_ui, encoding="utf-8")
 
 master_ui = r""".class public final Lcom/vlessforu/vpn/ui/SubscriptionScanMasterUi;
@@ -297,8 +299,8 @@ master_ui = r""".class public final Lcom/vlessforu/vpn/ui/SubscriptionScanMaster
 master_ui_path = root / "smali/com/vlessforu/vpn/ui/SubscriptionScanMasterUi.smali"
 master_ui_path.write_text(master_ui, encoding="utf-8")
 
-# 2. Add the source toggles below every real subscription row, and a master switch
-# near the top of the existing subscriptions sheet.
+# 2. Keep the master scan toggle in the subscriptions sheet. The per-source
+# switches are rendered inside ServerCardKt.SubscriptionRow itself, at the row's end.
 p, s = read("com/vlessforu/vpn/ui/components/SubscriptionsSheetKt$$ExternalSyntheticLambda0.smali")
 scenario_start = s.find("    if-eqz v4, :subscription_scenario_picker_skip")
 if scenario_start >= 0:
@@ -307,23 +309,36 @@ if scenario_start >= 0:
         raise SystemExit("Scenario picker end label missing")
     scenario_end += len("    :subscription_scenario_picker_skip")
     s = s[:scenario_start] + s[scenario_end:]
-row_call = "    invoke-static/range {v2 .. v10}, Lcom/vlessforu/vpn/ui/components/ServerCardKt;->SubscriptionRow("
-if "SubscriptionScanToggleUi;->show" not in s:
-    at = s.find(row_call)
-    if at < 0:
-        raise SystemExit("SubscriptionRow rendering call not found")
-    end = s.find("\n", at)
-    s = s[:end+1] + "    invoke-static {v2, v12}, Lcom/vlessforu/vpn/ui/SubscriptionScanToggleUi;->show(Lcom/vlessforu/vpn/data/Subscription;Landroidx/compose/runtime/GapComposer;)V\n" + s[end+1:]
+s = re.sub(
+    r"(?m)^\\s*invoke-static \\{v2, v12\\}, Lcom/vlessforu/vpn/ui/SubscriptionScanToggleUi;->show\\(Lcom/vlessforu/vpn/data/Subscription;Landroidx/compose/runtime/GapComposer;\\)V\\s*\\n?",
+    "",
+    s,
+)
 refresh_call = "    invoke-static/range {v5 .. v11}, Lcom/vlessforu/vpn/ui/components/ModeBarKt;->NavigationRow("
 if "SubscriptionScanMasterUi;->show" not in s:
     at = s.find(refresh_call)
     if at < 0:
         raise SystemExit("Refresh-all NavigationRow not found for master toggle")
-    end = s.find("\n", at)
-    s = s[:end+1] + "    invoke-static {v12}, Lcom/vlessforu/vpn/ui/SubscriptionScanMasterUi;->show(Landroidx/compose/runtime/GapComposer;)V\n" + s[end+1:]
+    end = s.find("\\n", at)
+    s = s[:end+1] + "    invoke-static {v12}, Lcom/vlessforu/vpn/ui/SubscriptionScanMasterUi;->show(Landroidx/compose/runtime/GapComposer;)V\\n" + s[end+1:]
 write(p, s)
 
-# 3. Remove the phantom subscription from the sheet input. The original source
+# Insert the per-subscription switch as the final child of the existing clickable Row.
+p, s = read("com/vlessforu/vpn/ui/components/ServerCardKt.smali")
+sig = ".method public static final SubscriptionRow(Lcom/vlessforu/vpn/data/Subscription;ZILkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ILkotlin/jvm/functions/Function0;Landroidx/compose/runtime/GapComposer;I)V"
+a0, b0, row_body = method_region(s, sig)
+row_end = row_body.find(":goto_1e")
+if row_end < 0:
+    raise SystemExit("SubscriptionRow outer Row end label missing")
+end_call = row_body.find("invoke-virtual {v7, v11}, Landroidx/compose/runtime/GapComposer;->end(Z)V", row_end)
+if end_call < 0:
+    raise SystemExit("SubscriptionRow outer Row end instruction missing")
+if "SubscriptionScanToggleUi;->showCompact" not in row_body:
+    row_body = row_body[:end_call] + "invoke-static {v1, v7}, Lcom/vlessforu/vpn/ui/SubscriptionScanToggleUi;->showCompact(Lcom/vlessforu/vpn/data/Subscription;Landroidx/compose/runtime/GapComposer;)V\\n    " + row_body[end_call:]
+    s = s[:a0] + row_body + s[b0:]
+write(p, s)
+
+# 3. Remove the phantom subscription from the sheet input.# 3. Remove the phantom subscription from the sheet input. The original source
 # list remains untouched and activeSubscriptionId always stays a real source.
 p, s = read("com/vlessforu/vpn/ui/components/ServerCardKt.smali")
 sig = ".method public static final SubscriptionsSheet("
@@ -870,9 +885,14 @@ store_text = store_path.read_text(encoding="utf-8")
 for token in ("scan_source_enabled_", "decodeBool", "encode", "toggleAll()Z", "areAllEnabled()Z"):
     assert token in store_text
 
-sheet_text = find_smali("com/vlessforu/vpn/ui/components/SubscriptionsSheetKt$$ExternalSyntheticLambda0.smali").read_text(encoding="utf-8")
-assert "SubscriptionScanToggleUi;->show" in sheet_text
+sheet_text = find_smali("com/vlessforu/vpn/ui/components/SubscriptionsSheetKt$ExternalSyntheticLambda0.smali").read_text(encoding="utf-8")
+assert "SubscriptionScanToggleUi;->show(" not in sheet_text
 assert "SubscriptionScanMasterUi;->show" in sheet_text
+card_text = find_smali("com/vlessforu/vpn/ui/components/ServerCardKt.smali").read_text(encoding="utf-8")
+_, _, subscription_row = method_region(card_text, ".method public static final SubscriptionRow(Lcom/vlessforu/vpn/data/Subscription;ZILkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ILkotlin/jvm/functions/Function0;Landroidx/compose/runtime/GapComposer;I)V")
+assert "SubscriptionScanToggleUi;->showCompact" in subscription_row
+toggle_ui_text = find_smali("com/vlessforu/vpn/ui/SubscriptionScanToggleUi.smali").read_text(encoding="utf-8")
+assert "SwitchKt;->Switch(" in toggle_ui_text
 master_ui_text = find_smali("com/vlessforu/vpn/ui/SubscriptionScanMasterUi.smali").read_text(encoding="utf-8")
 assert "SwitchRow" in master_ui_text
 assert "SubscriptionScanMasterUi;->refresh()V" in master_ui_text
