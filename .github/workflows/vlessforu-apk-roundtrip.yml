@@ -253,6 +253,12 @@ jobs:
           grep -F 'SubscriptionScanToggleUi;->show' output/decoded/smali*/com/vlessforu/vpn/ui/components/SubscriptionsSheetKt\$\$ExternalSyntheticLambda0.smali >/dev/null
           grep -F 'SubscriptionScanMasterUi;->show' output/decoded/smali*/com/vlessforu/vpn/ui/components/SubscriptionsSheetKt\$\$ExternalSyntheticLambda0.smali >/dev/null
           grep -F 'TOTAL_ENABLED=' output/decoded/smali*/com/vlessforu/vpn/data/ServerRepository.smali >/dev/null
+          grep -F 'ModeBarKt;->SwitchRow' output/decoded/smali*/com/vlessforu/vpn/ui/SubscriptionScanToggleUi.smali >/dev/null
+          grep -F 'ModeBarKt;->SwitchRow' output/decoded/smali*/com/vlessforu/vpn/ui/SubscriptionScanMasterUi.smali >/dev/null
+          if grep -R -F 'LocalSourceSnapshot;' output/decoded/smali*/com/vlessforu/vpn; then
+            echo "Unsafe local snapshot hook survived merged scan architecture patch" >&2
+            exit 1
+          fi
           if grep -R -F 'PhantomSubscription;' output/decoded/smali*/com/vlessforu/vpn; then
             echo "Phantom subscription reference survived final scan architecture patch" >&2
             exit 1
