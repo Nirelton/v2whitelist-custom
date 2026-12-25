@@ -104,6 +104,8 @@ jobs:
           grep -F 'builtin_url_ready' output/decoded/smali*/com/vlessforu/vpn/data/ServerRepository.smali >/dev/null
           python3 tools/vlessforu-build/patch_ui_features.py output/decoded
           python3 tools/vlessforu-build/patch_refresh_all.py output/decoded
+          python3 -m py_compile tools/vlessforu-build/patch_welcome_refresh_builtin.py
+          python3 tools/vlessforu-build/patch_welcome_refresh_builtin.py output/decoded
           python3 -m py_compile tools/vlessforu-build/patch_main_refresh_all.py
           python3 tools/vlessforu-build/patch_main_refresh_all.py output/decoded
           python3 tools/vlessforu-build/patch_warp_ui_controls.py output/decoded
@@ -123,6 +125,7 @@ jobs:
           grep -R -F -- 'Обновить все подписки' output/decoded/smali*/com/vlessforu/vpn/ui/components/SubscriptionsSheetKt\$\$ExternalSyntheticLambda0.smali >/dev/null
           test -f output/decoded/smali/com/vlessforu/vpn/ui/RefreshAllSubscriptions.smali
           grep -q 'refreshAllSubscriptions()V' output/decoded/smali/com/vlessforu/vpn/ui/MainViewModel.smali
+          grep -F 'SubscriptionStore;->builtin()Lcom/vlessforu/vpn/data/Subscription;' output/decoded/smali*/com/vlessforu/vpn/ui/MainViewModel\$refreshSubscription\$1.smali >/dev/null
           grep -F 'refreshAllSubscriptions()V' output/decoded/smali*/com/vlessforu/vpn/ui/MainActivityKt\$\$ExternalSyntheticLambda25.smali >/dev/null
           grep -F -A1 'check-cast v6, Ljava/lang/String;' output/decoded/smali*/com/vlessforu/vpn/ui/MainViewModel\$\$ExternalSyntheticLambda1.smali | grep -F 'const-string v7, "__refresh_all__"' >/dev/null
           # Validate WARP/VPN control order, unique pool IDs, WARP auto-select, and source-safe ping persistence.
