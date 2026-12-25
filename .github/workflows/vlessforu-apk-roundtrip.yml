@@ -111,59 +111,6 @@ jobs:
           python3 tools/vlessforu-build/patch_warp_ui_controls.py output/decoded
           python3 tools/vlessforu-build/patch_all_servers_semantics.py output/decoded
           python3 tools/vlessforu-build/patch_virtual_all_servers.py output/decoded
-          python3 tools/vlessforu-build/patch_subscription_scenario_picker.py output/decoded
-          # Re-apply per-subscription ЧС/БС filtering AFTER the virtual all-servers patch.
-          # The earlier picker script used a file-wide marker check, so a stale call elsewhere
-          # could suppress insertion into getAllSubscriptionServers() itself.
-          python3 - <<'PY'
-          from pathlib import Path
-          root = Path("output/decoded")
-          dirs = [p for p in root.iterdir() if p.is_dir() and p.name.startswith("smali")]
-          matches = [d / "com/vlessforu/vpn/data/ServerRepository.smali" for d in dirs
-                     if (d / "com/vlessforu/vpn/data/ServerRepository.smali").is_file()]
-          if len(matches) != 1:
-              raise SystemExit(f"Expected one ServerRepository.smali, found {len(matches)}")
-          p = matches[0]
-          src = p.read_text(encoding="utf-8")
-          sig = ".method public static getAllSubscriptionServers()Ljava/util/List;"
-          a = src.find(sig)
-          b = src.find(".end method", a)
-          if a < 0 or b < 0:
-              raise SystemExit("getAllSubscriptionServers() missing")
-          body = src[a:b]
-          call = "SubscriptionScenarioStore;->shouldInclude(Lcom/vlessforu/vpn/data/Subscription;)Z"
-          if call not in body:
-              anchor = """    invoke-static {v3}, Lcom/vlessforu/vpn/data/SubscriptionScanStore;->isEnabled(Lcom/vlessforu/vpn/data/Subscription;)Z
-              move-result v9
-              if-eqz v9, :scan_sources_loop"""
-              insert = anchor + """
-              # In normal mode, include only sources assigned to the active ЧС/БС filter.
-              # Explicit WARP mode bypasses subscription categories and selects WARP profiles below.
-              if-nez v8, :vfu_scenario_include
-              invoke-static {v3}, Lcom/vlessforu/vpn/data/SubscriptionScenarioStore;->shouldInclude(Lcom/vlessforu/vpn/data/Subscription;)Z
-              move-result v9
-              if-eqz v9, :scan_sources_loop
-              :vfu_scenario_include"""
-              if body.count(anchor) != 1:
-                  raise SystemExit("Subscription scan loop anchor changed; refusing unsafe patch")
-              body = body.replace(anchor, insert, 1)
-              src = src[:a] + body + src[b:]
-              p.write_text(src, encoding="utf-8")
-          # Validate the call is in the actual pool-building method, before loading profiles.
-          src = p.read_text(encoding="utf-8")
-          a = src.find(sig); b = src.find(".end method", a); body = src[a:b]
-          if body.count(call) != 1:
-              raise SystemExit("ЧС/БС filter is not uniquely applied inside the real scan-pool method")
-          if body.index(call) > body.index("ServerRepository;->loadServers"):
-              raise SystemExit("ЧС/БС filtering occurs after profiles are loaded")
-          if "WarpProfile;->isWarp" not in body:
-              raise SystemExit("WARP/ordinary profile separation was lost")
-          print("VFU pool guard: enabled subscription + active ЧС/БС assignment + separate WARP filter")
-          PY
-          python3 -m py_compile tools/vlessforu-build/patch_subscription_scenario_picker.py
-          grep -F 'SubscriptionScenarioUi;->show' output/decoded/smali*/com/vlessforu/vpn/ui/components/SubscriptionsSheetKt\$\$ExternalSyntheticLambda0.smali >/dev/null
-          grep -F 'SubscriptionScenarioStore;->save' output/decoded/smali*/com/vlessforu/vpn/ui/MainViewModel\$addTunnels\$2.smali >/dev/null
-          grep -F 'SubscriptionScenarioStore;->shouldInclude' output/decoded/smali*/com/vlessforu/vpn/data/ServerRepository.smali >/dev/null
           # Refuse to package a known-broken Compose field or missing refresh-all action.
           if grep -R -F -- 'Modifier$Companion;->$INSTANCE:' output/decoded/smali*; then
             echo "Invalid Compose Modifier.Companion field reference detected" >&2
@@ -307,7 +254,24 @@ jobs:
           python3 -m py_compile tools/vlessforu-build/patch_selector_lte_filter.py tools/vlessforu-build/patch_subscription_ui_cleanup.py
           python3 tools/vlessforu-build/patch_selector_lte_filter.py output/decoded
           python3 tools/vlessforu-build/patch_subscription_ui_cleanup.py output/decoded
+          # Restore per-subscription destination assignment after the legacy cleanup pass.
+          python3 -m py_compile tools/vlessforu-build/patch_subscription_scenario_picker.py
+          python3 tools/vlessforu-build/patch_subscription_scenario_picker.py output/decoded
+          grep -F 'SubscriptionFilterUi;->show' output/decoded/smali*/com/vlessforu/vpn/ui/components/SubscriptionsSheetKt\$\$ExternalSyntheticLambda0.smali >/dev/null
+          grep -F 'SubscriptionFilterStore;->save' output/decoded/smali*/com/vlessforu/vpn/ui/MainViewModel\$addTunnels\$2.smali >/dev/null
+          grep -F 'SubscriptionFilterStore;->shouldInclude' output/decoded/smali*/com/vlessforu/vpn/data/ServerRepository.smali >/dev/null
           python3 -m py_compile tools/vlessforu-build/diagnose_scan_and_subscription_ui.py
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("output/decoded/smali/com/vlessforu/vpn/data/ServerRepository.smali")
+          source = p.read_text(encoding="utf-8")
+          sig = ".method public static getAllSubscriptionServers()Ljava/util/List;"
+          a = source.index(sig); b = source.index(".end method", a); body = source[a:b]
+          assert body.count("SubscriptionFilterStore;->shouldInclude") == 1
+          assert body.index("SubscriptionFilterStore;->shouldInclude") < body.index("ServerRepository;->loadServers")
+          assert "WarpProfile;->isWarp" in body
+          print("Final pool validation passed: subscription assignment + WARP type separation.")
+          PY
           python3 tools/vlessforu-build/diagnose_scan_and_subscription_ui.py output/decoded > output/scan-source-ui-diagnostics.txt
           cat output/scan-source-ui-diagnostics.txt
           grep -F 'SubscriptionScanStore;->isEnabled' output/decoded/smali*/com/vlessforu/vpn/data/ServerRepository.smali >/dev/null

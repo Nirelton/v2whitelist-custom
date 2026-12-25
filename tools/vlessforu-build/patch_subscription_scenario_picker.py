@@ -21,23 +21,23 @@ def write(path, source):
     path.write_text(source, encoding="utf-8")
 
 # 1=blacklist, 2=whitelist, 3=both.
-write(find_smali("com/vlessforu/vpn/ui/SubscriptionScenarioState.smali"), r""".class public final Lcom/vlessforu/vpn/ui/SubscriptionScenarioState;
+write(find_smali("com/vlessforu/vpn/ui/SubscriptionFilterState.smali"), r""".class public final Lcom/vlessforu/vpn/ui/SubscriptionFilterState;
 .super Ljava/lang/Object;
 .field private static selected:I
 .method static constructor <clinit>()V
     .locals 1
     const/4 v0, 0x3
-    sput v0, Lcom/vlessforu/vpn/ui/SubscriptionScenarioState;->selected:I
+    sput v0, Lcom/vlessforu/vpn/ui/SubscriptionFilterState;->selected:I
     return-void
 .end method
 .method public static getSelected()I
     .locals 1
-    sget v0, Lcom/vlessforu/vpn/ui/SubscriptionScenarioState;->selected:I
+    sget v0, Lcom/vlessforu/vpn/ui/SubscriptionFilterState;->selected:I
     return v0
 .end method
 .method public static setSelected(I)V
     .locals 0
-    sput p0, Lcom/vlessforu/vpn/ui/SubscriptionScenarioState;->selected:I
+    sput p0, Lcom/vlessforu/vpn/ui/SubscriptionFilterState;->selected:I
     return-void
 .end method
 .method public static label(I)Ljava/lang/String;
@@ -57,19 +57,19 @@ write(find_smali("com/vlessforu/vpn/ui/SubscriptionScenarioState.smali"), r""".c
 .end method
 """)
 
-write(find_smali("com/vlessforu/vpn/ui/SubscriptionScenarioCycleAction.smali"), r""".class public final Lcom/vlessforu/vpn/ui/SubscriptionScenarioCycleAction;
+write(find_smali("com/vlessforu/vpn/ui/SubscriptionFilterCycleAction.smali"), r""".class public final Lcom/vlessforu/vpn/ui/SubscriptionFilterCycleAction;
 .super Ljava/lang/Object;
 .implements Lkotlin/jvm/functions/Function0;
 .field private final state:Landroidx/compose/runtime/MutableState;
 .method public constructor <init>(Landroidx/compose/runtime/MutableState;)V
     .locals 0
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
-    iput-object p1, p0, Lcom/vlessforu/vpn/ui/SubscriptionScenarioCycleAction;->state:Landroidx/compose/runtime/MutableState;
+    iput-object p1, p0, Lcom/vlessforu/vpn/ui/SubscriptionFilterCycleAction;->state:Landroidx/compose/runtime/MutableState;
     return-void
 .end method
 .method public final invoke()Ljava/lang/Object;
     .locals 4
-    iget-object v0, p0, Lcom/vlessforu/vpn/ui/SubscriptionScenarioCycleAction;->state:Landroidx/compose/runtime/MutableState;
+    iget-object v0, p0, Lcom/vlessforu/vpn/ui/SubscriptionFilterCycleAction;->state:Landroidx/compose/runtime/MutableState;
     invoke-interface {v0}, Landroidx/compose/runtime/State;->getValue()Ljava/lang/Object;
     move-result-object v1
     check-cast v1, Ljava/lang/Integer;
@@ -90,13 +90,13 @@ write(find_smali("com/vlessforu/vpn/ui/SubscriptionScenarioCycleAction.smali"), 
     invoke-static {v1}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
     move-result-object v2
     invoke-interface {v0, v2}, Landroidx/compose/runtime/MutableState;->setValue(Ljava/lang/Object;)V
-    invoke-static {v1}, Lcom/vlessforu/vpn/ui/SubscriptionScenarioState;->setSelected(I)V
+    invoke-static {v1}, Lcom/vlessforu/vpn/ui/SubscriptionFilterState;->setSelected(I)V
     sget-object v0, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;
     return-object v0
 .end method
 """)
 
-write(find_smali("com/vlessforu/vpn/ui/SubscriptionScenarioUi.smali"), r""".class public final Lcom/vlessforu/vpn/ui/SubscriptionScenarioUi;
+write(find_smali("com/vlessforu/vpn/ui/SubscriptionFilterUi.smali"), r""".class public final Lcom/vlessforu/vpn/ui/SubscriptionFilterUi;
 .super Ljava/lang/Object;
 .method public static show(Landroidx/compose/runtime/MutableState;Landroidx/compose/runtime/GapComposer;)V
     .locals 7
@@ -105,8 +105,8 @@ write(find_smali("com/vlessforu/vpn/ui/SubscriptionScenarioUi.smali"), r""".clas
     check-cast v0, Ljava/lang/Integer;
     invoke-virtual {v0}, Ljava/lang/Integer;->intValue()I
     move-result v0
-    invoke-static {v0}, Lcom/vlessforu/vpn/ui/SubscriptionScenarioState;->setSelected(I)V
-    invoke-static {v0}, Lcom/vlessforu/vpn/ui/SubscriptionScenarioState;->label(I)Ljava/lang/String;
+    invoke-static {v0}, Lcom/vlessforu/vpn/ui/SubscriptionFilterState;->setSelected(I)V
+    invoke-static {v0}, Lcom/vlessforu/vpn/ui/SubscriptionFilterState;->label(I)Ljava/lang/String;
     move-result-object v0
     const-string v1, "Куда определять: "
     new-instance v2, Ljava/lang/StringBuilder;
@@ -116,8 +116,8 @@ write(find_smali("com/vlessforu/vpn/ui/SubscriptionScenarioUi.smali"), r""".clas
     invoke-virtual {v2}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
     move-result-object v0
     const-string v1, "Нажми, чтобы изменить режим ЧС / БС"
-    new-instance v2, Lcom/vlessforu/vpn/ui/SubscriptionScenarioCycleAction;
-    invoke-direct {v2, p0}, Lcom/vlessforu/vpn/ui/SubscriptionScenarioCycleAction;-><init>(Landroidx/compose/runtime/MutableState;)V
+    new-instance v2, Lcom/vlessforu/vpn/ui/SubscriptionFilterCycleAction;
+    invoke-direct {v2, p0}, Lcom/vlessforu/vpn/ui/SubscriptionFilterCycleAction;-><init>(Landroidx/compose/runtime/MutableState;)V
     const/4 v3, 0x0
     move-object v4, p1
     const/4 v5, 0x0
@@ -127,8 +127,9 @@ write(find_smali("com/vlessforu/vpn/ui/SubscriptionScenarioUi.smali"), r""".clas
 .end method
 """)
 
-write(find_smali("com/vlessforu/vpn/data/SubscriptionScenarioStore.smali"), r""".class public final Lcom/vlessforu/vpn/data/SubscriptionScenarioStore;
+write(find_smali("com/vlessforu/vpn/data/SubscriptionFilterStore.smali"), r""".class public final Lcom/vlessforu/vpn/data/SubscriptionFilterStore;
 .super Ljava/lang/Object;
+
 .method public static save(Lcom/vlessforu/vpn/data/Subscription;I)V
     .locals 4
     invoke-virtual {p0}, Lcom/vlessforu/vpn/data/Subscription;->getId()Ljava/lang/String;
@@ -153,8 +154,18 @@ write(find_smali("com/vlessforu/vpn/data/SubscriptionScenarioStore.smali"), r"""
     invoke-virtual {v0, v1, v2}, Lcom/tencent/mmkv/MMKV;->encode(Ljava/lang/String;Ljava/lang/String;)Z
     return-void
 .end method
+
+.method public static setMode(Ljava/lang/String;)V
+    .locals 2
+    invoke-static {}, Lcom/vlessforu/vpn/data/Prefs;->getMmkv()Lcom/tencent/mmkv/MMKV;
+    move-result-object v0
+    const-string v1, "source_filter_mode"
+    invoke-virtual {v0, v1, p0}, Lcom/tencent/mmkv/MMKV;->encode(Ljava/lang/String;Ljava/lang/String;)Z
+    return-void
+.end method
+
 .method public static shouldInclude(Lcom/vlessforu/vpn/data/Subscription;)Z
-    .locals 6
+    .locals 8
     invoke-virtual {p0}, Lcom/vlessforu/vpn/data/Subscription;->getId()Ljava/lang/String;
     move-result-object v0
     const-string v1, "sub_scenario_"
@@ -165,30 +176,64 @@ write(find_smali("com/vlessforu/vpn/data/SubscriptionScenarioStore.smali"), r"""
     const-string v2, "both"
     invoke-virtual {v0, v1, v2}, Lcom/tencent/mmkv/MMKV;->decodeString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
     move-result-object v3
-    const-string v4, "both"
-    invoke-virtual {v4, v3}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
-    move-result v5
-    if-eqz v5, :check_active_mode
+
+    invoke-static {}, Lcom/vlessforu/vpn/data/Prefs;->getMmkv()Lcom/tencent/mmkv/MMKV;
+    move-result-object v0
+    const-string v1, "source_filter_mode"
+    const-string v2, "legacy"
+    invoke-virtual {v0, v1, v2}, Lcom/tencent/mmkv/MMKV;->decodeString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+    move-result-object v4
+
+    const-string v5, "auto"
+    invoke-virtual {v5, v4}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    move-result v6
+    if-eqz v6, :check_both
     const/4 v0, 0x1
     return v0
-    :check_active_mode
+
+    :check_both
+    const-string v5, "both"
+    invoke-virtual {v5, v3}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    move-result v6
+    if-eqz v6, :check_filter_mode
+    const/4 v0, 0x1
+    return v0
+
+    :check_filter_mode
+    const-string v5, "whitelist"
+    invoke-virtual {v5, v4}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    move-result v6
+    if-eqz v6, :check_blacklist_mode
+    const-string v5, "whitelist"
+    goto :compare_assignment
+
+    :check_blacklist_mode
+    const-string v5, "blacklist"
+    invoke-virtual {v5, v4}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    move-result v6
+    if-eqz v6, :legacy_mode
+    const-string v5, "blacklist"
+    goto :compare_assignment
+
+    :legacy_mode
     invoke-static {}, Lcom/vlessforu/vpn/data/Prefs;->getMmkv()Lcom/tencent/mmkv/MMKV;
     move-result-object v0
     const-string v1, "cached_is_whitelist_mode"
     const/4 v2, 0x0
     invoke-virtual {v0, v1, v2}, Lcom/tencent/mmkv/MMKV;->decodeBool(Ljava/lang/String;Z)Z
     move-result v0
-    if-eqz v0, :active_blacklist
-    const-string v4, "whitelist"
-    goto :compare_mode
-    :active_blacklist
-    const-string v4, "blacklist"
-    :compare_mode
-    invoke-virtual {v4, v3}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    if-eqz v0, :legacy_blacklist
+    const-string v5, "whitelist"
+    goto :compare_assignment
+    :legacy_blacklist
+    const-string v5, "blacklist"
+
+    :compare_assignment
+    invoke-virtual {v5, v3}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
     move-result v0
     return v0
 .end method
-""")
+"""))
 
 # Insert the selector in the actual subscription-add form, immediately before Add & Enable.
 p = find_smali("com/vlessforu/vpn/ui/components/SubscriptionsSheetKt$$ExternalSyntheticLambda0.smali")
@@ -196,28 +241,28 @@ s = p.read_text(encoding="utf-8")
 anchor = """    :goto_b
     invoke-static/range {p1 .. p1}, Landroidx/compose/foundation/shape/RoundedCornerShapeKt;->RoundedCornerShape-0680j_4(F)Landroidx/compose/foundation/shape/RoundedCornerShape;"""
 insert = """    :goto_b
-    if-eqz v4, :subscription_scenario_picker_skip
+    if-eqz v4, :subscription_filter_picker_skip
     const v2, 0x6f1b3a21
     invoke-virtual {v12, v2}, Landroidx/compose/runtime/GapComposer;->startReplaceGroup(I)V
     invoke-virtual {v12}, Landroidx/compose/runtime/GapComposer;->rememberedValue()Ljava/lang/Object;
     move-result-object v3
     sget-object v2, Landroidx/compose/runtime/Composer$Companion;->Empty:Landroidx/compose/runtime/NeverEqualPolicy;
-    if-ne v3, v2, :subscription_scenario_state_ready
-    invoke-static {}, Lcom/vlessforu/vpn/ui/SubscriptionScenarioState;->getSelected()I
+    if-ne v3, v2, :subscription_filter_state_ready
+    invoke-static {}, Lcom/vlessforu/vpn/ui/SubscriptionFilterState;->getSelected()I
     move-result v2
     invoke-static {v2}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
     move-result-object v2
     invoke-static {v2}, Landroidx/compose/runtime/Updater;->mutableStateOf$default(Ljava/lang/Object;)Landroidx/compose/runtime/ParcelableSnapshotMutableState;
     move-result-object v3
     invoke-virtual {v12, v3}, Landroidx/compose/runtime/GapComposer;->updateRememberedValue(Ljava/lang/Object;)V
-    :subscription_scenario_state_ready
+    :subscription_filter_state_ready
     check-cast v3, Landroidx/compose/runtime/MutableState;
-    invoke-static {v3, v12}, Lcom/vlessforu/vpn/ui/SubscriptionScenarioUi;->show(Landroidx/compose/runtime/MutableState;Landroidx/compose/runtime/GapComposer;)V
+    invoke-static {v3, v12}, Lcom/vlessforu/vpn/ui/SubscriptionFilterUi;->show(Landroidx/compose/runtime/MutableState;Landroidx/compose/runtime/GapComposer;)V
     const/4 v2, 0x0
     invoke-virtual {v12, v2}, Landroidx/compose/runtime/GapComposer;->end(Z)V
-    :subscription_scenario_picker_skip
+    :subscription_filter_picker_skip
     invoke-static/range {p1 .. p1}, Landroidx/compose/foundation/shape/RoundedCornerShapeKt;->RoundedCornerShape-0680j_4(F)Landroidx/compose/foundation/shape/RoundedCornerShape;"""
-if "subscription_scenario_picker_skip" not in s:
+if "subscription_filter_picker_skip" not in s:
     if anchor not in s:
         raise SystemExit("Add & Enable insertion point not found in subscription form")
     p.write_text(s.replace(anchor, insert, 1), encoding="utf-8")
@@ -229,39 +274,64 @@ anchor = """    check-cast v4, Lcom/vlessforu/vpn/data/Subscription;
 
     .line 289"""
 insert = """    check-cast v4, Lcom/vlessforu/vpn/data/Subscription;
-    invoke-static {}, Lcom/vlessforu/vpn/ui/SubscriptionScenarioState;->getSelected()I
+    invoke-static {}, Lcom/vlessforu/vpn/ui/SubscriptionFilterState;->getSelected()I
     move-result v10
-    invoke-static {v4, v10}, Lcom/vlessforu/vpn/data/SubscriptionScenarioStore;->save(Lcom/vlessforu/vpn/data/Subscription;I)V
+    invoke-static {v4, v10}, Lcom/vlessforu/vpn/data/SubscriptionFilterStore;->save(Lcom/vlessforu/vpn/data/Subscription;I)V
 
     .line 289"""
-if "SubscriptionScenarioStore;->save" not in s:
+if "SubscriptionFilterStore;->save" not in s:
     if anchor not in s:
         raise SystemExit("Successful subscription-add callback anchor not found")
     p.write_text(s.replace(anchor, insert, 1), encoding="utf-8")
 
-# Filter the combined source pool by current ЧС/БС mode; absent assignment means both.
+# Apply the subscription destination filter in the final real-source pool.
 p = find_smali("com/vlessforu/vpn/data/ServerRepository.smali")
 s = p.read_text(encoding="utf-8")
-anchor = """ check-cast v3, Lcom/vlessforu/vpn/data/Subscription;
- invoke-static {v3}, Lcom/vlessforu/vpn/data/ServerRepository;->loadServers(Lcom/vlessforu/vpn/data/Subscription;)Ljava/util/List;"""
-insert = """ check-cast v3, Lcom/vlessforu/vpn/data/Subscription;
- invoke-static {v3}, Lcom/vlessforu/vpn/data/SubscriptionScenarioStore;->shouldInclude(Lcom/vlessforu/vpn/data/Subscription;)Z
- move-result v9
- if-eqz v9, :warp_all_subs
- invoke-static {v3}, Lcom/vlessforu/vpn/data/ServerRepository;->loadServers(Lcom/vlessforu/vpn/data/Subscription;)Ljava/util/List;"""
-if "SubscriptionScenarioStore;->shouldInclude" not in s:
-    if anchor not in s:
-        raise SystemExit("Aggregate subscription scan loop anchor not found")
-    p.write_text(s.replace(anchor, insert, 1), encoding="utf-8")
+sig = ".method public static getAllSubscriptionServers()Ljava/util/List;"
+a = s.find(sig)
+b = s.find(".end method", a)
+if a < 0 or b < 0:
+    raise SystemExit("Final getAllSubscriptionServers method missing")
+body = s[a:b]
+call = "SubscriptionFilterStore;->shouldInclude(Lcom/vlessforu/vpn/data/Subscription;)Z"
+if call not in body:
+    anchor = """    invoke-static {v3}, Lcom/vlessforu/vpn/data/SubscriptionScanStore;->isEnabled(Lcom/vlessforu/vpn/data/Subscription;)Z
+    move-result v9
+    if-eqz v9, :scan_sources_loop"""
+    insert = anchor + """
+    # Auto includes every enabled source. ЧС/БС include only assigned sources.
+    # WARP mode bypasses subscription categories and is filtered by profile type below.
+    if-nez v8, :source_filter_mode_pass
+    invoke-static {v3}, Lcom/vlessforu/vpn/data/SubscriptionFilterStore;->shouldInclude(Lcom/vlessforu/vpn/data/Subscription;)Z
+    move-result v9
+    if-eqz v9, :scan_sources_loop
+    :source_filter_mode_pass"""
+    if body.count(anchor) != 1:
+        raise SystemExit("Final source-pool filter insertion point changed")
+    body = body.replace(anchor, insert, 1)
+    s = s[:a] + body + s[b:]
+    p.write_text(s, encoding="utf-8")
 
 ui_text = find_smali("com/vlessforu/vpn/ui/components/SubscriptionsSheetKt$$ExternalSyntheticLambda0.smali").read_text(encoding="utf-8")
-assert "SubscriptionScenarioUi;->show" in ui_text
-assert "subscription_scenario_picker_skip" in ui_text
+assert "SubscriptionFilterUi;->show" in ui_text
+assert "subscription_filter_picker_skip" in ui_text
+add_text = find_smali("com/vlessforu/vpn/ui/MainViewModel$addTunnels$2.smali").read_text(encoding="utf-8")
+assert "SubscriptionFilterStore;->save" in add_text
+repo_text = find_smali("com/vlessforu/vpn/data/ServerRepository.smali").read_text(encoding="utf-8")
+a = repo_text.find(sig); b = repo_text.find(".end method", a); pool = repo_text[a:b]
+assert pool.count(call) == 1
+assert pool.index(call) < pool.index("ServerRepository;->loadServers")
+assert "WarpProfile;->isWarp" in pool
+print("Subscription destination picker restored after legacy cleanup; final scan pool now applies source assignment.")
+
+ui_text = find_smali("com/vlessforu/vpn/ui/components/SubscriptionsSheetKt$$ExternalSyntheticLambda0.smali").read_text(encoding="utf-8")
+assert "SubscriptionFilterUi;->show" in ui_text
+assert "subscription_filter_picker_skip" in ui_text
 assert "Куда определять: " not in ui_text  # label is generated in helper
 add_text = find_smali("com/vlessforu/vpn/ui/MainViewModel$addTunnels$2.smali").read_text(encoding="utf-8")
-assert "SubscriptionScenarioStore;->save" in add_text
+assert "SubscriptionFilterStore;->save" in add_text
 repo_text = find_smali("com/vlessforu/vpn/data/ServerRepository.smali").read_text(encoding="utf-8")
-assert "SubscriptionScenarioStore;->shouldInclude" in repo_text
+assert "SubscriptionFilterStore;->shouldInclude" in repo_text
 print("Subscription destination selector inserted in the Add Subscription form; ЧС/БС assignment is persisted and applied to the combined scan pool.")
 
 # Add scan-pool diagnostics to the in-app developer report, not only Android logcat.
@@ -279,10 +349,10 @@ repo_text = repo_path.read_text(encoding="utf-8")
 sig = ".method public static getAllSubscriptionServers()Ljava/util/List;"
 ra, rb, body = method_region(repo_text, sig)
 
-skip_anchor = """ invoke-static {v3}, Lcom/vlessforu/vpn/data/SubscriptionScenarioStore;->shouldInclude(Lcom/vlessforu/vpn/data/Subscription;)Z
+skip_anchor = """ invoke-static {v3}, Lcom/vlessforu/vpn/data/SubscriptionFilterStore;->shouldInclude(Lcom/vlessforu/vpn/data/Subscription;)Z
  move-result v9
  if-eqz v9, :warp_all_subs"""
-skip_patch = """ invoke-static {v3}, Lcom/vlessforu/vpn/data/SubscriptionScenarioStore;->shouldInclude(Lcom/vlessforu/vpn/data/Subscription;)Z
+skip_patch = """ invoke-static {v3}, Lcom/vlessforu/vpn/data/SubscriptionFilterStore;->shouldInclude(Lcom/vlessforu/vpn/data/Subscription;)Z
  move-result v9
  if-nez v9, :vfu_scenario_included
  invoke-virtual {v3}, Lcom/vlessforu/vpn/data/Subscription;->getId()Ljava/lang/String;
