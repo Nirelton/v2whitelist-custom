@@ -67,6 +67,7 @@ jobs:
           set -euo pipefail
           apktool d -f input/vlessforu-original.apk -t android35 -o output/decoded
           python3 tools/vlessforu-build/diagnose_subscription_ui.py output/decoded
+          python3 tools/vlessforu-build/diagnose_welcome_refresh.py output/decoded
           python3 - <<'PY'
           from pathlib import Path
           root = Path("output/decoded")
