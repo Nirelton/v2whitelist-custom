@@ -299,9 +299,20 @@ master_ui = r""".class public final Lcom/vlessforu/vpn/ui/SubscriptionScanMaster
 master_ui_path = root / "smali/com/vlessforu/vpn/ui/SubscriptionScanMasterUi.smali"
 master_ui_path.write_text(master_ui, encoding="utf-8")
 
-# 2. Keep the master scan toggle in the subscriptions sheet. The per-source
-# switches are rendered inside ServerCardKt.SubscriptionRow itself, at the row's end.
-p, s = read("com/vlessforu/vpn/ui/components/SubscriptionsSheetKt$$ExternalSyntheticLambda0.smali")
+# 2. Remove the obsolete destination picker and attach the master switch to
+# the actual generated Compose class. Its synthetic filename changes between
+# upstream builds, so discover it by its composable call sites instead of name.
+sheet_candidates = []
+for smali_dir in smali_dirs:
+    for candidate in smali_dir.rglob("*.smali"):
+        data = candidate.read_text(encoding="utf-8", errors="replace")
+        if "ServerCardKt;->SubscriptionRow(" in data and "ModeBarKt;->NavigationRow(" in data:
+            sheet_candidates.append(candidate)
+if not sheet_candidates:
+    raise SystemExit("Compose subscriptions list containing SubscriptionRow and NavigationRow was not found")
+sheet_path = sorted(sheet_candidates, key=lambda x: ("SubscriptionsSheet" not in x.name, str(x)))[0]
+s = sheet_path.read_text(encoding="utf-8")
+
 scenario_start = s.find("    if-eqz v4, :subscription_scenario_picker_skip")
 if scenario_start >= 0:
     scenario_end = s.find("    :subscription_scenario_picker_skip", scenario_start)
@@ -309,38 +320,29 @@ if scenario_start >= 0:
         raise SystemExit("Scenario picker end label missing")
     scenario_end += len("    :subscription_scenario_picker_skip")
     s = s[:scenario_start] + s[scenario_end:]
-s = re.sub(
-    r"(?m)^\s*invoke-static \{v2, v12\}, Lcom/vlessforu/vpn/ui/SubscriptionScanToggleUi;->show\(Lcom/vlessforu/vpn/data/Subscription;Landroidx/compose/runtime/GapComposer;\)V\s*\n?",
-    "",
-    s,
+
+# Remove legacy below-row calls from every class, including stale variants from
+# an earlier development build, so each subscription gets exactly one switch.
+legacy_show = re.compile(
+    r"(?m)^\s*invoke-static \{[^}]+\}, Lcom/vlessforu/vpn/ui/SubscriptionScanToggleUi;->show\(Lcom/vlessforu/vpn/data/Subscription;Landroidx/compose/runtime/GapComposer;\)V\s*\n?"
 )
+for smali_dir in smali_dirs:
+    for candidate in smali_dir.rglob("*.smali"):
+        data = candidate.read_text(encoding="utf-8", errors="replace")
+        cleaned = legacy_show.sub("", data)
+        if cleaned != data:
+            candidate.write_text(cleaned, encoding="utf-8")
+
 refresh_call = "    invoke-static/range {v5 .. v11}, Lcom/vlessforu/vpn/ui/components/ModeBarKt;->NavigationRow("
 if "SubscriptionScanMasterUi;->show" not in s:
     at = s.find(refresh_call)
     if at < 0:
-        raise SystemExit("Refresh-all NavigationRow not found for master toggle")
-    end = s.find("\n", at)
-    s = s[:end+1] + "    invoke-static {v12}, Lcom/vlessforu/vpn/ui/SubscriptionScanMasterUi;->show(Landroidx/compose/runtime/GapComposer;)V\n" + s[end+1:]
-write(p, s)
-
-# Insert the per-subscription switch as the final child of the existing clickable Row.
-p, s = read("com/vlessforu/vpn/ui/components/ServerCardKt.smali")
-sig = ".method public static final SubscriptionRow(Lcom/vlessforu/vpn/data/Subscription;ZILkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ILkotlin/jvm/functions/Function0;Landroidx/compose/runtime/GapComposer;I)V"
-a0, b0, row_body = method_region(s, sig)
-row_end = row_body.find(":goto_1e")
-if row_end < 0:
-    raise SystemExit("SubscriptionRow outer Row end label missing")
-end_call = row_body.find("invoke-virtual {v7, v11}, Landroidx/compose/runtime/GapComposer;->end(Z)V", row_end)
-if end_call < 0:
-    raise SystemExit("SubscriptionRow outer Row end instruction missing")
-if "SubscriptionScanToggleUi;->showCompact" not in row_body:
-    row_insert = (
-        "move-object/from16 v2, p0\n"
-        "invoke-static {v2, v7}, Lcom/vlessforu/vpn/ui/SubscriptionScanToggleUi;->showCompact(Lcom/vlessforu/vpn/data/Subscription;Landroidx/compose/runtime/GapComposer;)V\n    "
-    )
-    row_body = row_body[:end_call] + row_insert + row_body[end_call:]
-    s = s[:a0] + row_body + s[b0:]
-write(p, s)
+        raise SystemExit("Refresh-all NavigationRow not found in subscriptions list")
+    line_end = s.find("\n", at)
+    if line_end < 0:
+        line_end = len(s)
+    s = s[:line_end+1] + "    invoke-static {v12}, Lcom/vlessforu/vpn/ui/SubscriptionScanMasterUi;->show(Landroidx/compose/runtime/GapComposer;)V\n" + s[line_end+1:]
+sheet_path.write_text(s, encoding="utf-8")
 
 # 3. Remove the phantom subscription from the sheet input.# 3. Remove the phantom subscription from the sheet input. The original source
 # list remains untouched and activeSubscriptionId always stays a real source.
@@ -889,9 +891,11 @@ store_text = store_path.read_text(encoding="utf-8")
 for token in ("scan_source_enabled_", "decodeBool", "encode", "toggleAll()Z", "areAllEnabled()Z"):
     assert token in store_text
 
-sheet_text = find_smali("com/vlessforu/vpn/ui/components/SubscriptionsSheetKt$ExternalSyntheticLambda0.smali").read_text(encoding="utf-8")
-assert "SubscriptionScanToggleUi;->show(" not in sheet_text
+sheet_candidates = [p for d in smali_dirs for p in d.rglob("*.smali") if "ServerCardKt;->SubscriptionRow(" in p.read_text(encoding="utf-8", errors="replace") and "ModeBarKt;->NavigationRow(" in p.read_text(encoding="utf-8", errors="replace")]
+assert sheet_candidates
+sheet_text = "\n".join(p.read_text(encoding="utf-8", errors="replace") for p in sheet_candidates)
 assert "SubscriptionScanMasterUi;->show" in sheet_text
+assert "SubscriptionScanToggleUi;->show(" not in joined
 card_text = find_smali("com/vlessforu/vpn/ui/components/ServerCardKt.smali").read_text(encoding="utf-8")
 _, _, subscription_row = method_region(card_text, ".method public static final SubscriptionRow(Lcom/vlessforu/vpn/data/Subscription;ZILkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ILkotlin/jvm/functions/Function0;Landroidx/compose/runtime/GapComposer;I)V")
 assert "SubscriptionScanToggleUi;->showCompact" in subscription_row
