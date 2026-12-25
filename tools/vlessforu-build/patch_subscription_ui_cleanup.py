@@ -19,7 +19,7 @@ server=find("com/vlessforu/vpn/ui/components/ServerCardKt.smali")
 src=server.read_text(encoding="utf-8")
 sig=".method public static final SubscriptionRow(Lcom/vlessforu/vpn/data/Subscription;ZILkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ILkotlin/jvm/functions/Function0;Landroidx/compose/runtime/GapComposer;I)V"
 a,b,body=region(src,sig)
-radio=re.compile(r"(?m)^\s*invoke-static(?:/range)? \{[^}]+\}, Landroidx/compose/material3/CardKt;->RadioButton\([^\n]+\)\n")
+radio=re.compile(r"(?m)^\s*invoke-static(?:/range)? \{[^}]+\}, Landroidx/compose/material3/CardKt;->RadioButton\([^\n]+\)V\n")
 body,n=radio.subn("",body)
 if n!=1: raise SystemExit(f"Expected one source-row RadioButton, removed {n}")
 if "RadioButton(" in body: raise SystemExit("RadioButton still present in SubscriptionRow")
