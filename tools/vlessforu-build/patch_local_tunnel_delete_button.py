@@ -102,6 +102,12 @@ wrapper.write_text(r""".class public final Lcom/vlessforu/vpn/ui/ServerCardConte
     return-object v0
 .end method
 """, encoding="utf-8")
+# Apktool/smali normalizes the doubled dollar in this generated source string;
+# restore the exact Kotlin-generated field name used by the original APK.
+wrapper_text = wrapper.read_text(encoding="utf-8")
+dollar = chr(36)
+wrapper_text = wrapper_text.replace("->" + dollar + "INSTANCE:", "->" + dollar * 2 + "INSTANCE:")
+wrapper.write_text(wrapper_text, encoding="utf-8")
 
 # Compact action appears only in WARP mode and only for profiles in the
 # dedicated WARP store. It is aligned to the trailing edge of the server card.
@@ -247,6 +253,7 @@ _, _, card_body = method_region(card_text, sig)
 assert "ServerCardMenuClick;->wrap" not in card_body
 assert "ServerCardContentWithDelete" in card_body
 assert "ServerCardDeleteButton;->Show" in wrapper.read_text(encoding="utf-8")
+assert chr(36) * 2 + "INSTANCE" in wrapper.read_text(encoding="utf-8")
 content_text = content_class.read_text(encoding="utf-8")
 assert "check-cast p2, Landroidx/compose/runtime/GapComposer;" in content_text
 assert "check-cast p1, Landroidx/compose/runtime/GapComposer;" not in content_text
