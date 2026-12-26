@@ -21,8 +21,10 @@ def write(p, data):
 callback = r""".class public final Lcom/vlessforu/vpn/ui/FourModeSelectorCallback;
 .super Ljava/lang/Object;
 .implements Lkotlin/jvm/functions/Function1;
-.method public constructor <init>()V
+.field private final original:Lkotlin/jvm/functions/Function1;
+.method public constructor <init>(Lkotlin/jvm/functions/Function1;)V
  .locals 0
+ iput-object p1, p0, Lcom/vlessforu/vpn/ui/FourModeSelectorCallback;->original:Lkotlin/jvm/functions/Function1;
  invoke-direct {p0}, Ljava/lang/Object;-><init>()V
  return-void
 .end method
@@ -88,7 +90,14 @@ callback = r""".class public final Lcom/vlessforu/vpn/ui/FourModeSelectorCallbac
  move-result v2
  invoke-static {v2}, Lcom/vlessforu/vpn/data/WarpMode;->setEnabled(Z)V
  invoke-static {}, Lcom/vlessforu/vpn/data/ServerRepository;->rebuildScanPool()V
- sget-object v0, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;
+ const-string v2, "whitelist"
+ invoke-virtual {v2, v1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ move-result v2
+ invoke-static {v2}, Ljava/lang/Boolean;->valueOf(Z)Ljava/lang/Boolean;
+ move-result-object v2
+ iget-object v3, p0, Lcom/vlessforu/vpn/ui/FourModeSelectorCallback;->original:Lkotlin/jvm/functions/Function1;
+ invoke-interface {v3, v2}, Lkotlin/jvm/functions/Function1;->invoke(Ljava/lang/Object;)Ljava/lang/Object;
+ move-result-object v0
  return-object v0
 .end method
 """
@@ -114,7 +123,7 @@ callback = r""".class public final Lcom/vlessforu/vpn/ui/FourModeSelectorCallbac
 (smali / "com/vlessforu/vpn/ui/ModeFilterCallback.smali").write_text(r""".class public final Lcom/vlessforu/vpn/ui/ModeFilterCallback;
 .super Ljava/lang/Object;
 .implements Lkotlin/jvm/functions/Function1;
-.field private final original:Lkotlin/jvm/functions/Function1;
+
 .method public constructor <init>(Lkotlin/jvm/functions/Function1;)V
  .locals 0
  iput-object p1, p0, Lcom/vlessforu/vpn/ui/ModeFilterCallback;->original:Lkotlin/jvm/functions/Function1;
@@ -185,7 +194,7 @@ if ".method public static hasAny()Z" not in warp_text:
 
 selector = r""".class public final Lcom/vlessforu/vpn/ui/FourModeSelector;
 .super Ljava/lang/Object;
-.method public static final Show(Landroidx/compose/runtime/GapComposer;I)V
+.method public static final Show(Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/GapComposer;I)V
  .locals 10
  invoke-static {}, Lcom/vlessforu/vpn/data/SubscriptionFilterStore;->getMode()Ljava/lang/String;
  move-result-object v0
@@ -230,7 +239,7 @@ selector = r""".class public final Lcom/vlessforu/vpn/ui/FourModeSelector;
  :four_mode_title_ready
  const-string v3, "WARP → Blacklist → Whitelist → Auto"
  new-instance v5, Lcom/vlessforu/vpn/ui/FourModeSelectorCallback;
- invoke-direct {v5}, Lcom/vlessforu/vpn/ui/FourModeSelectorCallback;-><init>()V
+ invoke-direct {v5, p0}, Lcom/vlessforu/vpn/ui/FourModeSelectorCallback;-><init>(Lkotlin/jvm/functions/Function1;)V
  const/4 v4, 0x1
  const-string v1, "blacklist"
  invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
@@ -239,8 +248,8 @@ selector = r""".class public final Lcom/vlessforu/vpn/ui/FourModeSelector;
  const/4 v4, 0x0
  :four_mode_visual_ready
  const/4 v6, 0x1
- move-object v7, p0
- move v8, p1
+ move-object v7, p1
+ move v8, p2
  const/4 v9, 0x0
  invoke-static/range {v2 .. v9}, Lcom/vlessforu/vpn/ui/components/ModeBarKt;->SwitchRow(Ljava/lang/String;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;ZLandroidx/compose/runtime/GapComposer;II)V
  return-void
@@ -267,7 +276,7 @@ write(p, s)
 # the single four-mode selector. The + button and surrounding layout are untouched.
 p, s = read("com/vlessforu/vpn/ui/components/ModeBarKt$$ExternalSyntheticLambda0.smali")
 old = "    invoke-static {v5, p0, v7, p2, v4}, Lcom/vlessforu/vpn/ui/components/ServerCardKt;->ModeToggleSwitch(ZLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/GapComposer;I)V"
-new = "    invoke-static {p2, v4}, Lcom/vlessforu/vpn/ui/FourModeSelector;->Show(Landroidx/compose/runtime/GapComposer;I)V"
+new = "    invoke-static {p0, p2, v4}, Lcom/vlessforu/vpn/ui/FourModeSelector;->Show(Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/GapComposer;I)V"
 if "FourModeSelector;->Show" not in s:
     if s.count(old) != 2:
         raise SystemExit("Expected exactly two original selector call sites; found " + str(s.count(old)))
