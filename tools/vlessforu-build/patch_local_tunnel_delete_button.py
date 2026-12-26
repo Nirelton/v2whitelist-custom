@@ -194,6 +194,7 @@ content_class.write_text(r""".class public final Lcom/vlessforu/vpn/ui/ServerCar
 
 # Remove the legacy dialog route entirely. The WARP card has one direct
 # inline delete action; tapping the card itself remains the stock connect action.
+helper = find("com/vlessforu/vpn/ui/ServerCardDelete.smali")
 helper_text = helper.read_text(encoding="utf-8")
 for legacy_method in ("showMenu", "confirm"):
     pattern = r"(?ms)^\.method public static " + legacy_method + r"\([^\n]*\)V\n.*?^\.end method\n?"
