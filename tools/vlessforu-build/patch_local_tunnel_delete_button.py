@@ -91,7 +91,6 @@ wrapper.write_text(r""".class public final Lcom/vlessforu/vpn/ui/ServerCardConte
     check-cast p2, Landroidx/compose/runtime/GapComposer;
     iget-object v0, p0, Lcom/vlessforu/vpn/ui/ServerCardContentWithDelete;->original:Landroidx/compose/runtime/internal/ComposableLambdaImpl;
     invoke-virtual {v0, p1, p2, p3}, Landroidx/compose/runtime/internal/ComposableLambdaImpl;->invoke(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
-    sget-object v0, Landroidx/compose/foundation/layout/ColumnScopeInstance;->INSTANCE:Landroidx/compose/foundation/layout/ColumnScopeInstance;
     const-class v1, Landroidx/compose/ui/Modifier$Companion;
     const-string v3, "$"
     const-string v4, "$INSTANCE"
@@ -104,7 +103,7 @@ wrapper.write_text(r""".class public final Lcom/vlessforu/vpn/ui/ServerCardConte
     move-result-object v1
     check-cast v1, Landroidx/compose/ui/Modifier;
     sget-object v2, Landroidx/compose/ui/Alignment$Companion;->End:Landroidx/compose/ui/BiasAlignment$Horizontal;
-    invoke-virtual {v0, v1, v2}, Landroidx/compose/foundation/layout/ColumnScopeInstance;->align(Landroidx/compose/ui/Modifier;Landroidx/compose/ui/BiasAlignment$Horizontal;)Landroidx/compose/ui/Modifier;
+    invoke-static {v1, v2}, Landroidx/compose/foundation/layout/ColumnScopeInstance;->align(Landroidx/compose/ui/Modifier;Landroidx/compose/ui/BiasAlignment$Horizontal;)Landroidx/compose/ui/Modifier;
     move-result-object v1
     iget-object v2, p0, Lcom/vlessforu/vpn/ui/ServerCardContentWithDelete;->profile:Lcom/vlessforu/vpn/core/ServerProfile;
     invoke-static {v2, p2, v1}, Lcom/vlessforu/vpn/ui/ServerCardDeleteButton;->Show(Lcom/vlessforu/vpn/core/ServerProfile;Landroidx/compose/runtime/GapComposer;Landroidx/compose/ui/Modifier;)V
@@ -342,7 +341,7 @@ assert "ColumnScopeInstance;->align" in wrapper.read_text(encoding="utf-8")
 assert "Class;->getDeclaredField" in wrapper.read_text(encoding="utf-8")
 assert "WarpProfile;->key" in helper_text
 assert "ServerCardDeleteButton;->Show" in wrapper.read_text(encoding="utf-8")
-assert "ColumnScopeInstance;->INSTANCE" in wrapper.read_text(encoding="utf-8")
+assert "invoke-static {v1, v2}, Landroidx/compose/foundation/layout/ColumnScopeInstance;->align" in wrapper.read_text(encoding="utf-8")
 content_text = content_class.read_text(encoding="utf-8")
 assert "check-cast p2, Landroidx/compose/runtime/GapComposer;" in content_text
 assert "check-cast p1, Landroidx/compose/runtime/GapComposer;" not in content_text
