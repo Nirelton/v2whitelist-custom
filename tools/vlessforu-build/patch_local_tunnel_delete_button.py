@@ -234,7 +234,7 @@ assert "ServerCardDeleteButton;->Show" in wrapper.read_text(encoding="utf-8")
 content_text = content_class.read_text(encoding="utf-8")
 assert "check-cast p2, Landroidx/compose/runtime/GapComposer;" in content_text
 assert "check-cast p1, Landroidx/compose/runtime/GapComposer;" not in content_text
-assert "TextButton" not in content_text
+assert "Text-Nvy7gAk" in content_text
 assert "WarpMode;->isEnabled()Z" in button.read_text(encoding="utf-8")
 assert "showMenu" not in helper.read_text(encoding="utf-8")
 assert "confirm" not in helper.read_text(encoding="utf-8")
