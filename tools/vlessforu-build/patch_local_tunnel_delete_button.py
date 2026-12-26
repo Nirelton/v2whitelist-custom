@@ -25,11 +25,26 @@ card = find("com/vlessforu/vpn/ui/components/ServerCardKt.smali")
 src = card.read_text(encoding="utf-8")
 sig = ".method public static final ServerCard(Lcom/vlessforu/vpn/core/ServerProfile;ZLkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/GapComposer;I)V"
 a, b, body = method_region(src, sig)
-body, n = re.subn(
-    r"(?m)^\s*invoke-static \{v8, v1, v13\}, Lcom/vlessforu/vpn/ui/ServerCardMenuClick;->wrap\([^\n]+\)\n\s*move-result-object v13\s*",
-    "",
-    body,
-)
+# Remove the injected wrapper call by instruction lines rather than relying on
+# whitespace-sensitive regex matching across smali line endings.
+body_lines = body.splitlines(keepends=True)
+clean_lines = []
+skip_result = False
+removed_wrapper = False
+for line in body_lines:
+    if "ServerCardMenuClick;->wrap" in line:
+        removed_wrapper = True
+        skip_result = True
+        continue
+    if skip_result:
+        if "move-result-object v13" in line:
+            skip_result = False
+            continue
+        skip_result = False
+    clean_lines.append(line)
+if not removed_wrapper:
+    raise SystemExit("Could not locate injected server-card tap wrapper")
+body = "".join(clean_lines)
 if "ServerCardMenuClick;->wrap" in body:
     raise SystemExit("Could not restore stock server-card tap callback")
 
