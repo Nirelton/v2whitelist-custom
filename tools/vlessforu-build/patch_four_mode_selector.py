@@ -236,5 +236,5 @@ assert "AutoModeToggle;->Show" not in mode and "WarpModeToggle;->Show" not in mo
 assert "FourModeSelector;->Show" in layout
 assert layout.count("FourModeSelector;->Show") == 2
 assert layout.count("ModeBarKt;->AddSubscriptionButton") >= 3
-assert "WarpProfile;->hasAny()Z" in (smali / "com/vlessforu/vpn/data/WarpProfile.smali").read_text(encoding="utf-8")
+assert ".method public static hasAny()Z" in (smali / "com/vlessforu/vpn/data/WarpProfile.smali").read_text(encoding="utf-8")
 print("Four-mode selector installed in the original selector position; standalone Auto/WARP rows removed.")
