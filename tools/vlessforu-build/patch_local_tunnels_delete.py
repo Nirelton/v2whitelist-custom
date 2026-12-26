@@ -18,7 +18,7 @@ def region(src, signature):
     b = src.find(".end method", a)
     if a < 0 or b < 0:
         raise SystemExit("Missing method: " + signature)
-    return a, b + len(".end method"), src[a:b]
+    return a, b + len(".end method"), src[a:b + len(".end method")]
 
 # 1) The local source remains available as its own "Мои туннели" row,
 # but its profiles are not duplicated into the aggregate "Все серверы" pool.
