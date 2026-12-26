@@ -102,6 +102,13 @@ if ".method public static hasAny()Z" not in warp_text:
     warp_text += r"""
 .method public static hasAny()Z
  .locals 7
+ invoke-static {}, Lcom/vlessforu/vpn/data/WarpProfile;->loadSeparate()Ljava/util/List;
+ move-result-object v0
+ if-eqz v0, :four_mode_warp_scan_sources
+ invoke-interface {v0}, Ljava/util/List;->isEmpty()Z
+ move-result v1
+ if-eqz v1, :four_mode_warp_found
+ :four_mode_warp_scan_sources
  invoke-static {}, Lcom/vlessforu/vpn/data/ServerRepository;->getAllSourceSubscriptions()Ljava/util/List;
  move-result-object v0
  invoke-interface {v0}, Ljava/util/List;->iterator()Ljava/util/Iterator;
@@ -128,6 +135,9 @@ if ".method public static hasAny()Z" not in warp_text:
  invoke-static {v5}, Lcom/vlessforu/vpn/data/WarpProfile;->isWarp(Lcom/vlessforu/vpn/core/ServerProfile;)Z
  move-result v6
  if-eqz v6, :four_mode_warp_profile_loop
+ const/4 v0, 0x1
+ return v0
+ :four_mode_warp_found
  const/4 v0, 0x1
  return v0
  :four_mode_warp_none
