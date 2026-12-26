@@ -176,6 +176,29 @@ content_class.write_text(r""".class public final Lcom/vlessforu/vpn/ui/ServerCar
 .end method
 """, encoding="utf-8")
 
+
+# Remove the legacy dialog route entirely. The WARP card has one direct
+# inline delete action; tapping the card itself remains the stock connect action.
+helper_text = helper.read_text(encoding="utf-8")
+for legacy_method in ("showMenu", "confirm"):
+    pattern = r"(?ms)^\\.method public static " + legacy_method + r"\\([^\\n]*\\)V\\n.*?^\\.end method\\n?"
+    helper_text, removed = re.subn(pattern, "", helper_text)
+    if removed != 1:
+        raise SystemExit(f"Expected to remove exactly one legacy {legacy_method} dialog method, removed={removed}")
+helper.write_text(helper_text, encoding="utf-8")
+
+for legacy_class in (
+    "ServerCardMenuClick.smali",
+    "ServerCardMenuOpen.smali",
+    "ServerCardMenuDelete.smali",
+    "ServerCardDeleteConfirm.smali",
+):
+    for dex_dir in dirs:
+        candidate = dex_dir / "com/vlessforu/vpn/ui" / legacy_class
+        if candidate.exists():
+            candidate.unlink()
+
+
 click = root / "smali/com/vlessforu/vpn/ui/ServerCardDeleteButtonClick.smali"
 click.write_text(r""".class public final Lcom/vlessforu/vpn/ui/ServerCardDeleteButtonClick;
 .super Ljava/lang/Object;
@@ -207,10 +230,14 @@ card_text = card.read_text(encoding="utf-8")
 _, _, card_body = method_region(card_text, sig)
 assert "ServerCardMenuClick;->wrap" not in card_body
 assert "ServerCardContentWithDelete" in card_body
-assert "ServerCardDeleteButton;->Show" not in card_body
+assert "ServerCardDeleteButton;->Show" in wrapper.read_text(encoding="utf-8")
 content_text = content_class.read_text(encoding="utf-8")
 assert "check-cast p2, Landroidx/compose/runtime/GapComposer;" in content_text
 assert "check-cast p1, Landroidx/compose/runtime/GapComposer;" not in content_text
 assert "TextButton" not in content_text
 assert "WarpMode;->isEnabled()Z" in button.read_text(encoding="utf-8")
-print("Inline WARP delete control installed inside the server card; no menu or confirmation window; Function3 Composer argument p2 validated.")
+assert "showMenu" not in helper.read_text(encoding="utf-8")
+assert "confirm" not in helper.read_text(encoding="utf-8")
+for legacy_class in ("ServerCardMenuClick.smali", "ServerCardMenuOpen.smali", "ServerCardMenuDelete.smali", "ServerCardDeleteConfirm.smali"):
+    assert not any((d / "com/vlessforu/vpn/ui" / legacy_class).exists() for d in dirs)
+print("Inline WARP delete control installed; legacy WARP action/confirmation dialogs removed; stock card tap retained; Function3 Composer argument p2 validated.")
