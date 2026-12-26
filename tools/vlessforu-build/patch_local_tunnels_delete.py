@@ -364,6 +364,10 @@ if "ServerCardMenuClick;-><init>" not in body:
     body = body.replace(marker, marker + "\n" + wrapper, 1)
     src = src[:a] + body + src[b:]
     server_card.write_text(src, encoding="utf-8")
+    debug_lines = server_card.read_text(encoding="utf-8").splitlines()
+    debug_at = next(i for i, line in enumerate(debug_lines) if "ServerCardMenuClick;-><init>" in line)
+    print("SERVER_CARD_DELETE_MENU_REGISTER_CONTEXT:")
+    print("\\n".join(f"{i+1}: {debug_lines[i]}" for i in range(max(0, debug_at-8), min(len(debug_lines), debug_at+5))))
 
 # Static postconditions.
 repo_text = repo.read_text(encoding="utf-8")
