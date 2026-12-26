@@ -69,12 +69,30 @@ for legacy_method in ("showMenu", "confirm"):
         raise SystemExit(f"Unexpected duplicate {legacy_method} methods: {removed}")
 
 warp_predicate = r""".method public static isDeletable(Lcom/vlessforu/vpn/core/ServerProfile;)Z
-    .locals 1
+    .locals 7
     invoke-static {}, Lcom/vlessforu/vpn/data/WarpMode;->isEnabled()Z
     move-result v0
     if-eqz v0, :warp_delete_not
-    invoke-static {p0}, Lcom/vlessforu/vpn/data/WarpProfile;->isWarp(Lcom/vlessforu/vpn/core/ServerProfile;)Z
-    move-result v0
+    invoke-static {p0}, Lcom/vlessforu/vpn/data/WarpProfile;->key(Lcom/vlessforu/vpn/core/ServerProfile;)Ljava/lang/String;
+    move-result-object v1
+    invoke-static {}, Lcom/vlessforu/vpn/data/WarpProfile;->loadSeparate()Ljava/util/List;
+    move-result-object v2
+    if-eqz v2, :warp_delete_not
+    invoke-interface {v2}, Ljava/util/List;->iterator()Ljava/util/Iterator;
+    move-result-object v3
+    :warp_delete_loop
+    invoke-interface {v3}, Ljava/util/Iterator;->hasNext()Z
+    move-result v4
+    if-eqz v4, :warp_delete_not
+    invoke-interface {v3}, Ljava/util/Iterator;->next()Ljava/lang/Object;
+    move-result-object v4
+    check-cast v4, Lcom/vlessforu/vpn/core/ServerProfile;
+    invoke-static {v4}, Lcom/vlessforu/vpn/data/WarpProfile;->key(Lcom/vlessforu/vpn/core/ServerProfile;)Ljava/lang/String;
+    move-result-object v5
+    invoke-virtual {v1, v5}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    move-result v6
+    if-eqz v6, :warp_delete_loop
+    const/4 v0, 0x1
     return v0
     :warp_delete_not
     const/4 v0, 0x0
