@@ -87,7 +87,7 @@ wrapper.write_text(r""".class public final Lcom/vlessforu/vpn/ui/ServerCardConte
 .end method
 
 .method public invoke(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
-    .locals 7
+    .locals 9
     # ElevatedCard gives ColumnScope, Composer, changed. Replace its content
     # with a Row: the original card content occupies weighted space and the
     # WARP-only delete action sits beside it, in the same horizontal line.
@@ -106,8 +106,8 @@ wrapper.write_text(r""".class public final Lcom/vlessforu/vpn/ui/ServerCardConte
     sget-object v4, Landroidx/compose/ui/Alignment$Companion;->CenterVertically:Landroidx/compose/ui/BiasAlignment$Vertical;
     move-object v5, v1
     move-object v6, p2
-    const/16 v0, 0x36
-    const/4 v1, 0x0
+    const/16 v7, 0x36
+    const/4 v8, 0x0
     invoke-static/range {v2 .. v8}, Landroidx/compose/foundation/layout/RowKt;->Row(Landroidx/compose/ui/Modifier;Landroidx/compose/foundation/layout/Arrangement$Horizontal;Landroidx/compose/ui/Alignment$Vertical;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/GapComposer;II)V
     sget-object v0, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;
     return-object v0
