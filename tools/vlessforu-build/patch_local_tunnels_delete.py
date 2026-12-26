@@ -355,9 +355,12 @@ if "ServerCardMenuClick;-><init>" not in body:
     invoke-virtual {v8, v0}, Landroidx/compose/runtime/GapComposer;->consume(Landroidx/compose/runtime/ProvidableCompositionLocal;)Ljava/lang/Object;
     move-result-object v0
     check-cast v0, Landroid/content/Context;
-    new-instance v6, Lcom/vlessforu/vpn/ui/ServerCardMenuClick;
-    invoke-direct {v6, v0, v1, v13}, Lcom/vlessforu/vpn/ui/ServerCardMenuClick;-><init>(Landroid/content/Context;Lcom/vlessforu/vpn/core/ServerProfile;Lkotlin/jvm/functions/Function0;)V
-    move-object v13, v6"""
+    new-instance v9, Lcom/vlessforu/vpn/ui/ServerCardMenuClick;
+    move-object v10, v0
+    move-object v11, v1
+    move-object v12, v13
+    invoke-direct/range {v9 .. v12}, Lcom/vlessforu/vpn/ui/ServerCardMenuClick;-><init>(Landroid/content/Context;Lcom/vlessforu/vpn/core/ServerProfile;Lkotlin/jvm/functions/Function0;)V
+    move-object v13, v9"""
     body = body.replace(marker, marker + "\n" + wrapper, 1)
     src = src[:a] + body + src[b:]
     server_card.write_text(src, encoding="utf-8")
