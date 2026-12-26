@@ -68,165 +68,6 @@ jobs:
           apktool d -f input/vlessforu-original.apk -t android35 -o output/decoded
           python3 tools/vlessforu-build/diagnose_subscription_ui.py output/decoded
           python3 tools/vlessforu-build/diagnose_welcome_refresh.py output/decoded
-          # Capture the untouched official server-card and ping-sort implementation
-          # before any custom patch mutates its Compose call sites.
-          python3 - <<'PY'
-          from pathlib import Path
-          import re
-          root = Path("output/decoded")
-          out = Path("output/stock-ui-diagnostics.txt")
-          dirs = [p for p in root.iterdir() if p.is_dir() and p.name.startswith("smali")]
-          def methods(path):
-              src = path.read_text(encoding="utf-8", errors="replace")
-              for m in re.finditer(r"(?m)^\.method[^\n]*", src):
-                  end = src.find(".end method", m.start())
-                  if end >= 0:
-                      yield m.group(0), src[m.start():end+11]
-          with out.open("w", encoding="utf-8") as f:
-              card = next((d / "com/vlessforu/vpn/ui/components/ServerCardKt.smali" for d in dirs if (d / "com/vlessforu/vpn/ui/components/ServerCardKt.smali").exists()), None)
-              f.write("===== STOCK ServerCardKt ALL METHODS =====\n")
-              if card:
-                  for sig, body in methods(card):
-                      f.write("\n----- "+sig+" -----\n"+body+"\n")
-              f.write("\n===== STOCK UI DELETE/REMOVE COMPOSABLES =====\n")
-              n=0
-              for d in dirs:
-                  for p in d.rglob("*.smali"):
-                      s=p.read_text(encoding="utf-8", errors="replace")
-                      if not any(t in s.lower() for t in ("delete", "remove", "удалить", "deleteoutline", "delete_forever")):
-                          continue
-                      for sig, body in methods(p):
-                          if any(t in (sig+body).lower() for t in ("iconbutton(", "delete", "remove", "удалить")):
-                              f.write("\n--- "+str(p.relative_to(root))+" ---\n"+sig+"\n")
-                              lines=body.splitlines()
-                              f.write("\n".join(lines[:260])+"\n")
-                              n+=1
-                              if n>=120: break
-                      if n>=120: break
-              f.write("\nDELETE_METHOD_COUNT="+str(n)+"\n")
-              f.write("\n===== STOCK PING SORT CALL SITES =====\n")
-              n=0
-              for d in dirs:
-                  for p in d.rglob("*.smali"):
-                      lines=p.read_text(encoding="utf-8", errors="replace").splitlines()
-                      for i,line in enumerate(lines):
-                          if "getSortServersByPing" in line or "sortServersByPing$delegate" in line or "ServerPriority;->PING" in line:
-                              f.write("\n--- "+str(p.relative_to(root))+":"+str(i+1)+" ---\n")
-                              f.write("\n".join(f"{j+1}: {lines[j]}" for j in range(max(0,i-24),min(len(lines),i+65)))+"\n")
-                              n+=1
-                              if n>=120: break
-                      if n>=120: break
-              f.write("\nPING_SORT_CALLSITE_COUNT="+str(n)+"\n")
-          print("STOCK_UI_DIAGNOSTICS", out)
-          PY
-          # Narrow scan of stock app-package UI and ping comparators; avoid generic
-          # java/kotlin remove() matches that drowned out the relevant methods.
-          python3 - <<'PY'
-          from pathlib import Path
-          import re
-          root = Path("output/decoded")
-          dirs = [p for p in root.iterdir() if p.is_dir() and p.name.startswith("smali")]
-          out = Path("output/stock-app-ui-diagnostics.txt")
-          def methods(path):
-              src = path.read_text(encoding="utf-8", errors="replace")
-              for m in re.finditer(r"(?m)^\.method[^\n]*", src):
-                  end = src.find(".end method", m.start())
-                  if end >= 0:
-                      yield m.group(0), src[m.start():end+11]
-          ui = []
-          ping = []
-          for d in dirs:
-              base = d / "com/vlessforu/vpn"
-              if not base.exists():
-                  continue
-              for p in base.rglob("*.smali"):
-                  rel = str(p.relative_to(root))
-                  if "/ui/" not in rel and "/data/" not in rel:
-                      continue
-                  for sig, body in methods(p):
-                      low = (sig + "\n" + body).lower()
-                      has_profile = "ServerProfile;" in body
-                      has_delete_ui = any(x in low for x in (
-                          "iconbutton(", "delete", "removeicon", "deleteoutline",
-                          "icons.filled.delete", "delete_forever", "ic_delete"
-                      ))
-                      has_ping_sort = "->getping()j" in low and any(x in low for x in (
-                          "sortedwith", "sortedby", "comparator", "compareto"
-                      ))
-                      if has_profile and has_delete_ui:
-                          ui.append((rel, sig, body))
-                      if has_ping_sort:
-                          ping.append((rel, sig, body))
-          with out.open("w", encoding="utf-8") as f:
-              f.write("===== STOCK APP UI METHODS: SERVER PROFILE + DELETE CONTROL =====\n")
-              for rel, sig, body in ui:
-                  f.write("\n--- "+rel+" ---\n"+sig+"\n")
-                  lines=body.splitlines()
-                  f.write("\n".join(lines[:650])+"\n")
-              f.write("\nDELETE_UI_METHODS="+str(len(ui))+"\n")
-              f.write("\n===== STOCK APP METHODS: PING + SORT/COMPARATOR =====\n")
-              for rel, sig, body in ping:
-                  f.write("\n--- "+rel+" ---\n"+sig+"\n")
-                  lines=body.splitlines()
-                  f.write("\n".join(lines[:650])+"\n")
-              f.write("\nPING_SORT_METHODS="+str(len(ping))+"\n")
-              f.write("\n===== ALL APP UI ICONBUTTON CALLS =====\n")
-              n=0
-              for d in dirs:
-                  base=d/"com/vlessforu/vpn/ui"
-                  if not base.exists(): continue
-                  for p in base.rglob("*.smali"):
-                      lines=p.read_text(encoding="utf-8", errors="replace").splitlines()
-                      for i,line in enumerate(lines):
-                          if "IconButtonKt;->IconButton(" in line or "IconButtonKt;->IconButton$default(" in line:
-                              f.write("\n--- "+str(p.relative_to(root))+":"+str(i+1)+" ---\n")
-                              f.write("\n".join(f"{j+1}: {lines[j]}" for j in range(max(0,i-24),min(len(lines),i+35)))+"\n")
-                              n+=1
-                              if n>=180: break
-                      if n>=180: break
-              f.write("\nICONBUTTON_CALLS="+str(n)+"\n")
-              f.write("\n===== ALL APP PING GETTER CALLS =====\n")
-              n=0
-              for d in dirs:
-                  base=d/"com/vlessforu/vpn"
-                  if not base.exists(): continue
-                  for p in base.rglob("*.smali"):
-                      lines=p.read_text(encoding="utf-8", errors="replace").splitlines()
-                      for i,line in enumerate(lines):
-                          if "ServerProfile;->getPing()J" in line:
-                              f.write("\n--- "+str(p.relative_to(root))+":"+str(i+1)+" ---\n")
-                              f.write("\n".join(f"{j+1}: {lines[j]}" for j in range(max(0,i-30),min(len(lines),i+45)))+"\n")
-                              n+=1
-                              if n>=180: break
-                      if n>=180: break
-              f.write("\nPING_GETTER_CALLS="+str(n)+"\n")
-          print("STOCK_APP_UI_DIAGNOSTICS", out, "delete_methods", len(ui), "ping_sort_methods", len(ping))
-          PY
-          # Full stock implementations for the original inline delete callback and ping comparator.
-          python3 - <<'PY'
-          from pathlib import Path
-          root = Path("output/decoded")
-          dirs = [p for p in root.iterdir() if p.is_dir() and p.name.startswith("smali")]
-          targets = [
-              "androidx/room/InvalidationTracker$implementation$1.smali",
-              "com/vlessforu/vpn/ui/components/ModeBarKt.smali",
-              "com/vlessforu/vpn/ui/components/ServerListBottomSheetKt$ServerListBottomSheet$lambda$6$0$2$0$inlined$items$default$4.smali",
-              "com/vlessforu/vpn/parser/ShareLinks$amnezia$inlined$sortedBy$1.smali",
-              "com/vlessforu/vpn/ui/MainActivityKt$ExternalSyntheticLambda6.smali",
-              "com/vlessforu/vpn/data/ServerRepository.smali",
-          ]
-          out = Path("output/stock-callback-and-ping-diagnostics.txt")
-          with out.open("w", encoding="utf-8") as f:
-              for rel in targets:
-                  found = next((d / rel for d in dirs if (d / rel).exists()), None)
-                  f.write("\n===== "+rel+" =====\n")
-                  if not found:
-                      f.write("NOT FOUND\n")
-                      continue
-                  f.write(found.read_text(encoding="utf-8", errors="replace"))
-                  f.write("\n")
-          print("STOCK_CALLBACK_AND_PING_DIAGNOSTICS", out)
-          PY
           python3 - <<'PY'
           from pathlib import Path
           import re
@@ -460,15 +301,29 @@ jobs:
           end = source.index(".end method", start)
           body = source[start:end]
           assert "ServerCardMenuClick;->wrap" not in body, "Legacy WARP dialog tap wrapper remains"
-          assert "ServerCardContentWithDelete" in body, "Inline WARP delete content is not installed"
-          wrapper = (root / "smali/com/vlessforu/vpn/ui/ServerCardContentWithDelete.smali").read_text(encoding="utf-8")
-          assert "ColumnScopeInstance;->align" in wrapper, "Inline delete control is not aligned in server card"
-          assert "ServerCardDeleteButton;->Show" in wrapper, "Delete button is not wired into server card content"
+          assert "ServerCardContentWithDelete" not in body, "Wrong server-card UI injection remains"
+          rows = list(root.glob("smali*/com/vlessforu/vpn/ui/components/ServerListBottomSheetKt*items*default*4.smali"))
+          rows = [p for p in rows if "$onDeleteServer$inlined" in p.read_text(encoding="utf-8")]
+          assert len(rows) == 1, f"Expected one stock server-row lambda, got {len(rows)}"
+          row = rows[0].read_text(encoding="utf-8")
+          assert "WarpDeleteServerCallback" in row, "WARP delete callback is not wired into the stock server row"
+          assert "ServerCardDelete;->isDeletable" in row, "WARP membership gate missing from stock server row"
+          assert "CardKt;->TextButton(" in row, "Stock inline delete button was removed"
+          assert "ServerCardDeleteButton;->Show" not in row, "A new custom button replaced the stock button"
           helper = (root / "smali/com/vlessforu/vpn/ui/ServerCardDelete.smali").read_text(encoding="utf-8")
+          assert "WarpProfile;->key" in helper, "WARP deletion does not use stable profile keys"
           assert "showMenu" not in helper and "confirm" not in helper, "Legacy delete dialogs remain"
-          assert not list((root / "smali").glob("com/vlessforu/vpn/ui/ServerCardMenu*.smali")), "Legacy menu classes remain"
-          assert not (root / "smali/com/vlessforu/vpn/ui/ServerCardDeleteConfirm.smali").exists(), "Legacy confirmation class remains"
-          print("Delete UI validation passed: direct inline WARP delete, no intermediate menu/confirmation, stock server-card tap retained.")
+          callback = (root / "smali/com/vlessforu/vpn/ui/WarpDeleteServerCallback.smali").read_text(encoding="utf-8")
+          assert "ServerCardDelete;->deleteLocal" in callback, "Stock delete button is not routed to WARP storage"
+          mode = (root / "smali/com/vlessforu/vpn/ui/components/ModeBarKt.smali").read_text(encoding="utf-8")
+          assert "WarpPingComparator" in mode, "WARP ping sort does not use the safe comparator"
+          comparator = (root / "smali/com/vlessforu/vpn/ui/WarpPingComparator.smali").read_text(encoding="utf-8")
+          assert "ServerProfile;->getPing()J" in comparator and "cmp-long" in comparator, "WARP ping comparator is incomplete"
+          assert not (root / "smali/com/vlessforu/vpn/ui/ServerCardContentWithDelete.smali").exists()
+          assert not (root / "smali/com/vlessforu/vpn/ui/ServerCardDeleteButton.smali").exists()
+          assert not list(root.glob("smali*/com/vlessforu/vpn/ui/ServerCardMenu*.smali")), "Legacy menu classes remain"
+          assert not list(root.glob("smali*/com/vlessforu/vpn/ui/ServerCardDeleteConfirm.smali")), "Legacy confirmation class remains"
+          print("Delete/sort validation passed: stock server-row button, stable-key WARP deletion, safe WARP ping comparator, no dialogs.")
           PY
           grep -F 'SubscriptionFilterUi;->show' output/decoded/smali*/com/vlessforu/vpn/ui/components/SubscriptionsSheetKt\$\$ExternalSyntheticLambda0.smali >/dev/null
           grep -F 'SubscriptionFilterStore;->save' output/decoded/smali*/com/vlessforu/vpn/ui/MainViewModel\$addTunnels\$2.smali >/dev/null
@@ -706,9 +561,6 @@ jobs:
             output/yandex-diagnostics/api.txt
             output/subscription-row-full.txt
             output/scan-source-ui-diagnostics.txt
-            output/stock-ui-diagnostics.txt
-            output/stock-app-ui-diagnostics.txt
-            output/stock-callback-and-ping-diagnostics.txt
             output/network-probe-diagnostics.txt
             output/main-refresh-diagnostics.txt
             output/deep-scan-path-diagnostics.txt
