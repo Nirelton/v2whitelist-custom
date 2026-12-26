@@ -279,7 +279,7 @@ jobs:
           assert "ServerCardMenuClick;->wrap" not in body, "Legacy WARP dialog tap wrapper remains"
           assert "ServerCardContentWithDelete" in body, "Inline WARP delete content is not installed"
           wrapper = (root / "smali/com/vlessforu/vpn/ui/ServerCardContentWithDelete.smali").read_text(encoding="utf-8")
-          assert "ColumnScope;->align" in wrapper, "Inline delete control is not aligned in server card"
+          assert "ColumnScopeInstance;->align" in wrapper, "Inline delete control is not aligned in server card"
           assert "ServerCardDeleteButton;->Show" in wrapper, "Delete button is not wired into server card content"
           helper = (root / "smali/com/vlessforu/vpn/ui/ServerCardDelete.smali").read_text(encoding="utf-8")
           assert "showMenu" not in helper and "confirm" not in helper, "Legacy delete dialogs remain"
