@@ -202,6 +202,31 @@ jobs:
               f.write("\nPING_GETTER_CALLS="+str(n)+"\n")
           print("STOCK_APP_UI_DIAGNOSTICS", out, "delete_methods", len(ui), "ping_sort_methods", len(ping))
           PY
+          # Full stock implementations for the original inline delete callback and ping comparator.
+          python3 - <<'PY'
+          from pathlib import Path
+          root = Path("output/decoded")
+          dirs = [p for p in root.iterdir() if p.is_dir() and p.name.startswith("smali")]
+          targets = [
+              "androidx/room/InvalidationTracker$implementation$1.smali",
+              "com/vlessforu/vpn/ui/components/ModeBarKt.smali",
+              "com/vlessforu/vpn/ui/components/ServerListBottomSheetKt$ServerListBottomSheet$lambda$6$0$2$0$inlined$items$default$4.smali",
+              "com/vlessforu/vpn/parser/ShareLinks$amnezia$inlined$sortedBy$1.smali",
+              "com/vlessforu/vpn/ui/MainActivityKt$ExternalSyntheticLambda6.smali",
+              "com/vlessforu/vpn/data/ServerRepository.smali",
+          ]
+          out = Path("output/stock-callback-and-ping-diagnostics.txt")
+          with out.open("w", encoding="utf-8") as f:
+              for rel in targets:
+                  found = next((d / rel for d in dirs if (d / rel).exists()), None)
+                  f.write("\n===== "+rel+" =====\n")
+                  if not found:
+                      f.write("NOT FOUND\n")
+                      continue
+                  f.write(found.read_text(encoding="utf-8", errors="replace"))
+                  f.write("\n")
+          print("STOCK_CALLBACK_AND_PING_DIAGNOSTICS", out)
+          PY
           python3 - <<'PY'
           from pathlib import Path
           import re
@@ -683,6 +708,7 @@ jobs:
             output/scan-source-ui-diagnostics.txt
             output/stock-ui-diagnostics.txt
             output/stock-app-ui-diagnostics.txt
+            output/stock-callback-and-ping-diagnostics.txt
             output/network-probe-diagnostics.txt
             output/main-refresh-diagnostics.txt
             output/deep-scan-path-diagnostics.txt
