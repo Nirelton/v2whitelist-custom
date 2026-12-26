@@ -59,7 +59,8 @@ if "vfu_local_tunnel_no_toggle" not in body:
     if not toggle_match:
         raise SystemExit("Subscription-row toggle insertion point changed")
     guard = (
-        "    invoke-virtual {p0}, Lcom/vlessforu/vpn/data/Subscription;->isLocal()Z\n"
+        "    move-object/from16 v0, p0\n"
+        "    invoke-virtual {v0}, Lcom/vlessforu/vpn/data/Subscription;->isLocal()Z\n"
         "    move-result v0\n"
         "    if-nez v0, :vfu_local_tunnel_no_toggle\n"
         + toggle_match.group(1) + "\n"
