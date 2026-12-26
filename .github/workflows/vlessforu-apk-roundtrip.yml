@@ -111,6 +111,8 @@ jobs:
           python3 tools/vlessforu-build/patch_warp_ui_controls.py output/decoded
           python3 tools/vlessforu-build/patch_all_servers_semantics.py output/decoded
           python3 tools/vlessforu-build/patch_virtual_all_servers.py output/decoded
+          python3 -m py_compile tools/vlessforu-build/patch_local_tunnels_delete.py
+          python3 tools/vlessforu-build/patch_local_tunnels_delete.py output/decoded
           # Refuse to package a known-broken Compose field or missing refresh-all action.
           if grep -R -F -- 'Modifier$Companion;->$INSTANCE:' output/decoded/smali*; then
             echo "Invalid Compose Modifier.Companion field reference detected" >&2
