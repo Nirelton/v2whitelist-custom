@@ -189,7 +189,8 @@ if "WarpDeleteServerCallback" not in row_body:
     callback_load = "    iget-object v1, v1, Lcom/vlessforu/vpn/ui/components/ServerListBottomSheetKt$ServerListBottomSheet$lambda$6$0$2$0$$inlined$items$default$4;->$onDeleteServer$inlined:Lkotlin/jvm/functions/Function1;\n"
     if callback_load not in row_body:
         raise SystemExit("Stock onDeleteServer callback load changed")
-    callback_setup = callback_load + """    invoke-static {p1}, Lcom/vlessforu/vpn/ui/ServerCardDelete;->isDeletable(Lcom/vlessforu/vpn/core/ServerProfile;)Z
+    callback_setup = callback_load + """    move-object/from16 v14, p1
+    invoke-static {v14}, Lcom/vlessforu/vpn/ui/ServerCardDelete;->isDeletable(Lcom/vlessforu/vpn/core/ServerProfile;)Z
     move-result v14
     if-eqz v14, :cond_12
     sget-object v15, Landroidx/compose/ui/platform/AndroidCompositionLocals_androidKt;->LocalContext:Landroidx/compose/runtime/StaticProvidableCompositionLocal;
