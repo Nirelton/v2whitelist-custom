@@ -354,4 +354,4 @@ if "vfu_local_tunnel_no_toggle" not in row:
 _, _, card = region(card_text, card_sig)
 if "ServerCardMenuClick;-><init>" not in card:
     raise SystemExit("Server card delete menu is not wired")
-print("Local tunnels are a separate always-available source; All Servers excludes local profiles; long-press on a local tunnel card opens a confirmed delete action.")
+print("Local tunnels are a separate always-available source; All Servers excludes local profiles; local tunnel cards open a native action menu with confirmed deletion.")
