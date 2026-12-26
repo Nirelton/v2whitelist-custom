@@ -87,77 +87,22 @@ wrapper.write_text(r""".class public final Lcom/vlessforu/vpn/ui/ServerCardConte
 .end method
 
 .method public invoke(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
-    .locals 9
-    # ElevatedCard gives ColumnScope, Composer, changed. Replace its content
-    # with a Row: the original card content occupies weighted space and the
-    # WARP-only delete action sits beside it, in the same horizontal line.
+    .locals 4
     check-cast p2, Landroidx/compose/runtime/GapComposer;
-    new-instance v0, Lcom/vlessforu/vpn/ui/ServerCardRowContent;
-    iget-object v1, p0, Lcom/vlessforu/vpn/ui/ServerCardContentWithDelete;->profile:Lcom/vlessforu/vpn/core/ServerProfile;
-    iget-object v2, p0, Lcom/vlessforu/vpn/ui/ServerCardContentWithDelete;->original:Landroidx/compose/runtime/internal/ComposableLambdaImpl;
-    invoke-direct {v0, v1, v2}, Lcom/vlessforu/vpn/ui/ServerCardRowContent;-><init>(Lcom/vlessforu/vpn/core/ServerProfile;Landroidx/compose/runtime/internal/ComposableLambdaImpl;)V
-    new-instance v1, Landroidx/compose/runtime/internal/ComposableLambdaImpl;
-    const v2, -0x5a31d2c7
-    const/4 v3, 0x0
-    invoke-direct {v1, v2, v0, v3}, Landroidx/compose/runtime/internal/ComposableLambdaImpl;-><init>(ILjava/lang/Object;Z)V
-
-    sget-object v2, Landroidx/compose/ui/Modifier$Companion;->$$INSTANCE:Landroidx/compose/ui/Modifier$Companion;
-    sget-object v3, Landroidx/compose/foundation/layout/OffsetKt;->Start:Landroidx/compose/foundation/layout/Arrangement$End$1;
-    sget-object v4, Landroidx/compose/ui/Alignment$Companion;->CenterVertically:Landroidx/compose/ui/BiasAlignment$Vertical;
-    move-object v5, v1
-    move-object v6, p2
-    const/16 v7, 0x36
-    const/4 v8, 0x0
-    invoke-static/range {v2 .. v8}, Landroidx/compose/foundation/layout/RowKt;->Row(Landroidx/compose/ui/Modifier;Landroidx/compose/foundation/layout/Arrangement$Horizontal;Landroidx/compose/ui/Alignment$Vertical;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
+    iget-object v0, p0, Lcom/vlessforu/vpn/ui/ServerCardContentWithDelete;->original:Landroidx/compose/runtime/internal/ComposableLambdaImpl;
+    invoke-virtual {v0, p1, p2, p3}, Landroidx/compose/runtime/internal/ComposableLambdaImpl;->invoke(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+    check-cast p1, Landroidx/compose/foundation/layout/ColumnScope;
+    sget-object v1, Landroidx/compose/ui/Modifier$Companion;->$$INSTANCE:Landroidx/compose/ui/Modifier$Companion;
+    sget-object v2, Landroidx/compose/ui/Alignment$Companion;->End:Landroidx/compose/ui/BiasAlignment$Horizontal;
+    invoke-interface {p1, v1, v2}, Landroidx/compose/foundation/layout/ColumnScope;->align(Landroidx/compose/ui/Modifier;Landroidx/compose/ui/Alignment$Horizontal;)Landroidx/compose/ui/Modifier;
+    move-result-object v1
+    iget-object v2, p0, Lcom/vlessforu/vpn/ui/ServerCardContentWithDelete;->profile:Lcom/vlessforu/vpn/core/ServerProfile;
+    invoke-static {v2, p2, v1}, Lcom/vlessforu/vpn/ui/ServerCardDeleteButton;->Show(Lcom/vlessforu/vpn/core/ServerProfile;Landroidx/compose/runtime/GapComposer;Landroidx/compose/ui/Modifier;)V
     sget-object v0, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;
     return-object v0
 .end method
 """, encoding="utf-8")
 
-row_content = root / "smali/com/vlessforu/vpn/ui/ServerCardRowContent.smali"
-row_content.write_text(r""".class public final Lcom/vlessforu/vpn/ui/ServerCardRowContent;
-.super Ljava/lang/Object;
-.implements Lkotlin/jvm/functions/Function3;
-.field private final profile:Lcom/vlessforu/vpn/core/ServerProfile;
-.field private final original:Landroidx/compose/runtime/internal/ComposableLambdaImpl;
-
-.method public constructor <init>(Lcom/vlessforu/vpn/core/ServerProfile;Landroidx/compose/runtime/internal/ComposableLambdaImpl;)V
-    .locals 0
-    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
-    iput-object p1, p0, Lcom/vlessforu/vpn/ui/ServerCardRowContent;->profile:Lcom/vlessforu/vpn/core/ServerProfile;
-    iput-object p2, p0, Lcom/vlessforu/vpn/ui/ServerCardRowContent;->original:Landroidx/compose/runtime/internal/ComposableLambdaImpl;
-    return-void
-.end method
-
-.method public invoke(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
-    .locals 8
-    # RowScope is p1; the active Composer is p2.
-    check-cast p1, Landroidx/compose/foundation/layout/RowScope;
-    check-cast p2, Landroidx/compose/runtime/GapComposer;
-
-    # Place the original Column content in the weighted left side of the row.
-    sget-object v0, Landroidx/compose/ui/Modifier$Companion;->$$INSTANCE:Landroidx/compose/ui/Modifier$Companion;
-    const/high16 v1, 0x3f800000
-    const/4 v2, 0x1
-    invoke-interface {p1, v0, v1, v2}, Landroidx/compose/foundation/layout/RowScope;->weight(Landroidx/compose/ui/Modifier;FZ)Landroidx/compose/ui/Modifier;
-    move-result-object v0
-    sget-object v1, Landroidx/compose/foundation/layout/OffsetKt;->Top:Landroidx/compose/foundation/layout/Arrangement$Top$1;
-    sget-object v2, Landroidx/compose/ui/Alignment$Companion;->Start:Landroidx/compose/ui/BiasAlignment$Horizontal;
-    iget-object v3, p0, Lcom/vlessforu/vpn/ui/ServerCardRowContent;->original:Landroidx/compose/runtime/internal/ComposableLambdaImpl;
-    move-object v4, p2
-    const/16 v5, 0x36
-    const/4 v6, 0x0
-    invoke-static/range {v0 .. v6}, Landroidx/compose/foundation/layout/ColumnKt;->Column(Landroidx/compose/ui/Modifier;Landroidx/compose/foundation/layout/Arrangement$Vertical;Landroidx/compose/ui/Alignment$Horizontal;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
-
-    # The helper itself checks WARP mode and profile type. Ordinary server
-    # cards still render only their original content.
-    sget-object v0, Landroidx/compose/ui/Modifier$Companion;->$$INSTANCE:Landroidx/compose/ui/Modifier$Companion;
-    iget-object v1, p0, Lcom/vlessforu/vpn/ui/ServerCardRowContent;->profile:Lcom/vlessforu/vpn/core/ServerProfile;
-    invoke-static {v1, p2, v0}, Lcom/vlessforu/vpn/ui/ServerCardDeleteButton;->Show(Lcom/vlessforu/vpn/core/ServerProfile;Landroidx/compose/runtime/GapComposer;Landroidx/compose/ui/Modifier;)V
-    sget-object v0, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;
-    return-object v0
-.end method
-""", encoding="utf-8")
 
 # Compact action appears only in WARP mode and only for profiles in the
 # dedicated WARP store. It is aligned to the trailing edge of the server card.
@@ -383,9 +328,9 @@ card_text = card.read_text(encoding="utf-8")
 _, _, card_body = method_region(card_text, sig)
 assert "ServerCardMenuClick;->wrap" not in card_body
 assert "ServerCardContentWithDelete" in card_body
-assert "ServerCardRowContent" in wrapper.read_text(encoding="utf-8")
+assert "ColumnScope;->align" in wrapper.read_text(encoding="utf-8")
 assert "WarpProfile;->key" in helper_text
-assert "ServerCardDeleteButton;->Show" in row_content.read_text(encoding="utf-8")
+assert "ServerCardDeleteButton;->Show" in wrapper.read_text(encoding="utf-8")
 assert chr(36) * 2 + "INSTANCE" in wrapper.read_text(encoding="utf-8")
 content_text = content_class.read_text(encoding="utf-8")
 assert "check-cast p2, Landroidx/compose/runtime/GapComposer;" in content_text
