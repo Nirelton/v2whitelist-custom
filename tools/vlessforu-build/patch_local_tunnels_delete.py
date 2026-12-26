@@ -264,6 +264,17 @@ menu_click = root / "smali/com/vlessforu/vpn/ui/ServerCardMenuClick.smali"
 menu_click.write_text(r""".class public final Lcom/vlessforu/vpn/ui/ServerCardMenuClick;
 .super Ljava/lang/Object;
 .implements Lkotlin/jvm/functions/Function0;
+
+.method public static wrap(Landroidx/compose/runtime/GapComposer;Lcom/vlessforu/vpn/core/ServerProfile;Lkotlin/jvm/functions/Function0;)Lkotlin/jvm/functions/Function0;
+    .locals 2
+    sget-object v0, Landroidx/compose/ui/platform/AndroidCompositionLocals_androidKt;->LocalContext:Landroidx/compose/runtime/StaticProvidableCompositionLocal;
+    invoke-virtual {p0, v0}, Landroidx/compose/runtime/GapComposer;->consume(Landroidx/compose/runtime/ProvidableCompositionLocal;)Ljava/lang/Object;
+    move-result-object v0
+    check-cast v0, Landroid/content/Context;
+    new-instance v1, Lcom/vlessforu/vpn/ui/ServerCardMenuClick;
+    invoke-direct {v1, v0, p1, p2}, Lcom/vlessforu/vpn/ui/ServerCardMenuClick;-><init>(Landroid/content/Context;Lcom/vlessforu/vpn/core/ServerProfile;Lkotlin/jvm/functions/Function0;)V
+    return-object v1
+.end method
 .field private final context:Landroid/content/Context;
 .field private final profile:Lcom/vlessforu/vpn/core/ServerProfile;
 .field private final originalClick:Lkotlin/jvm/functions/Function0;
@@ -351,21 +362,13 @@ marker = "    move-object/from16 v13, p2"
 if "ServerCardMenuClick;-><init>" not in body:
     if body.count(marker) != 1:
         raise SystemExit("ServerCard original click callback register changed")
-    wrapper = """    sget-object v0, Landroidx/compose/ui/platform/AndroidCompositionLocals_androidKt;->LocalContext:Landroidx/compose/runtime/StaticProvidableCompositionLocal;
-    invoke-virtual {v8, v0}, Landroidx/compose/runtime/GapComposer;->consume(Landroidx/compose/runtime/ProvidableCompositionLocal;)Ljava/lang/Object;
-    move-result-object v0
-    check-cast v0, Landroid/content/Context;
-    new-instance v9, Lcom/vlessforu/vpn/ui/ServerCardMenuClick;
-    move-object v10, v0
-    move-object v11, v1
-    move-object v12, v13
-    invoke-direct/range {v9 .. v12}, Lcom/vlessforu/vpn/ui/ServerCardMenuClick;-><init>(Landroid/content/Context;Lcom/vlessforu/vpn/core/ServerProfile;Lkotlin/jvm/functions/Function0;)V
-    move-object v13, v9"""
+    wrapper = """    invoke-static {v8, v1, v13}, Lcom/vlessforu/vpn/ui/ServerCardMenuClick;->wrap(Landroidx/compose/runtime/GapComposer;Lcom/vlessforu/vpn/core/ServerProfile;Lkotlin/jvm/functions/Function0;)Lkotlin/jvm/functions/Function0;
+    move-result-object v13"""
     body = body.replace(marker, marker + "\n" + wrapper, 1)
     src = src[:a] + body + src[b:]
     server_card.write_text(src, encoding="utf-8")
     debug_lines = server_card.read_text(encoding="utf-8").splitlines()
-    debug_at = next(i for i, line in enumerate(debug_lines) if "ServerCardMenuClick;-><init>" in line)
+    debug_at = next(i for i, line in enumerate(debug_lines) if "ServerCardMenuClick;->wrap" in line)
     print("SERVER_CARD_DELETE_MENU_REGISTER_CONTEXT:")
     print("\\n".join(f"{i+1}: {debug_lines[i]}" for i in range(max(0, debug_at-8), min(len(debug_lines), debug_at+5))))
 
@@ -383,6 +386,6 @@ _, _, enabled_body = region(store_text, ".method public static isEnabled(Lcom/vl
 if "vfu_local_enabled_flag" not in enabled_body:
     raise SystemExit("My Tunnels can still be disabled by an old saved flag")
 _, _, card = region(card_text, card_sig)
-if "ServerCardMenuClick;-><init>" not in card:
+if "ServerCardMenuClick;->wrap" not in card:
     raise SystemExit("Server card delete menu is not wired")
 print("Local tunnels are a separate always-available source; All Servers excludes local profiles; local tunnel cards open a native action menu with confirmed deletion.")
