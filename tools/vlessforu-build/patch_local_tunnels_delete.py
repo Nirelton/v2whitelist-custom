@@ -91,7 +91,8 @@ if not combined:
     raise SystemExit("No supported combinedClickable overload found:\n" + "\n".join(candidates[:30]))
 
 combined_path, combined_decl, combined_kind = combined
-owner = "L" + combined_path.relative_to(root).with_suffix("").as_posix().replace("/", "/") + ";"
+combined_dex = next(d for d in dex_dirs if combined_path.is_relative_to(d))
+owner = "L" + combined_path.relative_to(combined_dex).with_suffix("").as_posix() + ";"
 method_name = re.search(r"\s([^\s(]+)\(", combined_decl).group(1)
 descriptor = combined_decl.split(method_name, 1)[1].split(" ", 1)[0]
 if not descriptor.startswith("("):
@@ -243,7 +244,10 @@ if "ServerCardLongClickable;->apply" not in body:
     invoke-direct {v6, v0, v1}, Lcom/vlessforu/vpn/ui/ServerCardLongClick;-><init>(Landroid/content/Context;Lcom/vlessforu/vpn/core/ServerProfile;);
     invoke-static {v9, v6, v13}, Lcom/vlessforu/vpn/ui/ServerCardLongClickable;->apply(Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;)Landroidx/compose/ui/Modifier;
     move-result-object v3"""
-    body = body[:line_start] + prefix + body[line_end:]
+    next_line_end = body.find("\n", line_end + 1)
+    if next_line_end < 0 or "move-result-object v3" not in body[line_end:next_line_end]:
+        raise SystemExit("ServerCard clickable result register changed")
+    body = body[:line_start] + prefix + body[next_line_end:]
     src = src[:a] + body + src[b:]
     server_card.write_text(src, encoding="utf-8")
 
@@ -292,7 +296,7 @@ apply.write_text(apply_text, encoding="utf-8")
 
 # Static postconditions.
 repo_text = repo.read_text(encoding="utf-8")
-_, _, aggregate = region(repo_text, sig)
+_, _, aggregate = region(repo_text, ".method public static getAllSubscriptionServers()Ljava/util/List;")
 if "local_tunnels_excluded_from_all" not in aggregate:
     raise SystemExit("Local tunnels are not excluded from All Servers")
 card_text = server_card.read_text(encoding="utf-8")
