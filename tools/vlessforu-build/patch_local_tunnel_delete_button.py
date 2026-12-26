@@ -108,7 +108,7 @@ wrapper.write_text(r""".class public final Lcom/vlessforu/vpn/ui/ServerCardConte
     move-object v6, p2
     const/16 v7, 0x36
     const/4 v8, 0x0
-    invoke-static/range {v2 .. v8}, Landroidx/compose/foundation/layout/RowKt;->Row(Landroidx/compose/ui/Modifier;Landroidx/compose/foundation/layout/Arrangement$Horizontal;Landroidx/compose/ui/Alignment$Vertical;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/GapComposer;II)V
+    invoke-static/range {v2 .. v8}, Landroidx/compose/foundation/layout/RowKt;->Row(Landroidx/compose/ui/Modifier;Landroidx/compose/foundation/layout/Arrangement$Horizontal;Landroidx/compose/ui/Alignment$Vertical;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
     sget-object v0, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;
     return-object v0
 .end method
@@ -147,7 +147,7 @@ row_content.write_text(r""".class public final Lcom/vlessforu/vpn/ui/ServerCardR
     move-object v4, p2
     const/16 v5, 0x36
     const/4 v6, 0x0
-    invoke-static/range {v0 .. v6}, Landroidx/compose/foundation/layout/ColumnKt;->Column(Landroidx/compose/ui/Modifier;Landroidx/compose/foundation/layout/Arrangement$Vertical;Landroidx/compose/ui/Alignment$Horizontal;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/GapComposer;II)V
+    invoke-static/range {v0 .. v6}, Landroidx/compose/foundation/layout/ColumnKt;->Column(Landroidx/compose/ui/Modifier;Landroidx/compose/foundation/layout/Arrangement$Vertical;Landroidx/compose/ui/Alignment$Horizontal;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
 
     # The helper itself checks WARP mode and profile type. Ordinary server
     # cards still render only their original content.
