@@ -331,7 +331,7 @@ assert "ServerCardContentWithDelete" in card_body
 assert "ColumnScopeInstance;->align" in wrapper.read_text(encoding="utf-8")
 assert "WarpProfile;->key" in helper_text
 assert "ServerCardDeleteButton;->Show" in wrapper.read_text(encoding="utf-8")
-assert chr(36) * 2 + "INSTANCE" in wrapper.read_text(encoding="utf-8")
+assert "ColumnScopeInstance;->INSTANCE" in wrapper.read_text(encoding="utf-8")
 content_text = content_class.read_text(encoding="utf-8")
 assert "check-cast p2, Landroidx/compose/runtime/GapComposer;" in content_text
 assert "check-cast p1, Landroidx/compose/runtime/GapComposer;" not in content_text
