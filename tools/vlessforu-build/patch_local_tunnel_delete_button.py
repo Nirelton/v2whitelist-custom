@@ -181,7 +181,7 @@ content_class.write_text(r""".class public final Lcom/vlessforu/vpn/ui/ServerCar
 # inline delete action; tapping the card itself remains the stock connect action.
 helper_text = helper.read_text(encoding="utf-8")
 for legacy_method in ("showMenu", "confirm"):
-    pattern = r"(?ms)^\\.method public static " + legacy_method + r"\\([^\\n]*\\)V\\n.*?^\\.end method\\n?"
+    pattern = r"(?ms)^\.method public static " + legacy_method + r"\([^\n]*\)V\n.*?^\.end method\n?"
     helper_text, removed = re.subn(pattern, "", helper_text)
     if removed != 1:
         raise SystemExit(f"Expected to remove exactly one legacy {legacy_method} dialog method, removed={removed}")
