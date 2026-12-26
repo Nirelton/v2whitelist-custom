@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Replace the local-tunnel tap menu with an inline Compose Delete button."""
+"""Render a direct inline delete control inside WARP server cards."""
 from pathlib import Path
 import re
 import sys
@@ -20,45 +20,85 @@ def method_region(src, signature):
         raise SystemExit("Missing method " + signature)
     return a, b + len(".end method"), src[a:b + len(".end method")]
 
-# Restore the original card tap callback. The previous patch replaced it with
-# a dialog menu; taps must once again open the server list as in stock VFU.
+# Restore the stock server-card tap. No menu or dialog is inserted on card tap.
 card = find("com/vlessforu/vpn/ui/components/ServerCardKt.smali")
 src = card.read_text(encoding="utf-8")
 sig = ".method public static final ServerCard(Lcom/vlessforu/vpn/core/ServerProfile;ZLkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/GapComposer;I)V"
 a, b, body = method_region(src, sig)
-body = re.sub(
-    r"\n\s*invoke-static \{v8, v1, v13\}, Lcom/vlessforu/vpn/ui/ServerCardMenuClick;->wrap\(Landroidx/compose/runtime/GapComposer;Lcom/vlessforu/vpn/core/ServerProfile;Lkotlin/jvm/functions/Function0;\)Lkotlin/jvm/functions/Function0;\n\s*move-result-object v13",
+body, n = re.subn(
+    r"(?m)^\s*invoke-static \{v8, v1, v13\}, Lcom/vlessforu/vpn/ui/ServerCardMenuClick;->wrap\([^\n]+\)\n\s*move-result-object v13\s*",
     "",
     body,
 )
 if "ServerCardMenuClick;->wrap" in body:
-    raise SystemExit("Could not restore stock ServerCard click callback")
+    raise SystemExit("Could not restore stock server-card tap callback")
 
-# Add the inline button immediately after the card, in the same LazyColumn item.
-if "ServerCardDeleteButton;->Show" not in body:
-    needle = "    invoke-static/range {v3 .. v9}, Landroidx/compose/material3/CardKt;->ElevatedCard("
-    pos = body.find(needle)
-    if pos < 0:
-        raise SystemExit("ServerCard ElevatedCard call changed")
-    line_end = body.find("\n", pos)
-    if line_end < 0:
-        raise SystemExit("ServerCard ElevatedCard call line missing")
-    insert = (
-        "\n    # vfu_inline_warp_delete_button\n"
-        "    invoke-static {v1, v8}, Lcom/vlessforu/vpn/ui/ServerCardDeleteButton;->Show(Lcom/vlessforu/vpn/core/ServerProfile;Landroidx/compose/runtime/GapComposer;)V"
-    )
-    body = body[:line_end] + insert + body[line_end:]
+# Wrap only the card's existing content lambda. It remains the original card;
+# a compact delete action is appended to its trailing edge in the same card.
+if "ServerCardContentWithDelete" not in body:
+    anchor = "    move-result-object v7\n"
+    pos = body.find(anchor)
+    card_call = "    invoke-static/range {v3 .. v9}, Landroidx/compose/material3/CardKt;->ElevatedCard("
+    card_pos = body.find(card_call)
+    if pos < 0 or card_pos < pos:
+        raise SystemExit("Could not locate ElevatedCard content lambda")
+    wrap = """    new-instance v10, Lcom/vlessforu/vpn/ui/ServerCardContentWithDelete;
+    invoke-direct {v10, v1, v7}, Lcom/vlessforu/vpn/ui/ServerCardContentWithDelete;-><init>(Lcom/vlessforu/vpn/core/ServerProfile;Landroidx/compose/runtime/internal/ComposableLambdaImpl;)V
+    new-instance v11, Landroidx/compose/runtime/internal/ComposableLambdaImpl;
+    const v12, -0x5a31d2c7
+    const/4 v13, 0x0
+    invoke-direct {v11, v12, v10, v13}, Landroidx/compose/runtime/internal/ComposableLambdaImpl;-><init>(ILjava/lang/Object;Z)V
+    move-object v7, v11
+"""
+    body = body[:pos + len(anchor)] + wrap + body[pos + len(anchor):]
     src = src[:a] + body + src[b:]
     card.write_text(src, encoding="utf-8")
 
-# A normal Material3 TextButton is rendered under each local/WARP card.
-# It is only emitted when the exact profile exists in the active local store.
+# Wrapper for the real Card ColumnScope content. The first Function3 argument
+# is ColumnScope; Composer is the SECOND argument (p2), never p1.
+wrapper = root / "smali/com/vlessforu/vpn/ui/ServerCardContentWithDelete.smali"
+wrapper.write_text(r""".class public final Lcom/vlessforu/vpn/ui/ServerCardContentWithDelete;
+.super Ljava/lang/Object;
+.implements Lkotlin/jvm/functions/Function3;
+.field private final profile:Lcom/vlessforu/vpn/core/ServerProfile;
+.field private final original:Landroidx/compose/runtime/internal/ComposableLambdaImpl;
+
+.method public constructor <init>(Lcom/vlessforu/vpn/core/ServerProfile;Landroidx/compose/runtime/internal/ComposableLambdaImpl;)V
+    .locals 0
+    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+    iput-object p1, p0, Lcom/vlessforu/vpn/ui/ServerCardContentWithDelete;->profile:Lcom/vlessforu/vpn/core/ServerProfile;
+    iput-object p2, p0, Lcom/vlessforu/vpn/ui/ServerCardContentWithDelete;->original:Landroidx/compose/runtime/internal/ComposableLambdaImpl;
+    return-void
+.end method
+
+.method public invoke(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+    .locals 4
+    check-cast p2, Landroidx/compose/runtime/GapComposer;
+    iget-object v0, p0, Lcom/vlessforu/vpn/ui/ServerCardContentWithDelete;->original:Landroidx/compose/runtime/internal/ComposableLambdaImpl;
+    invoke-virtual {v0, p1, p2, p3}, Landroidx/compose/runtime/internal/ComposableLambdaImpl;->invoke(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+    check-cast p1, Landroidx/compose/foundation/layout/ColumnScope;
+    sget-object v1, Landroidx/compose/ui/Modifier$Companion;->$$INSTANCE:Landroidx/compose/ui/Modifier$Companion;
+    sget-object v2, Landroidx/compose/ui/Alignment$Companion;->End:Landroidx/compose/ui/BiasAlignment$Horizontal;
+    invoke-interface {p1, v1, v2}, Landroidx/compose/foundation/layout/ColumnScope;->align(Landroidx/compose/ui/Modifier;Landroidx/compose/ui/Alignment$Horizontal;)Landroidx/compose/ui/Modifier;
+    move-result-object v1
+    iget-object v2, p0, Lcom/vlessforu/vpn/ui/ServerCardContentWithDelete;->profile:Lcom/vlessforu/vpn/core/ServerProfile;
+    invoke-static {v2, p2, v1}, Lcom/vlessforu/vpn/ui/ServerCardDeleteButton;->Show(Lcom/vlessforu/vpn/core/ServerProfile;Landroidx/compose/runtime/GapComposer;Landroidx/compose/ui/Modifier;)V
+    sget-object v0, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;
+    return-object v0
+.end method
+""", encoding="utf-8")
+
+# Compact action appears only in WARP mode and only for profiles in the
+# dedicated WARP store. It is aligned to the trailing edge of the server card.
 button = root / "smali/com/vlessforu/vpn/ui/ServerCardDeleteButton.smali"
 button.write_text(r""".class public final Lcom/vlessforu/vpn/ui/ServerCardDeleteButton;
 .super Ljava/lang/Object;
 
-.method public static Show(Lcom/vlessforu/vpn/core/ServerProfile;Landroidx/compose/runtime/GapComposer;)V
+.method public static Show(Lcom/vlessforu/vpn/core/ServerProfile;Landroidx/compose/runtime/GapComposer;Landroidx/compose/ui/Modifier;)V
     .locals 12
+    invoke-static {}, Lcom/vlessforu/vpn/data/WarpMode;->isEnabled()Z
+    move-result v0
+    if-eqz v0, :delete_button_done
     invoke-static {p0}, Lcom/vlessforu/vpn/ui/ServerCardDelete;->isDeletable(Lcom/vlessforu/vpn/core/ServerProfile;)Z
     move-result v0
     if-eqz v0, :delete_button_done
@@ -71,12 +111,10 @@ button.write_text(r""".class public final Lcom/vlessforu/vpn/ui/ServerCardDelete
     new-instance v1, Lcom/vlessforu/vpn/ui/ServerCardDeleteButtonClick;
     invoke-direct {v1, v0, p0}, Lcom/vlessforu/vpn/ui/ServerCardDeleteButtonClick;-><init>(Landroid/content/Context;Lcom/vlessforu/vpn/core/ServerProfile;)V
 
-    sget-object v2, Landroidx/compose/ui/Modifier$Companion;->$$INSTANCE:Landroidx/compose/ui/Modifier$Companion;
     const/4 v3, 0x1
     const/4 v4, 0x0
     const/4 v5, 0x0
     const/4 v6, 0x0
-
     new-instance v7, Lcom/vlessforu/vpn/ui/ServerCardDeleteButtonContent;
     invoke-direct {v7}, Lcom/vlessforu/vpn/ui/ServerCardDeleteButtonContent;-><init>()V
     new-instance v8, Landroidx/compose/runtime/internal/ComposableLambdaImpl;
@@ -85,6 +123,7 @@ button.write_text(r""".class public final Lcom/vlessforu/vpn/ui/ServerCardDelete
     invoke-direct {v8, v9, v7, v10}, Landroidx/compose/runtime/internal/ComposableLambdaImpl;-><init>(ILjava/lang/Object;Z)V
 
     const/high16 v9, 0x30000000
+    move-object v2, p2
     move-object v7, v8
     move-object v8, p1
     invoke-static/range {v1 .. v9}, Landroidx/compose/material3/CardKt;->TextButton(Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;ZLandroidx/compose/ui/graphics/Shape;Landroidx/compose/material3/ButtonColors;Landroidx/compose/foundation/layout/PaddingValues;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/GapComposer;I)V
@@ -107,8 +146,9 @@ content_class.write_text(r""".class public final Lcom/vlessforu/vpn/ui/ServerCar
 
 .method public invoke(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
     .locals 24
-    check-cast p1, Landroidx/compose/runtime/GapComposer;
-    const-string v2, "Удалить"
+    # TextButton content signature is (RowScope, Composer, changed).
+    check-cast p2, Landroidx/compose/runtime/GapComposer;
+    const-string v2, "×"
     sget-object v3, Landroidx/compose/ui/Modifier$Companion;->$$INSTANCE:Landroidx/compose/ui/Modifier$Companion;
     const-wide/16 v4, 0x0
     const-wide/16 v6, 0x0
@@ -123,7 +163,7 @@ content_class.write_text(r""".class public final Lcom/vlessforu/vpn/ui/ServerCar
     move/16 v17, v0
     move/16 v18, v0
     move/16 v19, v0
-    move-object/16 v20, p1
+    move-object/16 v20, p2
     const/high16 v0, 0x180000
     move/16 v21, v0
     const/4 v0, 0x0
@@ -155,15 +195,22 @@ click.write_text(r""".class public final Lcom/vlessforu/vpn/ui/ServerCardDeleteB
     .locals 2
     iget-object v0, p0, Lcom/vlessforu/vpn/ui/ServerCardDeleteButtonClick;->context:Landroid/content/Context;
     iget-object v1, p0, Lcom/vlessforu/vpn/ui/ServerCardDeleteButtonClick;->profile:Lcom/vlessforu/vpn/core/ServerProfile;
-    invoke-static {v0, v1}, Lcom/vlessforu/vpn/ui/ServerCardDelete;->confirm(Landroid/content/Context;Lcom/vlessforu/vpn/core/ServerProfile;)V
+    invoke-static {v0, v1}, Lcom/vlessforu/vpn/ui/ServerCardDelete;->deleteLocal(Landroid/content/Context;Lcom/vlessforu/vpn/core/ServerProfile;)V
     sget-object v0, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;
     return-object v0
 .end method
 """, encoding="utf-8")
 
-content_source = content_class.read_text(encoding="utf-8")
-if "check-cast p1, Landroidx/compose/runtime/GapComposer;" not in content_source:
-    raise SystemExit("Composable lambda must read Composer from Function3 argument p1")
-if "check-cast p2, Landroidx/compose/runtime/GapComposer;" in content_source:
-    raise SystemExit("Invalid Function3 argument cast survived")
-print("Inline WARP delete button patch applied; Compose Function3 composer argument validated")
+# Static guards: no dialog/menu tap wrapper, no old detached button invocation,
+# and the composer is always read from Function3 argument p2.
+card_text = card.read_text(encoding="utf-8")
+_, _, card_body = method_region(card_text, sig)
+assert "ServerCardMenuClick;->wrap" not in card_body
+assert "ServerCardContentWithDelete" in card_body
+assert "ServerCardDeleteButton;->Show" not in card_body
+content_text = content_class.read_text(encoding="utf-8")
+assert "check-cast p2, Landroidx/compose/runtime/GapComposer;" in content_text
+assert "check-cast p1, Landroidx/compose/runtime/GapComposer;" not in content_text
+assert "TextButton" not in content_text
+assert "WarpMode;->isEnabled()Z" in button.read_text(encoding="utf-8")
+print("Inline WARP delete control installed inside the server card; no menu or confirmation window; Function3 Composer argument p2 validated.")
