@@ -118,14 +118,18 @@ content_class.write_text(r""".class public final Lcom/vlessforu/vpn/ui/ServerCar
     const/4 v12, 0x0
     const-wide/16 v13, 0x0
     const/4 v15, 0x0
-    const/4 v16, 0x0
-    const/4 v17, 0x0
-    const/4 v18, 0x0
-    const/4 v19, 0x0
-    move-object/from16 v20, p2
-    const/high16 v21, 0x180000
-    const/16 v22, 0x0
-    const v23, 0x1ffbe
+    const/4 v0, 0x0
+    move/16 v16, v0
+    move/16 v17, v0
+    move/16 v18, v0
+    move/16 v19, v0
+    move-object/16 v20, p2
+    const/high16 v0, 0x180000
+    move/16 v21, v0
+    const/4 v0, 0x0
+    move/16 v22, v0
+    const v0, 0x1ffbe
+    move/16 v23, v0
     invoke-static/range {v2 .. v23}, Landroidx/compose/material3/TextKt;->Text-Nvy7gAk(Ljava/lang/String;Landroidx/compose/ui/Modifier;JJLandroidx/compose/ui/text/font/FontWeight;Landroidx/compose/ui/text/font/SystemFontFamily;JLandroidx/compose/ui/text/style/TextAlign;JIZIILandroidx/compose/ui/text/TextStyle;Landroidx/compose/runtime/GapComposer;III)V
     sget-object v0, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;
     return-object v0
