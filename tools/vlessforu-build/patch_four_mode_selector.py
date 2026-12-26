@@ -94,6 +94,50 @@ callback = r""".class public final Lcom/vlessforu/vpn/ui/FourModeSelectorCallbac
 """
 (smali / "com/vlessforu/vpn/ui/FourModeSelectorCallback.smali").write_text(callback, encoding="utf-8")
 
+# WARP availability helper: search imported source subscriptions for an actual
+# WireGuard/AmneziaWG profile. This is intentionally independent of current mode.
+warp_profile = smali / "com/vlessforu/vpn/data/WarpProfile.smali"
+warp_text = warp_profile.read_text(encoding="utf-8")
+if ".method public static hasAny()Z" not in warp_text:
+    warp_text += r"""
+.method public static hasAny()Z
+ .locals 7
+ invoke-static {}, Lcom/vlessforu/vpn/data/ServerRepository;->getAllSourceSubscriptions()Ljava/util/List;
+ move-result-object v0
+ invoke-interface {v0}, Ljava/util/List;->iterator()Ljava/util/Iterator;
+ move-result-object v1
+ :four_mode_warp_source_loop
+ invoke-interface {v1}, Ljava/util/Iterator;->hasNext()Z
+ move-result v2
+ if-eqz v2, :four_mode_warp_none
+ invoke-interface {v1}, Ljava/util/Iterator;->next()Ljava/lang/Object;
+ move-result-object v2
+ check-cast v2, Lcom/vlessforu/vpn/data/Subscription;
+ invoke-static {v2}, Lcom/vlessforu/vpn/data/ServerRepository;->loadServers(Lcom/vlessforu/vpn/data/Subscription;)Ljava/util/List;
+ move-result-object v3
+ if-eqz v3, :four_mode_warp_source_loop
+ invoke-interface {v3}, Ljava/util/List;->iterator()Ljava/util/Iterator;
+ move-result-object v4
+ :four_mode_warp_profile_loop
+ invoke-interface {v4}, Ljava/util/Iterator;->hasNext()Z
+ move-result v5
+ if-eqz v5, :four_mode_warp_source_loop
+ invoke-interface {v4}, Ljava/util/Iterator;->next()Ljava/lang/Object;
+ move-result-object v5
+ check-cast v5, Lcom/vlessforu/vpn/core/ServerProfile;
+ invoke-static {v5}, Lcom/vlessforu/vpn/data/WarpProfile;->isWarp(Lcom/vlessforu/vpn/core/ServerProfile;)Z
+ move-result v6
+ if-eqz v6, :four_mode_warp_profile_loop
+ const/4 v0, 0x1
+ return v0
+ :four_mode_warp_none
+ const/4 v0, 0x0
+ return v0
+.end method
+"""
+    warp_profile.write_text(warp_text, encoding="utf-8")
+
+
 selector = r""".class public final Lcom/vlessforu/vpn/ui/FourModeSelector;
 .super Ljava/lang/Object;
 .method public static final Show(Landroidx/compose/runtime/GapComposer;I)V
