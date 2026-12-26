@@ -27,21 +27,21 @@ src = repo.read_text(encoding="utf-8")
 sig = ".method public static getAllSubscriptionServers()Ljava/util/List;"
 a, b, body = region(src, sig)
 if "local_tunnels_excluded_from_all" not in body:
-    cast = re.search(r"(?m)^([ \\t]*check-cast (v\\d+), Lcom/vlessforu/vpn/data/Subscription;)\\s*$", body)
+    cast = re.search(r"(?m)^([ \t]*check-cast (v\d+), Lcom/vlessforu/vpn/data/Subscription;)\s*$", body)
     if not cast:
         raise SystemExit("All-servers source iteration cast changed")
-    loop = re.search(r"(?m)^([ \\t]*(:[A-Za-z0-9_.$-]+))\\s*\\n[ \\t]*invoke-interface \\{v\\d+\\}, Ljava/util/Iterator;->hasNext\\(\\)Z", body)
+    loop = re.search(r"(?m)^([ \t]*(:[A-Za-z0-9_.$-]+))\s*\n[ \t]*invoke-interface \{v\d+\}, Ljava/util/Iterator;->hasNext\(\)Z", body)
     if not loop:
         raise SystemExit("All-servers source loop label changed")
     source_reg = cast.group(2)
     loop_label = loop.group(2).strip()
     local_guard = (
-        f"    # local_tunnels_excluded_from_all: My Tunnels remains a separate source.\\n"
-        f"    invoke-virtual {{{source_reg}}}, Lcom/vlessforu/vpn/data/Subscription;->isLocal()Z\\n"
-        f"    move-result v9\\n"
-        f"    if-nez v9, {loop_label}\\n"
+        f"    # local_tunnels_excluded_from_all: My Tunnels remains a separate source.\n"
+        f"    invoke-virtual {{{source_reg}}}, Lcom/vlessforu/vpn/data/Subscription;->isLocal()Z\n"
+        f"    move-result v9\n"
+        f"    if-nez v9, {loop_label}\n"
     )
-    insertion = cast.group(1) + "\\n" + local_guard
+    insertion = cast.group(1) + "\n" + local_guard
     body = body[:cast.start()] + insertion + body[cast.end():]
     src = src[:a] + body + src[b:]
     repo.write_text(src, encoding="utf-8")
