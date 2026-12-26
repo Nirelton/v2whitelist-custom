@@ -263,8 +263,20 @@ jobs:
           python3 tools/vlessforu-build/patch_separate_warp_store.py output/decoded
           python3 -m py_compile tools/vlessforu-build/patch_local_tunnels_delete.py
           python3 tools/vlessforu-build/patch_local_tunnels_delete.py output/decoded
-          python3 -m py_compile tools/vlessforu-build/patch_local_tunnel_delete_button.py
-          python3 tools/vlessforu-build/patch_local_tunnel_delete_button.py output/decoded
+          # Keep the original card-tap action flow. Do not inject a custom Compose button.
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("output/decoded/smali/com/vlessforu/vpn/ui/components/ServerCardKt.smali")
+          source = p.read_text(encoding="utf-8")
+          sig = ".method public static final ServerCard(Lcom/vlessforu/vpn/core/ServerProfile;ZLkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/GapComposer;I)V"
+          start = source.index(sig)
+          end = source.index(".end method", start)
+          body = source[start:end]
+          assert "ServerCardMenuClick;->wrap" in body, "Native local-tunnel action menu is not wired"
+          assert "ServerCardDeleteButton;->Show" not in body, "Custom inline Compose delete button must not be present"
+          assert not list(Path("output/decoded/smali").glob("com/vlessforu/vpn/ui/ServerCardDeleteButton*.smali")), "Custom Compose delete button classes remain"
+          print("Delete UI validation passed: original card-tap flow + native action dialog; no custom Compose button.")
+          PY
           grep -F 'SubscriptionFilterUi;->show' output/decoded/smali*/com/vlessforu/vpn/ui/components/SubscriptionsSheetKt\$\$ExternalSyntheticLambda0.smali >/dev/null
           grep -F 'SubscriptionFilterStore;->save' output/decoded/smali*/com/vlessforu/vpn/ui/MainViewModel\$addTunnels\$2.smali >/dev/null
           grep -F 'SubscriptionFilterStore;->shouldInclude' output/decoded/smali*/com/vlessforu/vpn/data/ServerRepository.smali >/dev/null
