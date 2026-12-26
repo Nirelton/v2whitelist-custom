@@ -140,8 +140,16 @@ helper.write_text(r""".class public final Lcom/vlessforu/vpn/ui/ServerCardDelete
     .locals 10
     invoke-static {}, Lcom/vlessforu/vpn/data/ServerRepository;->localSubscription()Lcom/vlessforu/vpn/data/Subscription;
     move-result-object v0
+    invoke-static {}, Lcom/vlessforu/vpn/data/WarpMode;->isEnabled()Z
+    move-result v9
+    if-eqz v9, :delete_local_load_normal
+    invoke-static {}, Lcom/vlessforu/vpn/data/WarpProfile;->loadSeparate()Ljava/util/List;
+    move-result-object v1
+    goto :delete_local_list_ready
+    :delete_local_load_normal
     invoke-static {v0}, Lcom/vlessforu/vpn/data/ServerRepository;->loadServers(Lcom/vlessforu/vpn/data/Subscription;)Ljava/util/List;
     move-result-object v1
+    :delete_local_list_ready
     if-eqz v1, :delete_local_not_found
     new-instance v2, Ljava/util/ArrayList;
     invoke-interface {v1}, Ljava/util/List;->size()I
@@ -171,7 +179,12 @@ helper.write_text(r""".class public final Lcom/vlessforu/vpn/ui/ServerCardDelete
     goto :delete_local_loop
     :delete_local_done
     if-eqz v5, :delete_local_not_found
+    if-eqz v9, :delete_local_persist_normal
+    invoke-static {v2}, Lcom/vlessforu/vpn/data/WarpProfile;->saveSeparate(Ljava/util/List;)V
+    goto :delete_local_rebuild
+    :delete_local_persist_normal
     invoke-static {v0, v2}, Lcom/vlessforu/vpn/data/ServerRepository;->persist(Lcom/vlessforu/vpn/data/Subscription;Ljava/util/List;)V
+    :delete_local_rebuild
     invoke-static {}, Lcom/vlessforu/vpn/data/ServerRepository;->rebuildScanPool()V
     const-string v8, "Туннель удалён"
     goto :delete_local_toast
