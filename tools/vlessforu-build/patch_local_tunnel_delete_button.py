@@ -314,7 +314,7 @@ target_new="""    if-eqz v9, :delete_local_target_original_id
     move-result-object v4
     :delete_local_target_key_ready
     const/4 v5, 0x0"""
-if(!helper_text.includes(target_old)) throw new Error("delete target ID anchor missing");
+if target_old not in helper_text: raise SystemExit("delete target ID anchor missing")
 helper_text=helper_text.replace(target_old,target_new);
 const candidate_old="""    invoke-virtual {v6}, Lcom/vlessforu/vpn/core/ServerProfile;->getId()Ljava/lang/String;
     move-result-object v7
@@ -328,7 +328,7 @@ const candidate_new="""    if-eqz v9, :delete_local_candidate_original_id
     move-result-object v7
     :delete_local_candidate_key_ready
     invoke-virtual {v4, v7}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z"""
-if(!helper_text.includes(candidate_old)) throw new Error("delete candidate ID anchor missing");
+if candidate_old not in helper_text: raise SystemExit("delete candidate ID anchor missing")
 helper_text=helper_text.replace(candidate_old,candidate_new);
 helper.write_text(helper_text, encoding="utf-8")
 
