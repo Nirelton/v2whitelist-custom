@@ -302,10 +302,13 @@ helper_b=helper_text.find(".end method",helper_a)
 if helper_a<0 or helper_b<0: raise SystemExit("isDeletable method missing")
 helper_text=helper_text[:helper_a]+warp_predicate+helper_text[helper_b+len(".end method"):]
 # Preserve local-tunnel ID deletion, but use stable WARP config keys for WARP profiles.
-target_old="""    invoke-virtual {p1}, Lcom/vlessforu/vpn/core/ServerProfile;->getId()Ljava/lang/String;
-    move-result-object v4
-    const/4 v5, 0x0"""
-target_new="""    if-eqz v9, :delete_local_target_original_id
+import textwrap
+target_pattern = re.compile(
+    r'(?m)^([ \t]*)invoke-virtual \{p1\}, Lcom/vlessforu/vpn/core/ServerProfile;->getId\(\)Ljava/lang/String;\n'
+    r'\1move-result-object v4\n\1const/4 v5, 0x0$'
+)
+target_replacement = textwrap.dedent("""\
+    if-eqz v9, :delete_local_target_original_id
     invoke-static {p1}, Lcom/vlessforu/vpn/data/WarpProfile;->key(Lcom/vlessforu/vpn/core/ServerProfile;)Ljava/lang/String;
     move-result-object v4
     goto :delete_local_target_key_ready
@@ -313,13 +316,16 @@ target_new="""    if-eqz v9, :delete_local_target_original_id
     invoke-virtual {p1}, Lcom/vlessforu/vpn/core/ServerProfile;->getId()Ljava/lang/String;
     move-result-object v4
     :delete_local_target_key_ready
-    const/4 v5, 0x0"""
-if target_old not in helper_text: raise SystemExit("delete target ID anchor missing")
-helper_text=helper_text.replace(target_old,target_new);
-const candidate_old="""    invoke-virtual {v6}, Lcom/vlessforu/vpn/core/ServerProfile;->getId()Ljava/lang/String;
-    move-result-object v7
-    invoke-virtual {v4, v7}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z"""
-const candidate_new="""    if-eqz v9, :delete_local_candidate_original_id
+    const/4 v5, 0x0""")
+helper_text, target_count = target_pattern.subn(lambda m: textwrap.indent(target_replacement, m.group(1)), helper_text, count=1)
+if target_count != 1: raise SystemExit(f"delete target ID anchor mismatch: {target_count}")
+
+candidate_pattern = re.compile(
+    r'(?m)^([ \t]*)invoke-virtual \{v6\}, Lcom/vlessforu/vpn/core/ServerProfile;->getId\(\)Ljava/lang/String;\n'
+    r'\1move-result-object v7\n\1invoke-virtual \{v4, v7\}, Ljava/lang/String;->equals\(Ljava/lang/Object;\)Z$'
+)
+candidate_replacement = textwrap.dedent("""\
+    if-eqz v9, :delete_local_candidate_original_id
     invoke-static {v6}, Lcom/vlessforu/vpn/data/WarpProfile;->key(Lcom/vlessforu/vpn/core/ServerProfile;)Ljava/lang/String;
     move-result-object v7
     goto :delete_local_candidate_key_ready
@@ -327,9 +333,9 @@ const candidate_new="""    if-eqz v9, :delete_local_candidate_original_id
     invoke-virtual {v6}, Lcom/vlessforu/vpn/core/ServerProfile;->getId()Ljava/lang/String;
     move-result-object v7
     :delete_local_candidate_key_ready
-    invoke-virtual {v4, v7}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z"""
-if candidate_old not in helper_text: raise SystemExit("delete candidate ID anchor missing")
-helper_text=helper_text.replace(candidate_old,candidate_new);
+    invoke-virtual {v4, v7}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z""")
+helper_text, candidate_count = candidate_pattern.subn(lambda m: textwrap.indent(candidate_replacement, m.group(1)), helper_text, count=1)
+if candidate_count != 1: raise SystemExit(f"delete candidate ID anchor mismatch: {candidate_count}")
 helper.write_text(helper_text, encoding="utf-8")
 
 
