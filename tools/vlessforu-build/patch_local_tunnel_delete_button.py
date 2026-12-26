@@ -377,7 +377,7 @@ card_text = card.read_text(encoding="utf-8")
 _, _, card_body = method_region(card_text, sig)
 assert "ServerCardMenuClick;->wrap" not in card_body
 assert "ServerCardContentWithDelete" in card_body
-assert "ServerCardRowContent" in s
+assert "ServerCardRowContent" in wrapper.read_text(encoding="utf-8")
 assert "WarpProfile;->key" in helper_text
 assert "ServerCardDeleteButton;->Show" in wrapper.read_text(encoding="utf-8")
 assert chr(36) * 2 + "INSTANCE" in wrapper.read_text(encoding="utf-8")
