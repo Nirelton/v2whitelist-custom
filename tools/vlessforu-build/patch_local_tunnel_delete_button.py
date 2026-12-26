@@ -87,27 +87,77 @@ wrapper.write_text(r""".class public final Lcom/vlessforu/vpn/ui/ServerCardConte
 .end method
 
 .method public invoke(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
-    .locals 4
+    .locals 7
+    # ElevatedCard gives ColumnScope, Composer, changed. Replace its content
+    # with a Row: the original card content occupies weighted space and the
+    # WARP-only delete action sits beside it, in the same horizontal line.
     check-cast p2, Landroidx/compose/runtime/GapComposer;
-    iget-object v0, p0, Lcom/vlessforu/vpn/ui/ServerCardContentWithDelete;->original:Landroidx/compose/runtime/internal/ComposableLambdaImpl;
-    invoke-virtual {v0, p1, p2, p3}, Landroidx/compose/runtime/internal/ComposableLambdaImpl;->invoke(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
-    check-cast p1, Landroidx/compose/foundation/layout/ColumnScopeInstance;
-    sget-object v1, Landroidx/compose/ui/Modifier$Companion;->$INSTANCE:Landroidx/compose/ui/Modifier$Companion;
-    sget-object v2, Landroidx/compose/ui/Alignment$Companion;->End:Landroidx/compose/ui/BiasAlignment$Horizontal;
-    invoke-static {v1, v2}, Landroidx/compose/foundation/layout/ColumnScopeInstance;->align(Landroidx/compose/ui/Modifier;Landroidx/compose/ui/BiasAlignment$Horizontal;)Landroidx/compose/ui/Modifier;
-    move-result-object v1
-    iget-object v2, p0, Lcom/vlessforu/vpn/ui/ServerCardContentWithDelete;->profile:Lcom/vlessforu/vpn/core/ServerProfile;
-    invoke-static {v2, p2, v1}, Lcom/vlessforu/vpn/ui/ServerCardDeleteButton;->Show(Lcom/vlessforu/vpn/core/ServerProfile;Landroidx/compose/runtime/GapComposer;Landroidx/compose/ui/Modifier;)V
+    new-instance v0, Lcom/vlessforu/vpn/ui/ServerCardRowContent;
+    iget-object v1, p0, Lcom/vlessforu/vpn/ui/ServerCardContentWithDelete;->profile:Lcom/vlessforu/vpn/core/ServerProfile;
+    iget-object v2, p0, Lcom/vlessforu/vpn/ui/ServerCardContentWithDelete;->original:Landroidx/compose/runtime/internal/ComposableLambdaImpl;
+    invoke-direct {v0, v1, v2}, Lcom/vlessforu/vpn/ui/ServerCardRowContent;-><init>(Lcom/vlessforu/vpn/core/ServerProfile;Landroidx/compose/runtime/internal/ComposableLambdaImpl;)V
+    new-instance v1, Landroidx/compose/runtime/internal/ComposableLambdaImpl;
+    const v2, -0x5a31d2c7
+    const/4 v3, 0x0
+    invoke-direct {v1, v2, v0, v3}, Landroidx/compose/runtime/internal/ComposableLambdaImpl;-><init>(ILjava/lang/Object;Z)V
+
+    sget-object v2, Landroidx/compose/ui/Modifier$Companion;->$$INSTANCE:Landroidx/compose/ui/Modifier$Companion;
+    sget-object v3, Landroidx/compose/foundation/layout/OffsetKt;->Start:Landroidx/compose/foundation/layout/Arrangement$End$1;
+    sget-object v4, Landroidx/compose/ui/Alignment$Companion;->CenterVertically:Landroidx/compose/ui/BiasAlignment$Vertical;
+    move-object v5, v1
+    move-object v6, p2
+    const/16 v0, 0x36
+    const/4 v1, 0x0
+    invoke-static/range {v2 .. v8}, Landroidx/compose/foundation/layout/RowKt;->Row(Landroidx/compose/ui/Modifier;Landroidx/compose/foundation/layout/Arrangement$Horizontal;Landroidx/compose/ui/Alignment$Vertical;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/GapComposer;II)V
     sget-object v0, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;
     return-object v0
 .end method
 """, encoding="utf-8")
-# Apktool/smali normalizes the doubled dollar in this generated source string;
-# restore the exact Kotlin-generated field name used by the original APK.
-wrapper_text = wrapper.read_text(encoding="utf-8")
-dollar = chr(36)
-wrapper_text = wrapper_text.replace("->" + dollar + "INSTANCE:", "->" + dollar * 2 + "INSTANCE:")
-wrapper.write_text(wrapper_text, encoding="utf-8")
+
+row_content = root / "smali/com/vlessforu/vpn/ui/ServerCardRowContent.smali"
+row_content.write_text(r""".class public final Lcom/vlessforu/vpn/ui/ServerCardRowContent;
+.super Ljava/lang/Object;
+.implements Lkotlin/jvm/functions/Function3;
+.field private final profile:Lcom/vlessforu/vpn/core/ServerProfile;
+.field private final original:Landroidx/compose/runtime/internal/ComposableLambdaImpl;
+
+.method public constructor <init>(Lcom/vlessforu/vpn/core/ServerProfile;Landroidx/compose/runtime/internal/ComposableLambdaImpl;)V
+    .locals 0
+    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+    iput-object p1, p0, Lcom/vlessforu/vpn/ui/ServerCardRowContent;->profile:Lcom/vlessforu/vpn/core/ServerProfile;
+    iput-object p2, p0, Lcom/vlessforu/vpn/ui/ServerCardRowContent;->original:Landroidx/compose/runtime/internal/ComposableLambdaImpl;
+    return-void
+.end method
+
+.method public invoke(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+    .locals 8
+    # RowScope is p1; the active Composer is p2.
+    check-cast p1, Landroidx/compose/foundation/layout/RowScope;
+    check-cast p2, Landroidx/compose/runtime/GapComposer;
+
+    # Place the original Column content in the weighted left side of the row.
+    sget-object v0, Landroidx/compose/ui/Modifier$Companion;->$$INSTANCE:Landroidx/compose/ui/Modifier$Companion;
+    const/high16 v1, 0x3f800000
+    const/4 v2, 0x1
+    invoke-interface {p1, v0, v1, v2}, Landroidx/compose/foundation/layout/RowScope;->weight(Landroidx/compose/ui/Modifier;FZ)Landroidx/compose/ui/Modifier;
+    move-result-object v0
+    sget-object v1, Landroidx/compose/foundation/layout/OffsetKt;->Top:Landroidx/compose/foundation/layout/Arrangement$Top$1;
+    sget-object v2, Landroidx/compose/ui/Alignment$Companion;->Start:Landroidx/compose/ui/BiasAlignment$Horizontal;
+    iget-object v3, p0, Lcom/vlessforu/vpn/ui/ServerCardRowContent;->original:Landroidx/compose/runtime/internal/ComposableLambdaImpl;
+    move-object v4, p2
+    const/16 v5, 0x36
+    const/4 v6, 0x0
+    invoke-static/range {v0 .. v6}, Landroidx/compose/foundation/layout/ColumnKt;->Column(Landroidx/compose/ui/Modifier;Landroidx/compose/foundation/layout/Arrangement$Vertical;Landroidx/compose/ui/Alignment$Horizontal;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/GapComposer;II)V
+
+    # The helper itself checks WARP mode and profile type. Ordinary server
+    # cards still render only their original content.
+    sget-object v0, Landroidx/compose/ui/Modifier$Companion;->$$INSTANCE:Landroidx/compose/ui/Modifier$Companion;
+    iget-object v1, p0, Lcom/vlessforu/vpn/ui/ServerCardRowContent;->profile:Lcom/vlessforu/vpn/core/ServerProfile;
+    invoke-static {v1, p2, v0}, Lcom/vlessforu/vpn/ui/ServerCardDeleteButton;->Show(Lcom/vlessforu/vpn/core/ServerProfile;Landroidx/compose/runtime/GapComposer;Landroidx/compose/ui/Modifier;)V
+    sget-object v0, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;
+    return-object v0
+.end method
+""", encoding="utf-8")
 
 # Compact action appears only in WARP mode and only for profiles in the
 # dedicated WARP store. It is aligned to the trailing edge of the server card.
@@ -209,6 +259,81 @@ for legacy_method in ("showMenu", "confirm"):
         raise SystemExit(f"Expected to remove exactly one legacy {legacy_method} dialog method, removed={removed}")
 helper.write_text(helper_text, encoding="utf-8")
 
+# WARP list entries are copied with a synthetic pool ID. Membership must be
+# checked by WarpProfile.key, never by the copied ServerProfile.id.
+warp_predicate = r""".method public static isDeletable(Lcom/vlessforu/vpn/core/ServerProfile;)Z
+    .locals 7
+    invoke-static {}, Lcom/vlessforu/vpn/data/WarpMode;->isEnabled()Z
+    move-result v0
+    if-eqz v0, :delete_check_local_source
+    invoke-static {p0}, Lcom/vlessforu/vpn/data/WarpProfile;->isWarp(Lcom/vlessforu/vpn/core/ServerProfile;)Z
+    move-result v0
+    return v0
+    :delete_check_local_source
+    invoke-static {}, Lcom/vlessforu/vpn/data/ServerRepository;->localSubscription()Lcom/vlessforu/vpn/data/Subscription;
+    move-result-object v0
+    invoke-static {v0}, Lcom/vlessforu/vpn/data/ServerRepository;->loadServers(Lcom/vlessforu/vpn/data/Subscription;)Ljava/util/List;
+    move-result-object v1
+    if-eqz v1, :delete_check_no
+    invoke-virtual {p0}, Lcom/vlessforu/vpn/core/ServerProfile;->getId()Ljava/lang/String;
+    move-result-object v2
+    invoke-interface {v1}, Ljava/util/List;->iterator()Ljava/util/Iterator;
+    move-result-object v3
+    :delete_check_loop
+    invoke-interface {v3}, Ljava/util/Iterator;->hasNext()Z
+    move-result v4
+    if-eqz v4, :delete_check_no
+    invoke-interface {v3}, Ljava/util/Iterator;->next()Ljava/lang/Object;
+    move-result-object v4
+    check-cast v4, Lcom/vlessforu/vpn/core/ServerProfile;
+    invoke-virtual {v4}, Lcom/vlessforu/vpn/core/ServerProfile;->getId()Ljava/lang/String;
+    move-result-object v5
+    invoke-virtual {v2, v5}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    move-result v6
+    if-eqz v6, :delete_check_loop
+    const/4 v0, 0x1
+    return v0
+    :delete_check_no
+    const/4 v0, 0x0
+    return v0
+.end method"""
+helper_a=helper_text.find(".method public static isDeletable(")
+helper_b=helper_text.find(".end method",helper_a)
+if helper_a<0 or helper_b<0: raise SystemExit("isDeletable method missing")
+helper_text=helper_text[:helper_a]+warp_predicate+helper_text[helper_b+len(".end method"):]
+# Preserve local-tunnel ID deletion, but use stable WARP config keys for WARP profiles.
+target_old="""    invoke-virtual {p1}, Lcom/vlessforu/vpn/core/ServerProfile;->getId()Ljava/lang/String;
+    move-result-object v4
+    const/4 v5, 0x0"""
+target_new="""    if-eqz v9, :delete_local_target_original_id
+    invoke-static {p1}, Lcom/vlessforu/vpn/data/WarpProfile;->key(Lcom/vlessforu/vpn/core/ServerProfile;)Ljava/lang/String;
+    move-result-object v4
+    goto :delete_local_target_key_ready
+    :delete_local_target_original_id
+    invoke-virtual {p1}, Lcom/vlessforu/vpn/core/ServerProfile;->getId()Ljava/lang/String;
+    move-result-object v4
+    :delete_local_target_key_ready
+    const/4 v5, 0x0"""
+if(!helper_text.includes(target_old)) throw new Error("delete target ID anchor missing");
+helper_text=helper_text.replace(target_old,target_new);
+const candidate_old="""    invoke-virtual {v6}, Lcom/vlessforu/vpn/core/ServerProfile;->getId()Ljava/lang/String;
+    move-result-object v7
+    invoke-virtual {v4, v7}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z"""
+const candidate_new="""    if-eqz v9, :delete_local_candidate_original_id
+    invoke-static {v6}, Lcom/vlessforu/vpn/data/WarpProfile;->key(Lcom/vlessforu/vpn/core/ServerProfile;)Ljava/lang/String;
+    move-result-object v7
+    goto :delete_local_candidate_key_ready
+    :delete_local_candidate_original_id
+    invoke-virtual {v6}, Lcom/vlessforu/vpn/core/ServerProfile;->getId()Ljava/lang/String;
+    move-result-object v7
+    :delete_local_candidate_key_ready
+    invoke-virtual {v4, v7}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z"""
+if(!helper_text.includes(candidate_old)) throw new Error("delete candidate ID anchor missing");
+helper_text=helper_text.replace(candidate_old,candidate_new);
+helper.write_text(helper_text, encoding="utf-8")
+
+
+
 for legacy_class in (
     "ServerCardMenuClick.smali",
     "ServerCardMenuOpen.smali",
@@ -252,6 +377,8 @@ card_text = card.read_text(encoding="utf-8")
 _, _, card_body = method_region(card_text, sig)
 assert "ServerCardMenuClick;->wrap" not in card_body
 assert "ServerCardContentWithDelete" in card_body
+assert "ServerCardRowContent" in s
+assert "WarpProfile;->key" in helper_text
 assert "ServerCardDeleteButton;->Show" in wrapper.read_text(encoding="utf-8")
 assert chr(36) * 2 + "INSTANCE" in wrapper.read_text(encoding="utf-8")
 content_text = content_class.read_text(encoding="utf-8")
