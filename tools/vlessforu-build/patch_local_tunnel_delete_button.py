@@ -107,7 +107,7 @@ content_class.write_text(r""".class public final Lcom/vlessforu/vpn/ui/ServerCar
 
 .method public invoke(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
     .locals 24
-    check-cast p2, Landroidx/compose/runtime/GapComposer;
+    # Composable Function3 arguments are (Composer, changed, changed2): p1 is Composer.\n    check-cast p1, Landroidx/compose/runtime/GapComposer;
     const-string v2, "Удалить"
     sget-object v3, Landroidx/compose/ui/Modifier$Companion;->$$INSTANCE:Landroidx/compose/ui/Modifier$Companion;
     const-wide/16 v4, 0x0
@@ -123,7 +123,7 @@ content_class.write_text(r""".class public final Lcom/vlessforu/vpn/ui/ServerCar
     move/16 v17, v0
     move/16 v18, v0
     move/16 v19, v0
-    move-object/16 v20, p2
+    move-object/16 v20, p1
     const/high16 v0, 0x180000
     move/16 v21, v0
     const/4 v0, 0x0
@@ -161,4 +161,9 @@ click.write_text(r""".class public final Lcom/vlessforu/vpn/ui/ServerCardDeleteB
 .end method
 """, encoding="utf-8")
 
-print("Inline WARP delete button patch applied")
+content_source = content_class.read_text(encoding="utf-8")
+if "check-cast p1, Landroidx/compose/runtime/GapComposer;" not in content_source:
+    raise SystemExit("Composable lambda must read Composer from Function3 argument p1")
+if "check-cast p2, Landroidx/compose/runtime/GapComposer;" in content_source:
+    raise SystemExit("Invalid Function3 argument cast survived")
+print("Inline WARP delete button patch applied; Compose Function3 composer argument validated")
