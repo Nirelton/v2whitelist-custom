@@ -107,7 +107,7 @@ content_class.write_text(r""".class public final Lcom/vlessforu/vpn/ui/ServerCar
 
 .method public invoke(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
     .locals 24
-    # Composable Function3 arguments are (Composer, changed, changed2): p1 is Composer.\n    check-cast p1, Landroidx/compose/runtime/GapComposer;
+    check-cast p1, Landroidx/compose/runtime/GapComposer;
     const-string v2, "Удалить"
     sget-object v3, Landroidx/compose/ui/Modifier$Companion;->$$INSTANCE:Landroidx/compose/ui/Modifier$Companion;
     const-wide/16 v4, 0x0
