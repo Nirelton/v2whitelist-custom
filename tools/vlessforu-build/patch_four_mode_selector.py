@@ -94,6 +94,41 @@ callback = r""".class public final Lcom/vlessforu/vpn/ui/FourModeSelectorCallbac
 """
 (smali / "com/vlessforu/vpn/ui/FourModeSelectorCallback.smali").write_text(callback, encoding="utf-8")
 
+# The later separate-WARP-store patcher still normalizes these legacy callback
+# classes. Keep compatible stubs present even though the unified selector no
+# longer wires either legacy callback into the UI.
+(smali / "com/vlessforu/vpn/ui/AutoModeToggleCallback.smali").write_text(r""".class public final Lcom/vlessforu/vpn/ui/AutoModeToggleCallback;
+.super Ljava/lang/Object;
+.implements Lkotlin/jvm/functions/Function0;
+.method public constructor <init>()V
+ .locals 0
+ invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+ return-void
+.end method
+.method public bridge synthetic invoke()Ljava/lang/Object;
+ .locals 1
+ sget-object v0, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;
+ return-object v0
+.end method
+""", encoding="utf-8")
+(smali / "com/vlessforu/vpn/ui/ModeFilterCallback.smali").write_text(r""".class public final Lcom/vlessforu/vpn/ui/ModeFilterCallback;
+.super Ljava/lang/Object;
+.implements Lkotlin/jvm/functions/Function1;
+.field private final original:Lkotlin/jvm/functions/Function1;
+.method public constructor <init>(Lkotlin/jvm/functions/Function1;)V
+ .locals 0
+ iput-object p1, p0, Lcom/vlessforu/vpn/ui/ModeFilterCallback;->original:Lkotlin/jvm/functions/Function1;
+ invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+ return-void
+.end method
+.method public bridge synthetic invoke(Ljava/lang/Object;)Ljava/lang/Object;
+ .locals 1
+ sget-object v0, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;
+ return-object v0
+.end method
+""", encoding="utf-8")
+
+
 # WARP availability helper: search imported source subscriptions for an actual
 # WireGuard/AmneziaWG profile. This is intentionally independent of current mode.
 warp_profile = smali / "com/vlessforu/vpn/data/WarpProfile.smali"
