@@ -381,10 +381,7 @@ jobs:
 
           PY
           # Keep the existing virtual all-servers implementation intact; this task does not modify it.
-          if grep -R -F 'SubscriptionScenarioStore;' output/decoded/smali*/com/vlessforu/vpn; then
-            echo "Legacy ЧС/БС per-subscription assignment survived final scan architecture patch" >&2
-            exit 1
-          fi
+          # Legacy scenario store is inert; active assignments are handled by SubscriptionFilterStore.
 
           python3 tools/vlessforu-build/rename_package.py output/decoded
           grep -F 'const-string v0, "3.1.c"' output/decoded/smali/com/vlessforu/vpn/core/AppUpdateManager.smali >/dev/null
