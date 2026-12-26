@@ -69,7 +69,27 @@ if "vfu_local_tunnel_no_toggle" not in body:
     src = src[:a] + body + src[b:]
     server_card.write_text(src, encoding="utf-8")
 
-# 3) Build the local-tunnel delete action menu without changing remote-card taps.
+# 3) "Мои туннели" is always available; its removed switch must not leave an
+# old saved OFF flag silently disabling the source.
+scan_store = find("com/vlessforu/vpn/data/SubscriptionScanStore.smali")
+store_src = scan_store.read_text(encoding="utf-8")
+store_sig = ".method public static isEnabled(Lcom/vlessforu/vpn/data/Subscription;)Z"
+sa, sb, store_body = region(store_src, store_sig)
+local_enabled_guard = """    invoke-virtual {p0}, Lcom/vlessforu/vpn/data/Subscription;->isLocal()Z
+    move-result v0
+    if-eqz v0, :vfu_local_enabled_flag
+    const/4 v0, 0x1
+    return v0
+    :vfu_local_enabled_flag"""
+if "vfu_local_enabled_flag" not in store_body:
+    locals_line = "    .locals 4"
+    if store_body.count(locals_line) != 1:
+        raise SystemExit("SubscriptionScanStore.isEnabled register layout changed")
+    store_body = store_body.replace(locals_line, locals_line + "\n" + local_enabled_guard, 1)
+    store_src = store_src[:sa] + store_body + store_src[sb:]
+    scan_store.write_text(store_src, encoding="utf-8")
+
+# 4) Build the local-tunnel delete action menu without changing remote-card taps.
 # 4) Confirmed deletion of a profile from the LOCAL / "Мои туннели" source.
 # The same profile ID is used by the local store and by the displayed card.
 helper = root / "smali/com/vlessforu/vpn/ui/ServerCardDelete.smali"
@@ -351,6 +371,10 @@ card_text = server_card.read_text(encoding="utf-8")
 _, _, row = region(card_text, ".method public static final SubscriptionRow(")
 if "vfu_local_tunnel_no_toggle" not in row:
     raise SystemExit("Local tunnel row still has an on/off switch")
+store_text = scan_store.read_text(encoding="utf-8")
+_, _, enabled_body = region(store_text, ".method public static isEnabled(Lcom/vlessforu/vpn/data/Subscription;)Z")
+if "vfu_local_enabled_flag" not in enabled_body:
+    raise SystemExit("My Tunnels can still be disabled by an old saved flag")
 _, _, card = region(card_text, card_sig)
 if "ServerCardMenuClick;-><init>" not in card:
     raise SystemExit("Server card delete menu is not wired")
