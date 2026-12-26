@@ -79,6 +79,12 @@ for d in dex_dirs:
                 continue
             if "Lkotlin/jvm/functions/Function0;" not in line:
                 continue
+            if "Landroidx/compose/ui/Modifier;Landroidx/compose/foundation/interaction/MutableInteractionSource;Landroidx/compose/foundation/Indication;ZLjava/lang/String;Landroidx/compose/ui/semantics/Role;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;" in line:
+                combined = (path, line, "legacy_full")
+                break
+            if "Landroidx/compose/ui/Modifier;ZLjava/lang/String;Landroidx/compose/ui/semantics/Role;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ZLandroidx/compose/foundation/interaction/MutableInteractionSource;Lkotlin/jvm/functions/Function0;" in line:
+                combined = (path, line, "modern_interaction")
+                break
             if "Landroidx/compose/ui/Modifier;Landroidx/compose/foundation/interaction/MutableInteractionSource;Landroidx/compose/foundation/Indication;ZLjava/lang/String;Landroidx/compose/ui/semantics/Role;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;" in line:
                 combined = (path, line, "legacy")
                 break
@@ -261,7 +267,28 @@ if "ServerCardLongClickable;->apply" not in body:
 
 # Helper dispatches to the exact Compose overload found in this APK.
 apply = root / "smali/com/vlessforu/vpn/ui/ServerCardLongClickable.smali"
-if combined_kind == "legacy":
+if combined_kind == "legacy_full":
+    apply_text = f""".class public final Lcom/vlessforu/vpn/ui/ServerCardLongClickable;
+.super Ljava/lang/Object;
+.method public static apply(Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;)Landroidx/compose/ui/Modifier;
+    .locals 11
+    move-object v0, p0
+    const/4 v1, 0x0
+    const/4 v2, 0x0
+    const/4 v3, 0x1
+    const/4 v4, 0x0
+    const/4 v5, 0x0
+    const-string v6, "Удалить туннель"
+    move-object v7, p1
+    const/4 v8, 0x0
+    const/4 v9, 0x1
+    move-object v10, p2
+    invoke-static/range {{v0 .. v10}}, {owner}->{method_name}{descriptor}
+    move-result-object v0
+    return-object v0
+.end method
+"""
+elif combined_kind == "legacy":
     apply_text = f""".class public final Lcom/vlessforu/vpn/ui/ServerCardLongClickable;
 .super Ljava/lang/Object;
 .method public static apply(Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;)Landroidx/compose/ui/Modifier;
@@ -274,6 +301,26 @@ if combined_kind == "legacy":
     const/4 v5, 0x0
     const-string v6, "Удалить туннель"
     move-object v7, p1
+    const/4 v8, 0x0
+    move-object v9, p2
+    invoke-static/range {{v0 .. v9}}, {owner}->{method_name}{descriptor}
+    move-result-object v0
+    return-object v0
+.end method
+"""
+elif combined_kind == "modern_interaction":
+    apply_text = f""".class public final Lcom/vlessforu/vpn/ui/ServerCardLongClickable;
+.super Ljava/lang/Object;
+.method public static apply(Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;)Landroidx/compose/ui/Modifier;
+    .locals 10
+    move-object v0, p0
+    const/4 v1, 0x1
+    const/4 v2, 0x0
+    const/4 v3, 0x0
+    const-string v4, "Удалить туннель"
+    move-object v5, p1
+    const/4 v6, 0x0
+    const/4 v7, 0x1
     const/4 v8, 0x0
     move-object v9, p2
     invoke-static/range {{v0 .. v9}}, {owner}->{method_name}{descriptor}
