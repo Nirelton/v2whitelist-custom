@@ -54,15 +54,15 @@ server_card = find("com/vlessforu/vpn/ui/components/ServerCardKt.smali")
 src = server_card.read_text(encoding="utf-8")
 sig = ".method public static final SubscriptionRow(Lcom/vlessforu/vpn/data/Subscription;ZILkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ILkotlin/jvm/functions/Function0;Landroidx/compose/runtime/GapComposer;I)V"
 a, b, body = region(src, sig)
-toggle_match = re.search(r"(?m)^([ \\t]*invoke-static \\{[^}]+\\}, Lcom/vlessforu/vpn/ui/SubscriptionScanToggleUi;->showCompact\\(Lcom/vlessforu/vpn/data/Subscription;Landroidx/compose/runtime/GapComposer;\\)V)$", body)
+toggle_match = re.search(r"(?m)^([ \t]*invoke-static \{[^}]+\}, Lcom/vlessforu/vpn/ui/SubscriptionScanToggleUi;->showCompact\(Lcom/vlessforu/vpn/data/Subscription;Landroidx/compose/runtime/GapComposer;\)V)$", body)
 if "vfu_local_tunnel_no_toggle" not in body:
     if not toggle_match:
         raise SystemExit("Subscription-row toggle insertion point changed")
     guard = (
-        "    invoke-virtual {p0}, Lcom/vlessforu/vpn/data/Subscription;->isLocal()Z\\n"
-        "    move-result v0\\n"
-        "    if-nez v0, :vfu_local_tunnel_no_toggle\\n"
-        + toggle_match.group(1) + "\\n"
+        "    invoke-virtual {p0}, Lcom/vlessforu/vpn/data/Subscription;->isLocal()Z\n"
+        "    move-result v0\n"
+        "    if-nez v0, :vfu_local_tunnel_no_toggle\n"
+        + toggle_match.group(1) + "\n"
         "    :vfu_local_tunnel_no_toggle"
     )
     body = body[:toggle_match.start()] + guard + body[toggle_match.end():]
