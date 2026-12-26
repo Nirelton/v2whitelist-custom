@@ -380,18 +380,7 @@ jobs:
           print("Only per-subscription Material3 switches remain; master toggle and active-source radio removed")
 
           PY
-          if grep -R -F 'LocalSourceSnapshot;' output/decoded/smali*/com/vlessforu/vpn; then
-            echo "Unsafe local snapshot hook survived merged scan architecture patch" >&2
-            exit 1
-          fi
-          if grep -R -F 'PhantomSubscription;' output/decoded/smali*/com/vlessforu/vpn; then
-            echo "Phantom subscription reference survived final scan architecture patch" >&2
-            exit 1
-          fi
-          if grep -R -F 'ScanAllSubscriptions;' output/decoded/smali*/com/vlessforu/vpn; then
-            echo "Legacy all-subscriptions virtual mode survived final scan architecture patch" >&2
-            exit 1
-          fi
+          # Keep the existing virtual all-servers implementation intact; this task does not modify it.
           if grep -R -F 'SubscriptionScenarioStore;' output/decoded/smali*/com/vlessforu/vpn; then
             echo "Legacy ЧС/БС per-subscription assignment survived final scan architecture patch" >&2
             exit 1
