@@ -72,7 +72,7 @@ warp_predicate = r""".method public static isDeletable(Lcom/vlessforu/vpn/core/S
     .locals 7
     invoke-static {}, Lcom/vlessforu/vpn/data/WarpMode;->isEnabled()Z
     move-result v0
-    if-eqz v0, :warp_delete_not
+    if-eqz v0, :warp_delete_check_local
     invoke-static {p0}, Lcom/vlessforu/vpn/data/WarpProfile;->key(Lcom/vlessforu/vpn/core/ServerProfile;)Ljava/lang/String;
     move-result-object v1
     invoke-static {}, Lcom/vlessforu/vpn/data/WarpProfile;->loadSeparate()Ljava/util/List;
@@ -94,6 +94,32 @@ warp_predicate = r""".method public static isDeletable(Lcom/vlessforu/vpn/core/S
     if-eqz v6, :warp_delete_loop
     const/4 v0, 0x1
     return v0
+
+    :warp_delete_check_local
+    invoke-static {}, Lcom/vlessforu/vpn/data/ServerRepository;->localSubscription()Lcom/vlessforu/vpn/data/Subscription;
+    move-result-object v1
+    invoke-static {v1}, Lcom/vlessforu/vpn/data/ServerRepository;->loadServers(Lcom/vlessforu/vpn/data/Subscription;)Ljava/util/List;
+    move-result-object v2
+    if-eqz v2, :warp_delete_not
+    invoke-virtual {p0}, Lcom/vlessforu/vpn/core/ServerProfile;->getId()Ljava/lang/String;
+    move-result-object v1
+    invoke-interface {v2}, Ljava/util/List;->iterator()Ljava/util/Iterator;
+    move-result-object v3
+    :warp_delete_local_loop
+    invoke-interface {v3}, Ljava/util/Iterator;->hasNext()Z
+    move-result v4
+    if-eqz v4, :warp_delete_not
+    invoke-interface {v3}, Ljava/util/Iterator;->next()Ljava/lang/Object;
+    move-result-object v4
+    check-cast v4, Lcom/vlessforu/vpn/core/ServerProfile;
+    invoke-virtual {v4}, Lcom/vlessforu/vpn/core/ServerProfile;->getId()Ljava/lang/String;
+    move-result-object v5
+    invoke-virtual {v1, v5}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    move-result v6
+    if-eqz v6, :warp_delete_local_loop
+    const/4 v0, 0x1
+    return v0
+
     :warp_delete_not
     const/4 v0, 0x0
     return v0
@@ -165,14 +191,16 @@ if "WarpDeleteServerCallback" not in row_body:
         raise SystemExit("Stock onDeleteServer callback load changed")
     callback_setup = callback_load + """    invoke-static {p1}, Lcom/vlessforu/vpn/ui/ServerCardDelete;->isDeletable(Lcom/vlessforu/vpn/core/ServerProfile;)Z
     move-result v14
-    if-eqz v14, :vfu_keep_stock_delete_callback
+    if-eqz v14, :cond_12
     sget-object v15, Landroidx/compose/ui/platform/AndroidCompositionLocals_androidKt;->LocalContext:Landroidx/compose/runtime/StaticProvidableCompositionLocal;
     invoke-virtual {v13, v15}, Landroidx/compose/runtime/GapComposer;->consume(Landroidx/compose/runtime/ProvidableCompositionLocal;)Ljava/lang/Object;
     move-result-object v15
     check-cast v15, Landroid/content/Context;
-    new-instance v1, Lcom/vlessforu/vpn/ui/WarpDeleteServerCallback;
-    invoke-direct {v1, v15}, Lcom/vlessforu/vpn/ui/WarpDeleteServerCallback;-><init>(Landroid/content/Context;)V
-    :vfu_keep_stock_delete_callback
+    invoke-static {}, Lcom/vlessforu/vpn/data/WarpMode;->isEnabled()Z
+    move-result v14
+    new-instance v2, Lcom/vlessforu/vpn/ui/WarpDeleteServerCallback;
+    invoke-direct {v2, v15, v1, v14}, Lcom/vlessforu/vpn/ui/WarpDeleteServerCallback;-><init>(Landroid/content/Context;Lkotlin/jvm/functions/Function1;Z)V
+    move-object v1, v2
 """
     row_body = row_body.replace(callback_load, callback_setup, 1)
     row_src = row_src[:ra] + row_body + row_src[rb:]
@@ -186,19 +214,32 @@ warp_delete_callback.write_text(r""".class public final Lcom/vlessforu/vpn/ui/Wa
 .implements Lkotlin/jvm/functions/Function1;
 
 .field private final context:Landroid/content/Context;
+.field private final original:Lkotlin/jvm/functions/Function1;
+.field private final warpMode:Z
 
-.method public constructor <init>(Landroid/content/Context;)V
+.method public constructor <init>(Landroid/content/Context;Lkotlin/jvm/functions/Function1;Z)V
     .locals 0
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
     iput-object p1, p0, Lcom/vlessforu/vpn/ui/WarpDeleteServerCallback;->context:Landroid/content/Context;
+    iput-object p2, p0, Lcom/vlessforu/vpn/ui/WarpDeleteServerCallback;->original:Lkotlin/jvm/functions/Function1;
+    iput-boolean p3, p0, Lcom/vlessforu/vpn/ui/WarpDeleteServerCallback;->warpMode:Z
     return-void
 .end method
 
 .method public invoke(Ljava/lang/Object;)Ljava/lang/Object;
     .locals 2
     check-cast p1, Lcom/vlessforu/vpn/core/ServerProfile;
+    iget-boolean v0, p0, Lcom/vlessforu/vpn/ui/WarpDeleteServerCallback;->warpMode:Z
+    if-eqz v0, :warp_delete_original
     iget-object v0, p0, Lcom/vlessforu/vpn/ui/WarpDeleteServerCallback;->context:Landroid/content/Context;
     invoke-static {v0, p1}, Lcom/vlessforu/vpn/ui/ServerCardDelete;->deleteLocal(Landroid/content/Context;Lcom/vlessforu/vpn/core/ServerProfile;)V
+    goto :warp_delete_done
+    :warp_delete_original
+    iget-object v0, p0, Lcom/vlessforu/vpn/ui/WarpDeleteServerCallback;->original:Lkotlin/jvm/functions/Function1;
+    if-eqz v0, :warp_delete_done
+    invoke-interface {v0, p1}, Lkotlin/jvm/functions/Function1;->invoke(Ljava/lang/Object;)Ljava/lang/Object;
+    move-result-object v0
+    :warp_delete_done
     sget-object v0, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;
     return-object v0
 .end method
