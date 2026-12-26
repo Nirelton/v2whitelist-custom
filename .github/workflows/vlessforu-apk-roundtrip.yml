@@ -1,5 +1,5 @@
 name: VFU 3.1.1 (UI 3.1.c)
-# Builds the exact commit that triggered this workflow.\n# Avoid direct DEX access to the minified Modifier companion singleton field.\n# WARP delete button smoke path uses the retained ColumnScopeInstance singleton.\n# UI diagnostics are intentionally verbose until the subscription form patch is verified.
+# Builds the exact commit that triggered this workflow.\n# Avoid direct DEX access to the minified Modifier companion singleton field.\n# ColumnScopeInstance.align is a static DEX method in this target APK.\n# WARP delete button smoke path uses the retained ColumnScopeInstance singleton.\n# UI diagnostics are intentionally verbose until the subscription form patch is verified.
 
 on:
   push:
