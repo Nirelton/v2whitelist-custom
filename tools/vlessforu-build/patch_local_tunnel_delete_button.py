@@ -160,26 +160,18 @@ row_sig = ".method public final invoke(Ljava/lang/Object;Ljava/lang/Object;Ljava
 ra, rb, row_body = region(row_src, row_sig)
 
 if "WarpDeleteServerCallback" not in row_body:
-    # Reserve two new locals without changing any parameter aliases.
-    locals_match = re.search(r"(?m)^([ \t]*)\.locals ([0-9]+)$", row_body)
-    if not locals_match:
-        raise SystemExit("Server-row invoke locals declaration missing")
-    old_locals = int(locals_match.group(2))
-    if old_locals < 36:
-        row_body = row_body[:locals_match.start()] + f"{locals_match.group(1)}.locals 36" + row_body[locals_match.end():]
-
     callback_load = "    iget-object v1, v1, Lcom/vlessforu/vpn/ui/components/ServerListBottomSheetKt$ServerListBottomSheet$lambda$6$0$2$0$$inlined$items$default$4;->$onDeleteServer$inlined:Lkotlin/jvm/functions/Function1;\n"
     if callback_load not in row_body:
         raise SystemExit("Stock onDeleteServer callback load changed")
     callback_setup = callback_load + """    invoke-static {p1}, Lcom/vlessforu/vpn/ui/ServerCardDelete;->isDeletable(Lcom/vlessforu/vpn/core/ServerProfile;)Z
-    move-result v34
-    if-eqz v34, :vfu_keep_stock_delete_callback
-    sget-object v35, Landroidx/compose/ui/platform/AndroidCompositionLocals_androidKt;->LocalContext:Landroidx/compose/runtime/StaticProvidableCompositionLocal;
-    invoke-virtual {p2, v35}, Landroidx/compose/runtime/GapComposer;->consume(Landroidx/compose/runtime/ProvidableCompositionLocal;)Ljava/lang/Object;
-    move-result-object v35
-    check-cast v35, Landroid/content/Context;
+    move-result v14
+    if-eqz v14, :vfu_keep_stock_delete_callback
+    sget-object v15, Landroidx/compose/ui/platform/AndroidCompositionLocals_androidKt;->LocalContext:Landroidx/compose/runtime/StaticProvidableCompositionLocal;
+    invoke-virtual {v13, v15}, Landroidx/compose/runtime/GapComposer;->consume(Landroidx/compose/runtime/ProvidableCompositionLocal;)Ljava/lang/Object;
+    move-result-object v15
+    check-cast v15, Landroid/content/Context;
     new-instance v1, Lcom/vlessforu/vpn/ui/WarpDeleteServerCallback;
-    invoke-direct {v1, v35}, Lcom/vlessforu/vpn/ui/WarpDeleteServerCallback;-><init>(Landroid/content/Context;)V
+    invoke-direct {v1, v15}, Lcom/vlessforu/vpn/ui/WarpDeleteServerCallback;-><init>(Landroid/content/Context;)V
     :vfu_keep_stock_delete_callback
 """
     row_body = row_body.replace(callback_load, callback_setup, 1)
