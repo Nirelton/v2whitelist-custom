@@ -119,6 +119,89 @@ jobs:
               f.write("\nPING_SORT_CALLSITE_COUNT="+str(n)+"\n")
           print("STOCK_UI_DIAGNOSTICS", out)
           PY
+          # Narrow scan of stock app-package UI and ping comparators; avoid generic
+          # java/kotlin remove() matches that drowned out the relevant methods.
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          root = Path("output/decoded")
+          dirs = [p for p in root.iterdir() if p.is_dir() and p.name.startswith("smali")]
+          out = Path("output/stock-app-ui-diagnostics.txt")
+          def methods(path):
+              src = path.read_text(encoding="utf-8", errors="replace")
+              for m in re.finditer(r"(?m)^\.method[^\n]*", src):
+                  end = src.find(".end method", m.start())
+                  if end >= 0:
+                      yield m.group(0), src[m.start():end+11]
+          ui = []
+          ping = []
+          for d in dirs:
+              base = d / "com/vlessforu/vpn"
+              if not base.exists():
+                  continue
+              for p in base.rglob("*.smali"):
+                  rel = str(p.relative_to(root))
+                  if "/ui/" not in rel and "/data/" not in rel:
+                      continue
+                  for sig, body in methods(p):
+                      low = (sig + "\n" + body).lower()
+                      has_profile = "ServerProfile;" in body
+                      has_delete_ui = any(x in low for x in (
+                          "iconbutton(", "delete", "removeicon", "deleteoutline",
+                          "icons.filled.delete", "delete_forever", "ic_delete"
+                      ))
+                      has_ping_sort = "->getping()j" in low and any(x in low for x in (
+                          "sortedwith", "sortedby", "comparator", "compareto"
+                      ))
+                      if has_profile and has_delete_ui:
+                          ui.append((rel, sig, body))
+                      if has_ping_sort:
+                          ping.append((rel, sig, body))
+          with out.open("w", encoding="utf-8") as f:
+              f.write("===== STOCK APP UI METHODS: SERVER PROFILE + DELETE CONTROL =====\n")
+              for rel, sig, body in ui:
+                  f.write("\n--- "+rel+" ---\n"+sig+"\n")
+                  lines=body.splitlines()
+                  f.write("\n".join(lines[:650])+"\n")
+              f.write("\nDELETE_UI_METHODS="+str(len(ui))+"\n")
+              f.write("\n===== STOCK APP METHODS: PING + SORT/COMPARATOR =====\n")
+              for rel, sig, body in ping:
+                  f.write("\n--- "+rel+" ---\n"+sig+"\n")
+                  lines=body.splitlines()
+                  f.write("\n".join(lines[:650])+"\n")
+              f.write("\nPING_SORT_METHODS="+str(len(ping))+"\n")
+              f.write("\n===== ALL APP UI ICONBUTTON CALLS =====\n")
+              n=0
+              for d in dirs:
+                  base=d/"com/vlessforu/vpn/ui"
+                  if not base.exists(): continue
+                  for p in base.rglob("*.smali"):
+                      lines=p.read_text(encoding="utf-8", errors="replace").splitlines()
+                      for i,line in enumerate(lines):
+                          if "IconButtonKt;->IconButton(" in line or "IconButtonKt;->IconButton$default(" in line:
+                              f.write("\n--- "+str(p.relative_to(root))+":"+str(i+1)+" ---\n")
+                              f.write("\n".join(f"{j+1}: {lines[j]}" for j in range(max(0,i-24),min(len(lines),i+35)))+"\n")
+                              n+=1
+                              if n>=180: break
+                      if n>=180: break
+              f.write("\nICONBUTTON_CALLS="+str(n)+"\n")
+              f.write("\n===== ALL APP PING GETTER CALLS =====\n")
+              n=0
+              for d in dirs:
+                  base=d/"com/vlessforu/vpn"
+                  if not base.exists(): continue
+                  for p in base.rglob("*.smali"):
+                      lines=p.read_text(encoding="utf-8", errors="replace").splitlines()
+                      for i,line in enumerate(lines):
+                          if "ServerProfile;->getPing()J" in line:
+                              f.write("\n--- "+str(p.relative_to(root))+":"+str(i+1)+" ---\n")
+                              f.write("\n".join(f"{j+1}: {lines[j]}" for j in range(max(0,i-30),min(len(lines),i+45)))+"\n")
+                              n+=1
+                              if n>=180: break
+                      if n>=180: break
+              f.write("\nPING_GETTER_CALLS="+str(n)+"\n")
+          print("STOCK_APP_UI_DIAGNOSTICS", out, "delete_methods", len(ui), "ping_sort_methods", len(ping))
+          PY
           python3 - <<'PY'
           from pathlib import Path
           import re
@@ -599,6 +682,7 @@ jobs:
             output/subscription-row-full.txt
             output/scan-source-ui-diagnostics.txt
             output/stock-ui-diagnostics.txt
+            output/stock-app-ui-diagnostics.txt
             output/network-probe-diagnostics.txt
             output/main-refresh-diagnostics.txt
             output/deep-scan-path-diagnostics.txt
