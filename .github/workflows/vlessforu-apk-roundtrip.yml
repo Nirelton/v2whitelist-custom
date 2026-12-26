@@ -263,6 +263,8 @@ jobs:
           python3 tools/vlessforu-build/patch_separate_warp_store.py output/decoded
           python3 -m py_compile tools/vlessforu-build/patch_local_tunnels_delete.py
           python3 tools/vlessforu-build/patch_local_tunnels_delete.py output/decoded
+          python3 -m py_compile tools/vlessforu-build/patch_local_tunnel_delete_button.py
+          python3 tools/vlessforu-build/patch_local_tunnel_delete_button.py output/decoded
           grep -F 'SubscriptionFilterUi;->show' output/decoded/smali*/com/vlessforu/vpn/ui/components/SubscriptionsSheetKt\$\$ExternalSyntheticLambda0.smali >/dev/null
           grep -F 'SubscriptionFilterStore;->save' output/decoded/smali*/com/vlessforu/vpn/ui/MainViewModel\$addTunnels\$2.smali >/dev/null
           grep -F 'SubscriptionFilterStore;->shouldInclude' output/decoded/smali*/com/vlessforu/vpn/data/ServerRepository.smali >/dev/null
