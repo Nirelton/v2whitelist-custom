@@ -406,8 +406,8 @@ hit_area = r""".class public final Lcom/vlessforu/vpn/ui/ModeHitArea;
 .super Ljava/lang/Object;
 
 .method public static final show(ILandroidx/compose/ui/Modifier;Landroidx/compose/runtime/GapComposer;I)V
-    .locals 18
-    # Keep every 35c invoke and 22c field access within v0-v15.
+    .locals 22
+    # Reserve v0-v21 for typed invoke-range arguments; parameters begin at v22.
     new-instance v0, Landroidx/compose/foundation/layout/LayoutWeightElement;
     const/high16 v1, 0x3f000000
     const/4 v2, 0x1
