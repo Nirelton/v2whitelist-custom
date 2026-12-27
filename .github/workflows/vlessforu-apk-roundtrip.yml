@@ -348,7 +348,7 @@ jobs:
           from pathlib import Path
           root = Path("output/decoded")
           modebar = (root / "smali/com/vlessforu/vpn/ui/components/ModeBarKt.smali").read_text(encoding="utf-8")
-          layout = (root / "smali/com/vlessforu/vpn/ui/components/ModeBarKt$ExternalSyntheticLambda0.smali").read_text(encoding="utf-8")
+          layout = (root / ("smali/com/vlessforu/vpn/ui/components/ModeBarKt" + chr(36) * 2 + "ExternalSyntheticLambda0.smali")).read_text(encoding="utf-8")
           helper = (root / "smali_classes3/com/vlessforu/vpn/ui/components/ModeSwitchHelperKt.smali").read_text(encoding="utf-8")
           state = (root / "smali/com/vlessforu/vpn/data/ModeState.smali").read_text(encoding="utf-8")
           callback = (root / "smali/com/vlessforu/vpn/ui/ModeSelectCallback.smali").read_text(encoding="utf-8")
