@@ -89,6 +89,13 @@ mode_state = r""".class public final Lcom/vlessforu/vpn/data/ModeState;
     const/4 v0, 0x1
 
     :mode_state_init
+    if-eqz v0, :mode_initial_warp
+    const/4 v4, 0x0
+    goto :mode_initial_sync
+    :mode_initial_warp
+    const/4 v4, 0x1
+    :mode_initial_sync
+    invoke-static {v4}, Lcom/vlessforu/vpn/data/WarpMode;->setEnabled(Z)V
     invoke-static {v0}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
     move-result-object v0
     invoke-static {v0}, Landroidx/compose/runtime/Updater;->mutableStateOf$default(Ljava/lang/Object;)Landroidx/compose/runtime/ParcelableSnapshotMutableState;
