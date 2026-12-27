@@ -336,7 +336,9 @@ jobs:
           assert "ModeState;->getMode()I" in card, "Animated selector is not bound to four-position state"
           assert "ModeState;->nextMode()V" not in callback, "Legacy cyclic parent callback remains active"
           assert "ModeState;->applyMode(I)V" in action, "Quarter tap does not apply its selected mode"
-          assert "ModeState;->setOriginalCallback" not in card, "Legacy two-position callback must not be invoked by the four-mode selector"
+          assert "ModeState;->setOriginalCallback" in card and "invoke-static/range {p1 .. p1}" in card, "Original BLACK/WHITE action callback is not captured"
+          assert "ModeState;->applyLegacyMode(Z)V" in state, "BLACK/WHITE do not invoke the original explicit network-mode setter"
+          assert "NetworkProbe;->clearManualOverride()V" in state, "AUTO does not release the original manual network override"
           assert "ModeState;->setMode(I)V" in state and "SubscriptionFilterStore;->setMode(Ljava/lang/String;)V" in state, "Mode selection is not persisted"
           assert "WarpMode;->setEnabled(Z)V" in state, "WARP mode is not connected to the existing WARP engine"
           assert "ServerRepository;->rebuildScanPool()V" in state, "Mode change does not refresh the visible/scanned server pool"
@@ -344,6 +346,7 @@ jobs:
           assert "WarpProfile;->hasAny()Z" in hit_area, "WARP button is not gated by saved WARP configs"
           assert "TextKt;->Text-Nvy7gAk" in hit_area, "Mode buttons are missing their visible labels"
           assert "restorePreviousMode()V" in (root / "smali/com/vlessforu/vpn/data/SubscriptionFilterStore.smali").read_text(encoding="utf-8"), "Missing-WARP fallback is not installed"
+          assert "clearManualOverride()V" in (root / "smali/com/vlessforu/vpn/net/NetworkProbe.smali").read_text(encoding="utf-8"), "AUTO override reset helper is missing"
           assert all(x in state for x in ('"warp"', '"blacklist"', '"whitelist"', '"auto"')), "Four mode mappings are incomplete"
           assert "getMode()Ljava/lang/String;" in (root / "smali/com/vlessforu/vpn/data/SubscriptionFilterStore.smali").read_text(encoding="utf-8"), "Persisted mode getter is missing"
           assert "clickable-oSLSa3U$default" in hit_area, "Quarter hit areas are not clickable"
@@ -573,10 +576,10 @@ jobs:
           grep -F 'ModeState;->applyMode(I)V' output/final-decoded/smali*/com/vlessforu/vpn/ui/ModeSelectAction.smali >/dev/null
           grep -F 'SubscriptionFilterStore;->setMode(Ljava/lang/String;)V' output/final-decoded/smali*/com/vlessforu/vpn/data/ModeState.smali >/dev/null
           grep -F 'WarpMode;->setEnabled(Z)V' output/final-decoded/smali*/com/vlessforu/vpn/data/ModeState.smali >/dev/null
-          if grep -F 'ModeState;->setOriginalCallback' output/final-decoded/smali*/com/vlessforu/vpn/ui/components/ServerCardKt.smali; then
-            echo "Legacy two-position callback survived in the four-mode selector" >&2
-            exit 1
-          fi
+          grep -F 'ModeState;->setOriginalCallback' output/final-decoded/smali*/com/vlessforu/vpn/ui/components/ServerCardKt.smali >/dev/null
+          grep -F 'ModeState;->applyLegacyMode(Z)V' output/final-decoded/smali*/com/vlessforu/vpn/data/ModeState.smali >/dev/null
+          grep -F 'NetworkProbe;->clearManualOverride()V' output/final-decoded/smali*/com/vlessforu/vpn/data/ModeState.smali >/dev/null
+          grep -F 'clearManualOverride()V' output/final-decoded/smali*/com/vlessforu/vpn/net/NetworkProbe.smali >/dev/null
           grep -F 'TextKt;->Text-Nvy7gAk' output/final-decoded/smali*/com/vlessforu/vpn/ui/ModeHitArea.smali >/dev/null
           grep -F 'WarpProfile;->hasAny()Z' output/final-decoded/smali*/com/vlessforu/vpn/ui/ModeHitArea.smali >/dev/null
           grep -F 'MainViewModel;->reconnectIfConnected' output/final-decoded/smali*/com/vlessforu/vpn/data/ModeState.smali >/dev/null
