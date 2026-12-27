@@ -1,0 +1,1 @@
+Run stock APK build with the corrected in-switch no-op button patch.
