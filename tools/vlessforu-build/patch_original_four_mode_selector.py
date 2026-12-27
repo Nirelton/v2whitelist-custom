@@ -27,200 +27,281 @@ def method_region(source, signature):
 # original composable scope. No filter/WARP/business logic is connected yet.
 mode_state = r""".class public final Lcom/vlessforu/vpn/data/ModeState;
 .super Ljava/lang/Object;
-
 .field private static final state:Landroidx/compose/runtime/ParcelableSnapshotMutableState;
 .field private static activity:Lcom/vlessforu/vpn/ui/MainActivity;
+.field private static originalCallback:Lkotlin/jvm/functions/Function1;
 
 .method static constructor <clinit>()V
-    .locals 1
-    invoke-static {}, Lcom/vlessforu/vpn/data/ModeState;->readPersistedMode()I
-    move-result v0
-    invoke-static {v0}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
-    move-result-object v0
-    invoke-static {v0}, Landroidx/compose/runtime/Updater;->mutableStateOf$default(Ljava/lang/Object;)Landroidx/compose/runtime/ParcelableSnapshotMutableState;
-    move-result-object v0
-    sput-object v0, Lcom/vlessforu/vpn/data/ModeState;->state:Landroidx/compose/runtime/ParcelableSnapshotMutableState;
-    return-void
+ .locals 1
+ invoke-static {}, Lcom/vlessforu/vpn/data/ModeState;->readPersistedMode()I
+ move-result v0
+ invoke-static {v0}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
+ move-result-object v0
+ invoke-static {v0}, Landroidx/compose/runtime/Updater;->mutableStateOf$default(Ljava/lang/Object;)Landroidx/compose/runtime/ParcelableSnapshotMutableState;
+ move-result-object v0
+ sput-object v0, Lcom/vlessforu/vpn/data/ModeState;->state:Landroidx/compose/runtime/ParcelableSnapshotMutableState;
+ return-void
 .end method
 
 .method public static readPersistedMode()I
-    .locals 4
-    invoke-static {}, Lcom/vlessforu/vpn/data/SubscriptionFilterStore;->getMode()Ljava/lang/String;
-    move-result-object v0
-    const-string v1, "warp"
-    invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
-    move-result v2
-    if-eqz v2, :read_black
-    const/4 v0, 0x0
-    return v0
-    :read_black
-    const-string v1, "blacklist"
-    invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
-    move-result v2
-    if-eqz v2, :read_white
-    const/4 v0, 0x1
-    return v0
-    :read_white
-    const-string v1, "whitelist"
-    invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
-    move-result v2
-    if-eqz v2, :read_auto
-    const/4 v0, 0x2
-    return v0
-    :read_auto
-    const-string v1, "auto"
-    invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
-    move-result v2
-    if-eqz v2, :read_legacy
-    const/4 v0, 0x3
-    return v0
-    :read_legacy
-    invoke-static {}, Lcom/vlessforu/vpn/data/Prefs;->getMmkv()Lcom/tencent/mmkv/MMKV;
-    move-result-object v0
-    const-string v1, "cached_is_whitelist_mode"
-    const/4 v2, 0x0
-    invoke-virtual {v0, v1, v2}, Lcom/tencent/mmkv/MMKV;->decodeBool(Ljava/lang/String;Z)Z
-    move-result v0
-    if-eqz v0, :read_legacy_black
-    const/4 v0, 0x2
-    return v0
-    :read_legacy_black
-    const/4 v0, 0x1
-    return v0
+ .locals 4
+ invoke-static {}, Lcom/vlessforu/vpn/data/SubscriptionFilterStore;->getMode()Ljava/lang/String;
+ move-result-object v0
+ const-string v1, "warp"
+ invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ move-result v2
+ if-eqz v2, :read_black
+ const/4 v0, 0x0
+ return v0
+ :read_black
+ const-string v1, "blacklist"
+ invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ move-result v2
+ if-eqz v2, :read_white
+ const/4 v0, 0x1
+ return v0
+ :read_white
+ const-string v1, "whitelist"
+ invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ move-result v2
+ if-eqz v2, :read_auto
+ const/4 v0, 0x2
+ return v0
+ :read_auto
+ const-string v1, "auto"
+ invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ move-result v2
+ if-eqz v2, :read_legacy
+ const/4 v0, 0x3
+ return v0
+ :read_legacy
+ invoke-static {}, Lcom/vlessforu/vpn/data/Prefs;->getMmkv()Lcom/tencent/mmkv/MMKV;
+ move-result-object v0
+ const-string v1, "cached_is_whitelist_mode"
+ const/4 v2, 0x0
+ invoke-virtual {v0, v1, v2}, Lcom/tencent/mmkv/MMKV;->decodeBool(Ljava/lang/String;Z)Z
+ move-result v0
+ if-eqz v0, :read_legacy_black
+ const/4 v0, 0x2
+ return v0
+ :read_legacy_black
+ const/4 v0, 0x1
+ return v0
 .end method
 
 .method public static getMode()I
-    .locals 2
-    sget-object v0, Lcom/vlessforu/vpn/data/ModeState;->state:Landroidx/compose/runtime/ParcelableSnapshotMutableState;
-    invoke-virtual {v0}, Landroidx/compose/runtime/ParcelableSnapshotMutableState;->getValue()Ljava/lang/Object;
-    move-result-object v0
-    check-cast v0, Ljava/lang/Integer;
-    invoke-virtual {v0}, Ljava/lang/Integer;->intValue()I
-    move-result v0
-    if-nez v0, :mode_get_done
-    invoke-static {}, Lcom/vlessforu/vpn/data/WarpProfile;->hasAny()Z
-    move-result v1
-    if-nez v1, :mode_get_done
-    invoke-static {}, Lcom/vlessforu/vpn/data/SubscriptionFilterStore;->restorePreviousMode()V
-    invoke-static {}, Lcom/vlessforu/vpn/data/ModeState;->readPersistedMode()I
-    move-result v0
-    invoke-static {v0}, Lcom/vlessforu/vpn/data/ModeState;->setMode(I)V
-    :mode_get_done
-    return v0
+ .locals 2
+ sget-object v0, Lcom/vlessforu/vpn/data/ModeState;->state:Landroidx/compose/runtime/ParcelableSnapshotMutableState;
+ invoke-virtual {v0}, Landroidx/compose/runtime/ParcelableSnapshotMutableState;->getValue()Ljava/lang/Object;
+ move-result-object v0
+ check-cast v0, Ljava/lang/Integer;
+ invoke-virtual {v0}, Ljava/lang/Integer;->intValue()I
+ move-result v0
+ if-nez v0, :mode_get_done
+ invoke-static {}, Lcom/vlessforu/vpn/data/WarpProfile;->hasAny()Z
+ move-result v1
+ if-nez v1, :mode_get_done
+ invoke-static {}, Lcom/vlessforu/vpn/data/SubscriptionFilterStore;->restorePreviousMode()V
+ invoke-static {}, Lcom/vlessforu/vpn/data/ModeState;->readPersistedMode()I
+ move-result v0
+ invoke-static {v0}, Lcom/vlessforu/vpn/data/ModeState;->setMode(I)V
+ :mode_get_done
+ return v0
 .end method
 
 .method public static setMode(I)V
-    .locals 2
-    if-ltz p0, :mode_zero
-    const/4 v0, 0x3
-    if-le p0, v0, :mode_store
-    const/4 p0, 0x3
-    goto :mode_store
-    :mode_zero
-    const/4 p0, 0x0
-    :mode_store
-    invoke-static {p0}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
-    move-result-object v0
-    sget-object v1, Lcom/vlessforu/vpn/data/ModeState;->state:Landroidx/compose/runtime/ParcelableSnapshotMutableState;
-    invoke-virtual {v1, v0}, Landroidx/compose/runtime/ParcelableSnapshotMutableState;->setValue(Ljava/lang/Object;)V
-    return-void
+ .locals 2
+ if-ltz p0, :mode_zero
+ const/4 v0, 0x3
+ if-le p0, v0, :mode_store
+ const/4 p0, 0x3
+ goto :mode_store
+ :mode_zero
+ const/4 p0, 0x0
+ :mode_store
+ invoke-static {p0}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
+ move-result-object v0
+ sget-object v1, Lcom/vlessforu/vpn/data/ModeState;->state:Landroidx/compose/runtime/ParcelableSnapshotMutableState;
+ invoke-virtual {v1, v0}, Landroidx/compose/runtime/ParcelableSnapshotMutableState;->setValue(Ljava/lang/Object;)V
+ return-void
 .end method
 
 .method public static applyMode(I)V
-    .locals 4
-    invoke-static {}, Lcom/vlessforu/vpn/data/ModeState;->getMode()I
-    move-result v2
-    if-eq p0, v2, :mode_apply_done
-
-    packed-switch p0, :mode_apply_switch
-    const-string v0, "auto"
-    const/4 v1, 0x0
-    goto :mode_apply_store
-
-    :mode_apply_warp
-    invoke-static {}, Lcom/vlessforu/vpn/data/WarpProfile;->hasAny()Z
-    move-result v2
-    if-eqz v2, :mode_apply_done
-    const-string v0, "warp"
-    const/4 v1, 0x1
-    goto :mode_apply_store
-
-    :mode_apply_black
-    const-string v0, "blacklist"
-    const/4 v1, 0x0
-    invoke-static {v0}, Lcom/vlessforu/vpn/data/SubscriptionFilterStore;->setManualMode(Ljava/lang/String;)V
-    goto :mode_apply_enabled
-
-    :mode_apply_white
-    const-string v0, "whitelist"
-    const/4 v1, 0x0
-    invoke-static {v0}, Lcom/vlessforu/vpn/data/SubscriptionFilterStore;->setManualMode(Ljava/lang/String;)V
-    goto :mode_apply_enabled
-
-    :mode_apply_auto
-    const-string v0, "auto"
-    const/4 v1, 0x0
-
-    :mode_apply_store
-    invoke-static {v0}, Lcom/vlessforu/vpn/data/SubscriptionFilterStore;->setMode(Ljava/lang/String;)V
-
-    :mode_apply_enabled
-    invoke-static {v1}, Lcom/vlessforu/vpn/data/WarpMode;->setEnabled(Z)V
-    # Rebuild the same aggregate pool used by both the scanner and visible server list.
-    invoke-static {}, Lcom/vlessforu/vpn/data/ServerRepository;->rebuildScanPool()V
-    invoke-static {p0}, Lcom/vlessforu/vpn/data/ModeState;->setMode(I)V
-    invoke-static {}, Lcom/vlessforu/vpn/data/ModeState;->reconnectIfConnected()V
-
-    :mode_apply_done
-    return-void
-
-    :mode_apply_switch
-    .packed-switch 0x0
-        :mode_apply_warp
-        :mode_apply_black
-        :mode_apply_white
-        :mode_apply_auto
-    .end packed-switch
+ .locals 4
+ invoke-static {}, Lcom/vlessforu/vpn/data/ModeState;->getMode()I
+ move-result v2
+ if-eq p0, v2, :mode_apply_done
+ packed-switch p0, :mode_apply_switch
+ const-string v0, "auto"
+ const/4 v1, 0x0
+ goto :mode_apply_store
+ :mode_apply_warp
+ invoke-static {}, Lcom/vlessforu/vpn/data/WarpProfile;->hasAny()Z
+ move-result v2
+ if-eqz v2, :mode_apply_done
+ const-string v0, "warp"
+ const/4 v1, 0x1
+ goto :mode_apply_store
+ :mode_apply_black
+ const-string v0, "blacklist"
+ const/4 v1, 0x0
+ invoke-static {v0}, Lcom/vlessforu/vpn/data/SubscriptionFilterStore;->setManualMode(Ljava/lang/String;)V
+ goto :mode_apply_enabled
+ :mode_apply_white
+ const-string v0, "whitelist"
+ const/4 v1, 0x0
+ invoke-static {v0}, Lcom/vlessforu/vpn/data/SubscriptionFilterStore;->setManualMode(Ljava/lang/String;)V
+ goto :mode_apply_enabled
+ :mode_apply_auto
+ const-string v0, "auto"
+ const/4 v1, 0x0
+ :mode_apply_store
+ invoke-static {v0}, Lcom/vlessforu/vpn/data/SubscriptionFilterStore;->setMode(Ljava/lang/String;)V
+ :mode_apply_enabled
+ invoke-static {v1}, Lcom/vlessforu/vpn/data/WarpMode;->setEnabled(Z)V
+ invoke-static {}, Lcom/vlessforu/vpn/data/ServerRepository;->rebuildScanPool()V
+ invoke-static {p0}, Lcom/vlessforu/vpn/data/ModeState;->setMode(I)V
+ const/4 v2, 0x1
+ if-ne p0, v2, :mode_apply_not_black
+ const/4 v0, 0x0
+ invoke-static {v0}, Lcom/vlessforu/vpn/data/ModeState;->applyLegacyMode(Z)V
+ goto :mode_apply_done
+ :mode_apply_not_black
+ const/4 v2, 0x2
+ if-ne p0, v2, :mode_apply_not_white
+ const/4 v0, 0x1
+ invoke-static {v0}, Lcom/vlessforu/vpn/data/ModeState;->applyLegacyMode(Z)V
+ goto :mode_apply_done
+ :mode_apply_not_white
+ const/4 v2, 0x3
+ if-ne p0, v2, :mode_apply_reconnect
+ invoke-static {}, Lcom/vlessforu/vpn/net/NetworkProbe;->clearManualOverride()V
+ :mode_apply_reconnect
+ invoke-static {}, Lcom/vlessforu/vpn/data/ModeState;->reconnectIfConnected()V
+ :mode_apply_done
+ return-void
+ :mode_apply_switch
+ .packed-switch 0x0
+  :mode_apply_warp
+  :mode_apply_black
+  :mode_apply_white
+  :mode_apply_auto
+ .end packed-switch
 .end method
 
 .method public static setActivity(Lcom/vlessforu/vpn/ui/MainActivity;)V
-    .locals 0
-    sput-object p0, Lcom/vlessforu/vpn/data/ModeState;->activity:Lcom/vlessforu/vpn/ui/MainActivity;
-    return-void
+ .locals 0
+ sput-object p0, Lcom/vlessforu/vpn/data/ModeState;->activity:Lcom/vlessforu/vpn/ui/MainActivity;
+ return-void
+.end method
+
+.method public static setOriginalCallback(Lkotlin/jvm/functions/Function1;)V
+ .locals 0
+ sput-object p0, Lcom/vlessforu/vpn/data/ModeState;->originalCallback:Lkotlin/jvm/functions/Function1;
+ return-void
+.end method
+
+.method public static applyLegacyMode(Z)V
+ .locals 5
+ sget-object v0, Lcom/vlessforu/vpn/data/ModeState;->activity:Lcom/vlessforu/vpn/ui/MainActivity;
+ if-eqz v0, :legacy_mode_callback_only
+ invoke-virtual {v0}, Lcom/vlessforu/vpn/ui/MainActivity;->getViewModel()Lcom/vlessforu/vpn/ui/MainViewModel;
+ move-result-object v1
+ if-eqz v1, :legacy_mode_callback_only
+ iget-object v2, v1, Lcom/vlessforu/vpn/ui/MainViewModel;->vpnState:Lkotlinx/coroutines/flow/ReadonlyStateFlow;
+ iget-object v2, v2, Lkotlinx/coroutines/flow/ReadonlyStateFlow;->$$delegate_0:Lkotlinx/coroutines/flow/StateFlow;
+ invoke-interface {v2}, Lkotlinx/coroutines/flow/StateFlow;->getValue()Ljava/lang/Object;
+ move-result-object v2
+ const/4 v3, 0x0
+ sget-object v4, Lcom/vlessforu/vpn/core/VpnState;->CONNECTED:Lcom/vlessforu/vpn/core/VpnState;
+ if-ne v2, v4, :legacy_mode_check_connecting
+ invoke-virtual {v1}, Lcom/vlessforu/vpn/ui/MainViewModel;->resetServerChoice()V
+ goto :legacy_mode_invoke_callback
+ :legacy_mode_check_connecting
+ sget-object v4, Lcom/vlessforu/vpn/core/VpnState;->CONNECTING:Lcom/vlessforu/vpn/core/VpnState;
+ if-ne v2, v4, :legacy_mode_invoke_callback
+ invoke-virtual {v1}, Lcom/vlessforu/vpn/ui/MainViewModel;->resetServerChoice()V
+ const/4 v3, 0x1
+ :legacy_mode_invoke_callback
+ sget-object v2, Lcom/vlessforu/vpn/data/ModeState;->originalCallback:Lkotlin/jvm/functions/Function1;
+ if-eqz v2, :legacy_mode_fallback
+ invoke-static {p0}, Ljava/lang/Boolean;->valueOf(Z)Ljava/lang/Boolean;
+ move-result-object v4
+ invoke-interface {v2, v4}, Lkotlin/jvm/functions/Function1;->invoke(Ljava/lang/Object;)Ljava/lang/Object;
+ if-eqz v3, :legacy_mode_done
+ invoke-virtual {v1, v0}, Lcom/vlessforu/vpn/ui/MainViewModel;->reconnectIfConnected(Landroid/content/Context;)V
+ :legacy_mode_done
+ return-void
+ :legacy_mode_callback_only
+ sget-object v2, Lcom/vlessforu/vpn/data/ModeState;->originalCallback:Lkotlin/jvm/functions/Function1;
+ if-eqz v2, :legacy_mode_fallback
+ invoke-static {p0}, Ljava/lang/Boolean;->valueOf(Z)Ljava/lang/Boolean;
+ move-result-object v4
+ invoke-interface {v2, v4}, Lkotlin/jvm/functions/Function1;->invoke(Ljava/lang/Object;)Ljava/lang/Object;
+ return-void
+ :legacy_mode_fallback
+ invoke-static {}, Lcom/vlessforu/vpn/data/ModeState;->reconnectIfConnected()V
+ return-void
 .end method
 
 .method public static reconnectIfConnected()V
-    .locals 4
-    sget-object v0, Lcom/vlessforu/vpn/data/ModeState;->activity:Lcom/vlessforu/vpn/ui/MainActivity;
-    if-eqz v0, :mode_reconnect_done
-    invoke-virtual {v0}, Lcom/vlessforu/vpn/ui/MainActivity;->getViewModel()Lcom/vlessforu/vpn/ui/MainViewModel;
-    move-result-object v1
-    if-eqz v1, :mode_reconnect_done
-    iget-object v2, v1, Lcom/vlessforu/vpn/ui/MainViewModel;->vpnState:Lkotlinx/coroutines/flow/ReadonlyStateFlow;
-    iget-object v2, v2, Lkotlinx/coroutines/flow/ReadonlyStateFlow;->$$delegate_0:Lkotlinx/coroutines/flow/StateFlow;
-    invoke-interface {v2}, Lkotlinx/coroutines/flow/StateFlow;->getValue()Ljava/lang/Object;
-    move-result-object v2
-    sget-object v3, Lcom/vlessforu/vpn/core/VpnState;->CONNECTED:Lcom/vlessforu/vpn/core/VpnState;
-    if-eq v2, v3, :mode_reconnect_active
-    sget-object v3, Lcom/vlessforu/vpn/core/VpnState;->CONNECTING:Lcom/vlessforu/vpn/core/VpnState;
-    if-eq v2, v3, :mode_reconnect_active
-    goto :mode_reconnect_done
-    :mode_reconnect_active
-    invoke-virtual {v1}, Lcom/vlessforu/vpn/ui/MainViewModel;->resetServerChoice()V
-    invoke-virtual {v1, v0}, Lcom/vlessforu/vpn/ui/MainViewModel;->reconnectIfConnected(Landroid/content/Context;)V
-    :mode_reconnect_done
-    return-void
+ .locals 4
+ sget-object v0, Lcom/vlessforu/vpn/data/ModeState;->activity:Lcom/vlessforu/vpn/ui/MainActivity;
+ if-eqz v0, :mode_reconnect_done
+ invoke-virtual {v0}, Lcom/vlessforu/vpn/ui/MainActivity;->getViewModel()Lcom/vlessforu/vpn/ui/MainViewModel;
+ move-result-object v1
+ if-eqz v1, :mode_reconnect_done
+ iget-object v2, v1, Lcom/vlessforu/vpn/ui/MainViewModel;->vpnState:Lkotlinx/coroutines/flow/ReadonlyStateFlow;
+ iget-object v2, v2, Lkotlinx/coroutines/flow/ReadonlyStateFlow;->$$delegate_0:Lkotlinx/coroutines/flow/StateFlow;
+ invoke-interface {v2}, Lkotlinx/coroutines/flow/StateFlow;->getValue()Ljava/lang/Object;
+ move-result-object v2
+ sget-object v3, Lcom/vlessforu/vpn/core/VpnState;->CONNECTED:Lcom/vlessforu/vpn/core/VpnState;
+ if-eq v2, v3, :mode_reconnect_active
+ sget-object v3, Lcom/vlessforu/vpn/core/VpnState;->CONNECTING:Lcom/vlessforu/vpn/core/VpnState;
+ if-eq v2, v3, :mode_reconnect_active
+ goto :mode_reconnect_done
+ :mode_reconnect_active
+ invoke-virtual {v1}, Lcom/vlessforu/vpn/ui/MainViewModel;->resetServerChoice()V
+ invoke-virtual {v1, v0}, Lcom/vlessforu/vpn/ui/MainViewModel;->reconnectIfConnected(Landroid/content/Context;)V
+ :mode_reconnect_done
+ return-void
 .end method
 
 .method public static syncFromStore()V
-    .locals 1
-    invoke-static {}, Lcom/vlessforu/vpn/data/ModeState;->readPersistedMode()I
-    move-result v0
-    invoke-static {v0}, Lcom/vlessforu/vpn/data/ModeState;->setMode(I)V
-    return-void
+ .locals 1
+ invoke-static {}, Lcom/vlessforu/vpn/data/ModeState;->readPersistedMode()I
+ move-result v0
+ invoke-static {v0}, Lcom/vlessforu/vpn/data/ModeState;->setMode(I)V
+ return-void
 .end method
 """
 write(smali / "com/vlessforu/vpn/data/ModeState.smali", mode_state)
+
+# AUTO releases the original NetworkProbe manual override instead of forcing
+# whitelist OFF. The network probe can then resume its normal detection path.
+network_path, network_text = read("com/vlessforu/vpn/net/NetworkProbe.smali")
+clear_manual = r""".method public static clearManualOverride()V
+    .locals 5
+    const/4 v0, 0x0
+    sput-object v0, Lcom/vlessforu/vpn/net/NetworkProbe;->manualOverride:Lcom/vlessforu/vpn/net/NetworkProbe$ManualOverride;
+    sget-object v1, Lcom/vlessforu/vpn/data/Prefs;->INSTANCE:Lcom/vlessforu/vpn/data/Prefs;
+    sget-object v2, Lcom/vlessforu/vpn/data/Prefs;->$delegatedProperties:[Lkotlin/reflect/KProperty;
+    sget-object v3, Lcom/vlessforu/vpn/data/Prefs;->manualWhitelist$delegate:Lkotlinx/coroutines/internal/Symbol;
+    const/16 v4, 0xe
+    aget-object v4, v2, v4
+    const-string v0, "auto"
+    invoke-virtual {v3, v1, v4, v0}, Lkotlinx/coroutines/internal/Symbol;->setValue(Ljava/lang/Object;Lkotlin/reflect/KProperty;Ljava/lang/String;)V
+    sget-object v3, Lcom/vlessforu/vpn/data/Prefs;->manualWhitelistTransport$delegate:Lkotlinx/coroutines/internal/Symbol;
+    const/16 v4, 0xf
+    aget-object v4, v2, v4
+    const-string v0, ""
+    invoke-virtual {v3, v1, v4, v0}, Lkotlinx/coroutines/internal/Symbol;->setValue(Ljava/lang/Object;Lkotlin/reflect/KProperty;Ljava/lang/String;)V
+    return-void
+.end method"""
+if ".method public static clearManualOverride()V" not in network_text:
+    network_text = network_text.rstrip() + "\\n\\n" + clear_manual
+    write(network_path, network_text)
+
 
 # The selector restores the persisted mode from the same source-filter store
 # used by the existing Blacklist/Whitelist/Auto filtering path.
@@ -434,7 +515,8 @@ a, b, body = method_region(server, selector_sig)
 
 old_callback = "    move-object/from16 v1, p1"
 new_callback = """    new-instance v1, Lcom/vlessforu/vpn/ui/ModeSelectCallback;
-    invoke-direct {v1}, Lcom/vlessforu/vpn/ui/ModeSelectCallback;-><init>()V"""
+    invoke-direct {v1}, Lcom/vlessforu/vpn/ui/ModeSelectCallback;-><init>()V
+    invoke-static/range {p1 .. p1}, Lcom/vlessforu/vpn/data/ModeState;->setOriginalCallback(Lkotlin/jvm/functions/Function1;)V"""
 if body.count(old_callback) != 1:
     raise SystemExit("FAIL: original selector callback binding changed")
 body = body.replace(old_callback, new_callback, 1)
