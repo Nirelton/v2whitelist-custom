@@ -6,6 +6,7 @@ on:
     # multiplatform debug matrix is unrelated and needlessly competes for runners.
     branches-ignore:
       - vlessforu-mod
+      - experiment/original-switch-button
     paths-ignore:
       - '**.md'
   workflow_dispatch:
