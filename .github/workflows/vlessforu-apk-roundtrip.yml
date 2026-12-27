@@ -329,7 +329,7 @@ jobs:
           state = (root / "smali/com/vlessforu/vpn/data/ModeState.smali").read_text(encoding="utf-8")
           callback = (root / "smali/com/vlessforu/vpn/ui/ModeSelectCallback.smali").read_text(encoding="utf-8")
           card = (root / "smali/com/vlessforu/vpn/ui/components/ServerCardKt.smali").read_text(encoding="utf-8")
-          content = (root / "smali/androidx/compose/foundation/text/TextFieldScrollKt" + chr(36) * 2 + "ExternalSyntheticLambda0.smali").read_text(encoding="utf-8")
+          content = (root / ("smali/androidx/compose/foundation/text/TextFieldScrollKt" + chr(36) * 2 + "ExternalSyntheticLambda0.smali")).read_text(encoding="utf-8")
           assert layout.count("ServerCardKt;->ModeToggleSwitch") == 2, "Original selector callsites changed"
           assert "ModeState;->getMode()I" in card, "Animated selector is not bound to four-position state"
           assert "ModeState;->nextMode()V" in callback, "Selector click does not advance its state"
