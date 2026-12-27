@@ -250,6 +250,33 @@ helper_matches = list(root.glob("smali*/com/vlessforu/vpn/ui/components/ModeSwit
 if len(helper_matches) != 1:
     raise SystemExit(f"Expected one compiled ModeSwitchHelperKt, found {len(helper_matches)}")
 helper_text = helper_matches[0].read_text(encoding="utf-8")
+
+# R8 in the stock APK removes Kotlin value-class constructor bridges that are
+# only referenced by the separately compiled helper. Dp.constructor-impl(F)F
+# is an identity conversion; inline it as a register move before merging the
+# helper into the already-minified APK. Leaving this bridge call causes a
+# runtime NoSuchMethodError during ModeSwitchHelperKt class initialization.
+def inline_stripped_dp_constructor(source):
+    pattern = re.compile(
+        r"(?m)^(\\s*)invoke-static(?:/range)? \\{([^}]+)\\}, "
+        r"Landroidx/compose/ui/unit/Dp;->constructor-impl\\(F\\)F\\s*\\n"
+        r"\\s*move-result(?:-object)? (v\\d+|p\\d+)\\s*$"
+    )
+    def replace(match):
+        regs = [item.strip() for item in match.group(2).split(",")]
+        if len(regs) != 1:
+            raise SystemExit("Unexpected Dp constructor register layout")
+        return f"{match.group(1)}move {match.group(3)}, {regs[0]}"
+    patched, count = pattern.subn(replace, source)
+    if "Landroidx/compose/ui/unit/Dp;->constructor-impl(F)F" in patched:
+        raise SystemExit("Unpatched Dp.constructor-impl reference remains in helper")
+    if count == 0:
+        raise SystemExit("Expected Dp constructor bridge was not found; ABI changed")
+    print(f"Inlined {count} stripped Dp constructor bridge(s) as identity moves.")
+    return patched
+
+helper_text = inline_stripped_dp_constructor(helper_text)
+helper_matches[0].write_text(helper_text, encoding="utf-8")
 helper_signature = re.search(
     r"(?m)^\.method public static final FourModeSwitchContent\(ILkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;(Landroidx/compose/runtime/(?:GapComposer|Composer);)I\)V$",
     helper_text,
