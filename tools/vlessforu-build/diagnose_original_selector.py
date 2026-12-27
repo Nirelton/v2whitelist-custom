@@ -9,11 +9,14 @@ targets = [
     "com/vlessforu/vpn/ui/components/ModeBarKt.smali",
     "com/vlessforu/vpn/ui/components/ModeBarKt$$ExternalSyntheticLambda0.smali",
     "com/vlessforu/vpn/ui/components/ModeToggleSwitchKt$$ExternalSyntheticLambda0.smali",
-    "androidx/compose/material3/SegmentedButtonDefaults$$ExternalSyntheticLambda0.smali",
+    "androidx/compose/material3/SegmentedButtonDefaults$ExternalSyntheticLambda0.smali",
+    "androidx/compose/foundation/text/TextFieldScrollKt$ExternalSyntheticLambda0.smali",
+    "com/vlessforu/vpn/ui/MainViewModel$ExternalSyntheticLambda1.smali",
+    "com/vlessforu/vpn/ui/components/ModeBarKt$ExternalSyntheticLambda1.smali",
 ]
 terms = (
     "ModeToggleSwitch", "SwitchRow", "ModeBar(",
-    "SegmentedButtonDefaults$$ExternalSyntheticLambda0",
+    "SegmentedButtonDefaults$ExternalSyntheticLambda0", "ModeToggleSwitch", "onWhitelistChanged",
 )
 with out.open("w", encoding="utf-8") as dst:
     for rel in targets:
@@ -26,7 +29,8 @@ with out.open("w", encoding="utf-8") as dst:
             dst.write(f"\n===== FULL {path.relative_to(root)} =====\n")
             if path.name in {
                 "SegmentedButtonDefaults$$ExternalSyntheticLambda0.smali",
-                "ModeToggleSwitchKt$$ExternalSyntheticLambda0.smali",
+                "ModeToggleSwitchKt$ExternalSyntheticLambda0.smali",
+                "TextFieldScrollKt$ExternalSyntheticLambda0.smali",
             }:
                 dst.write(text)
                 continue
