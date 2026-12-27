@@ -30,7 +30,7 @@ jobs:
           java-version: "17"
       - uses: android-actions/setup-android@v3
         with:
-          packages: "platform-tools platforms;android-35 build-tools;35.0.0"
+          packages: "platform-tools platforms;android-35 build-tools;35.0.0 emulator system-images;android-35;google_apis;x86_64"
       - name: Decode, patch and build stock APK
         shell: bash
         run: |
@@ -79,6 +79,28 @@ jobs:
             echo "Archive integrity: passed"
             echo "In-switch no-op callback reference: present"
           } > output/build-verification.txt
+      - name: Runtime smoke test on Android 35
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: |
+            set -euo pipefail
+            adb install -r output/original-empty-button.apk
+            adb shell am start -n com.vlessforu.vpn.debug/com.vlessforu.vpn.ui.MainActivity
+            sleep 15
+            adb logcat -d -t 5000 > output/emulator-log.txt
+            if grep -E 'FATAL EXCEPTION|NoSuchMethodError|VerifyError|ClassNotFoundException|NoClassDefFoundError' output/emulator-log.txt; then
+              echo "Runtime linkage or launch crash detected" >&2
+              exit 1
+            fi
+            adb shell pidof com.vlessforu.vpn.debug > output/app-pid.txt
+            test -s output/app-pid.txt
+            adb shell screencap -p /sdcard/stock-selector-screen.png
+            adb pull /sdcard/stock-selector-screen.png output/stock-selector-screen.png
       - uses: actions/upload-artifact@v4
         with:
           name: original-vfu-selector-smali
@@ -87,5 +109,8 @@ jobs:
             output/original-empty-button.apk
             output/original-sha256.txt
             output/build-verification.txt
+            output/emulator-log.txt
+            output/app-pid.txt
+            output/stock-selector-screen.png
           compression-level: 6
           retention-days: 14
