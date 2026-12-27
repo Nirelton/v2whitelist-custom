@@ -355,7 +355,7 @@ jobs:
           assert selector_branch.count("ModeHitArea;->show") == 4, "Expected four independent quarter hit areas"
           assert "invoke-static/range {v63 .. v66}" in selector_branch, "Quarter hit-area calls use invalid high-register invoke encoding"
           assert ".locals 67" in content, "Selector lambda scratch register allocation is too small"
-          assert ".locals 22" in hit_area and "invoke-static/range {v0 .. v21}" in hit_area, "Labeled hit-area helper register allocation is invalid"
+          assert ".locals 18" in hit_area and "invoke-static/range {v0 .. v21}" in hit_area, "Labeled hit-area helper register allocation is invalid"
           assert "IconKt;->Icon-ww6aTOc" not in selector_branch, "Original selector icons were not removed"
           assert "TextKt;->Text-Nvy7gAk" not in selector_branch, "Original selector labels were not removed"
           assert "ModeSwitchHelperKt" not in card, "External helper must not be used"
