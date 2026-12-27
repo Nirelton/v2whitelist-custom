@@ -128,8 +128,9 @@ mode_state = r""".class public final Lcom/vlessforu/vpn/data/ModeState;
 
 .method public static applyMode(I)V
  .locals 4
+ invoke-static {p0}, Ljava/lang/Integer;->toString(I)Ljava/lang/String;
+ move-result-object v1
  const-string v0, "VFU-MODE"
- const-string v1, "applyMode invoked"
  invoke-static {v0, v1}, Landroid/util/Log;->i(Ljava/lang/String;Ljava/lang/String;)I
  invoke-static {}, Lcom/vlessforu/vpn/data/ModeState;->getMode()I
  move-result v2
