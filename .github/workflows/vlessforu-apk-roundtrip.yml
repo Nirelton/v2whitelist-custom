@@ -708,10 +708,32 @@ jobs:
           [ "$app_pid" = "$app_pid_after" ] || { echo "VFU process restarted or died during stability window" >&2; exit 1; }
           echo "Android 15/API 35 launch and 25-second process-stability checks passed; PID=$app_pid"
 
-          # Capture the actual screen and bound the accessibility dump so a busy
-          # Compose frame cannot leave the CI runner waiting forever.
+          # Open the subscriptions/server list where the four-mode selector lives.
+          # Capture the main screen first, then tap its accessible Subscriptions control.
+          adb exec-out screencap -p > output/vfu-main-screen.png
+          timeout 30s adb shell uiautomator dump /sdcard/vfu-main-window.xml >/dev/null
+          timeout 15s adb pull /sdcard/vfu-main-window.xml output/vfu-main-window.xml >/dev/null
+          python3 - <<'PY'
+          import re
+          import xml.etree.ElementTree as ET
+          root = ET.parse("output/vfu-main-window.xml").getroot()
+          matches = []
+          for node in root.iter("node"):
+              if node.attrib.get("content-desc", "").strip() == "Subscriptions":
+                  m = re.fullmatch(r"\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]", node.attrib.get("bounds", ""))
+                  if m:
+                      x1,y1,x2,y2 = map(int,m.groups())
+                      matches.append(((x1+x2)//2, (y1+y2)//2))
+          assert len(matches) == 1, f"Could not uniquely locate Subscriptions control: {matches}"
+          with open("output/vfu-subscription-tap.txt","w") as f:
+              f.write(f"{matches[0][0]} {matches[0][1]}\\n")
+          print("Opening subscriptions at", matches[0])
+          PY
+          read -r subscriptions_x subscriptions_y < output/vfu-subscription-tap.txt
+          adb shell input tap "$subscriptions_x" "$subscriptions_y"
+          sleep 3
+          # Capture the subscriptions/server screen and its actual selector labels.
           adb exec-out screencap -p > output/vfu-mode-screen.png
-          # Exercise the actual four Compose hit targets, not merely Activity startup.
           timeout 30s adb shell uiautomator dump /sdcard/vfu-mode-window.xml >/dev/null
           timeout 15s adb pull /sdcard/vfu-mode-window.xml output/vfu-mode-window.xml >/dev/null
           python3 - <<'PY'
@@ -778,6 +800,9 @@ jobs:
             output/apktool-build.log
             output/original-selector-diagnostics.txt
             output/original-selector-deep-diagnostics.txt
+            output/vfu-main-window.xml
+            output/vfu-main-screen.png
+            output/vfu-subscription-tap.txt
             output/vfu-mode-window.xml
             output/vfu-mode-screen.png
             output/vfu-mode-taps.txt
