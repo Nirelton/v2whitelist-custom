@@ -597,7 +597,7 @@ branch = branch.replace(old_width, new_width, 1)
 # removing the Spacer nodes themselves eliminates the dead strips without
 # depending on apktool's optional .line debug directives.
 spacer = r"""(?m)^\s*invoke-static \{v7, v\d+\}, Landroidx/compose/foundation/layout/OffsetKt;->Spacer\(Landroidx/compose/runtime/GapComposer;Landroidx/compose/ui/Modifier;\)V\s*\n"""
-invoke_body, spacer_count = re.subn(spacer, "", invoke_body)
+branch, spacer_count = re.subn(spacer, "", branch)
 if spacer_count != 2:
     raise SystemExit(f"FAIL: expected two selector Spacer nodes to be removed, found {spacer_count}")
 
