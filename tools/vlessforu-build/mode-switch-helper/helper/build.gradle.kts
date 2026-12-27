@@ -21,3 +21,14 @@ dependencies {
     implementation("androidx.compose.animation:animation:1.11.4")
     implementation("androidx.compose.material3:material3:1.4.0")
 }
+
+
+tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
+    compilerOptions {
+        freeCompilerArgs.addAll(
+            "-Xno-param-assertions",
+            "-Xno-call-assertions",
+            "-Xno-receiver-assertions"
+        )
+    }
+}
