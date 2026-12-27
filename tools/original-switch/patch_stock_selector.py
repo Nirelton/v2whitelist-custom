@@ -62,7 +62,7 @@ button = """    # Empty weighted button: narrow third slot inside the original s
     invoke-static/range {v57 .. v62}, Landroidx/compose/foundation/ImageKt;->clickable-oSLSa3U$default(Landroidx/compose/ui/Modifier;ZLjava/lang/String;Landroidx/compose/ui/semantics/Role;Lkotlin/jvm/functions/Function0;I)Landroidx/compose/ui/Modifier;
     move-result-object v60
     invoke-static {v7, v60}, Landroidx/compose/foundation/layout/OffsetKt;->Spacer(Landroidx/compose/runtime/GapComposer;Landroidx/compose/ui/Modifier;)V"""
-source = source[:insert_at] + button + source[insert_at:]
+source = source[:insert_at] + button + "\n\n" + source[insert_at:]
 
 callback_rel = Path("com/vlessforu/vpn/ui/components/EmptyModeButtonCallback.smali")
 callback_path = None
