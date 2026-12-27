@@ -613,15 +613,19 @@ jobs:
           python3 - <<'PY'
           import re
           from pathlib import Path
-          files = list(Path("output/ui-test-decoded").glob("smali*/com/vlessforu/vpn/ui/MainActivityKt.smali"))
-          if len(files) != 1:
-              raise SystemExit(f"Expected one MainActivityKt.smali for UI test, found {files}")
-          path = files[0]
-          src = path.read_text(encoding="utf-8")
+          matches = []
+          for path in Path("output/ui-test-decoded").glob("smali*"):
+              for candidate in path.rglob("*.smali"):
+                  src = candidate.read_text(encoding="utf-8", errors="replace")
+                  if "->WelcomeDialog(" in src:
+                      matches.append((candidate, src))
+          if len(matches) != 1:
+              raise SystemExit(f"Expected one WelcomeDialog call site for UI test, found {[str(x[0]) for x in matches]}")
+          path, src = matches[0]
           pattern = r"(?m)^\s*invoke-static/range \{v51 \.\. v59\}, Lcom/vlessforu/vpn/ui/components/ServerCardKt;->WelcomeDialog\([^\n]*\)V\s*$"
           patched, count = re.subn(pattern, "    nop", src, count=1)
           if count != 1:
-              raise SystemExit("Could not isolate the network-dependent first-run WelcomeDialog call")
+              raise SystemExit(f"Could not isolate the network-dependent first-run WelcomeDialog call in {path}")
           path.write_text(patched, encoding="utf-8")
           print(f"UI test only: disabled WelcomeDialog call in {path}")
           PY
