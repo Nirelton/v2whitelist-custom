@@ -299,7 +299,7 @@ clear_manual = r""".method public static clearManualOverride()V
     return-void
 .end method"""
 if ".method public static clearManualOverride()V" not in network_text:
-    network_text = network_text.rstrip() + "\\n\\n" + clear_manual
+    network_text = network_text.rstrip() + "\n\n" + clear_manual
     write(network_path, network_text)
 
 
