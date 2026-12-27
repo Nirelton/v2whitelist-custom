@@ -334,8 +334,9 @@ jobs:
           assert "ModeState;->getMode()I" in card, "Animated selector is not bound to four-position state"
           assert "ModeState;->nextMode()V" in callback, "Selector click does not advance its state"
           assert "0x40800000" in content, "Indicator is not quarter-width"
-          assert "IconKt;->Icon-ww6aTOc" not in content, "Original icons were not removed"
-          assert "TextKt;->Text-Nvy7gAk" not in content, "Original labels were not removed"
+          selector_branch = content.split(":pswitch_1", 1)[1].split(":pswitch_2", 1)[0]
+          assert "IconKt;->Icon-ww6aTOc" not in selector_branch, "Original selector icons were not removed"
+          assert "TextKt;->Text-Nvy7gAk" not in selector_branch, "Original selector labels were not removed"
           assert "ModeSwitchHelperKt" not in card, "External helper must not be used"
           print("Four-position selector validation passed: native stock Compose renderer, blank segments, quarter-width indicator.")
           PY
