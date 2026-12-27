@@ -15,6 +15,31 @@ def read(rel):
 def write(p, data):
     p.write_text(data, encoding="utf-8")
 
+
+# The selector needs a getter matching the persisted source_filter_mode value.
+# SubscriptionFilterStore previously exposed setMode()/shouldInclude() only;
+# calling getMode() without adding it compiles but crashes on first composition.
+store = smali / "com/vlessforu/vpn/data/SubscriptionFilterStore.smali"
+if not store.exists():
+    raise SystemExit("SubscriptionFilterStore.smali is missing")
+store_text = store.read_text(encoding="utf-8")
+get_mode = r"""
+.method public static getMode()Ljava/lang/String;
+    .locals 3
+    invoke-static {}, Lcom/vlessforu/vpn/data/Prefs;->getMmkv()Lcom/tencent/mmkv/MMKV;
+    move-result-object v0
+    const-string v1, "source_filter_mode"
+    const-string v2, "legacy"
+    invoke-virtual {v0, v1, v2}, Lcom/tencent/mmkv/MMKV;->decodeString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+    move-result-object v0
+    return-object v0
+.end method
+"""
+if ".method public static getMode()Ljava/lang/String;" not in store_text:
+    store.write_text(store_text + "\\n" + get_mode, encoding="utf-8")
+elif "source_filter_mode" not in store_text:
+    raise SystemExit("SubscriptionFilterStore.getMode exists but does not read source_filter_mode")
+
 # A single callback cycles in the exact requested order. The existing SwitchRow
 # supplies the original app styling and position; its boolean is only a visual
 # indicator, while the title carries the actual four-state selection.
