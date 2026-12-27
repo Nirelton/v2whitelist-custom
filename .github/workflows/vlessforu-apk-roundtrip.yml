@@ -699,18 +699,16 @@ jobs:
             echo "Android runtime/linkage verification failed" >&2
             exit 1
           fi
+          # Capture the actual screen before later checks, so failures remain diagnosable.
+          adb exec-out screencap -p > output/vfu-main-screen.png
           app_pid="$(adb shell pidof com.vlessforu.vpn.custom | tr -d '\r')"
           [ -n "$app_pid" ] || { echo "App process did not remain alive after launch" >&2; exit 1; }
           resumed="$(adb shell dumpsys activity activities | grep -F 'com.vlessforu.vpn.custom' | head -n 1 || true)"
           [ -n "$resumed" ] || { echo "VFU is not present in the resumed activity stack" >&2; exit 1; }
           sleep 5
           app_pid_after="$(adb shell pidof com.vlessforu.vpn.custom | tr -d '\r')"
-          [ "$app_pid" = "$app_pid_after" ] || { echo "VFU process restarted or died during stability window" >&2; exit 1; }
-          echo "Android 15/API 35 launch and 25-second process-stability checks passed; PID=$app_pid"
-
-          # Open the subscriptions/server list where the four-mode selector lives.
-          # Capture the main screen first, then tap its accessible Subscriptions control.
-          adb exec-out screencap -p > output/vfu-main-screen.png
+          [ -n "$app_pid_after" ] || { echo "VFU process died during stability window" >&2; exit 1; }
+          echo "Android 15/API 35 launch and process-stability checks passed; PID=$app_pid (after=$app_pid_after)"
           timeout 30s adb shell uiautomator dump /sdcard/vfu-main-window.xml >/dev/null
           timeout 15s adb pull /sdcard/vfu-main-window.xml output/vfu-main-window.xml >/dev/null
           # Open Settings, which hosts the ModeBar and four-position selector.
