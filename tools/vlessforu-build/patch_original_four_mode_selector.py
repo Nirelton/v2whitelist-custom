@@ -258,9 +258,9 @@ helper_text = helper_matches[0].read_text(encoding="utf-8")
 # runtime NoSuchMethodError during ModeSwitchHelperKt class initialization.
 def inline_stripped_dp_constructor(source):
     pattern = re.compile(
-        r"(?m)^(\\s*)invoke-static(?:/range)? \\{([^}]+)\\}, "
-        r"Landroidx/compose/ui/unit/Dp;->constructor-impl\\(F\\)F\\s*\\n"
-        r"\\s*move-result(?:-object)? (v\\d+|p\\d+)\\s*$"
+        r"(?m)^(\s*)invoke-static(?:/range)? \{([^}]+)\}, "
+        r"Landroidx/compose/ui/unit/Dp;->constructor-impl\(F\)F\s*\n"
+        r"\s*move-result(?:-object)? (v\d+|p\d+)\s*$"
     )
     def replace(match):
         regs = [item.strip() for item in match.group(2).split(",")]
