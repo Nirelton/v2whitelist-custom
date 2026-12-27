@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - vlessforu-mod
+      - rework/from-user-confirmed-539
     paths:
       - ".github/workflows/vlessforu-apk-roundtrip.yml"
       - "tools/vlessforu-build/**"
@@ -66,6 +67,40 @@ jobs:
         run: |
           set -euo pipefail
           apktool d -f input/vlessforu-original.apk -t android35 -o output/decoded
+          # Capture the untouched upstream Compose selector before any patcher changes it.
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          root = Path("output/decoded")
+          out = Path("output/original-selector-diagnostics.txt")
+          terms = ("ModeToggleSwitch", "ModeBar", "SwitchRow", "AutoModeToggle", "WarpModeToggle")
+          with out.open("w", encoding="utf-8") as dst:
+              for p in sorted(root.glob("smali*/**/*.smali")):
+                  text = p.read_text(encoding="utf-8", errors="ignore")
+                  if not any(term in text for term in terms):
+                      continue
+                  lines = text.splitlines()
+                  keep = set()
+                  for i, line in enumerate(lines):
+                      if any(term in line for term in terms):
+                          start = i
+                          while start > 0 and not lines[start].startswith(".method "):
+                              start -= 1
+                          end = i
+                          while end < len(lines) and lines[end] != ".end method":
+                              end += 1
+                          end = min(end + 1, len(lines))
+                          keep.update(range(start, end))
+                  if keep:
+                      dst.write(f"\\n===== {p.relative_to(root)} =====\\n")
+                      last = -2
+                      for i in sorted(keep):
+                          if i > last + 1:
+                              dst.write("...\\n")
+                          dst.write(f"{i+1}: {lines[i]}\\n")
+                          last = i
+          print("Captured untouched selector methods:", out)
+          PY
           python3 tools/vlessforu-build/diagnose_subscription_ui.py output/decoded
           python3 tools/vlessforu-build/diagnose_welcome_refresh.py output/decoded
           python3 - <<'PY'
