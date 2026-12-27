@@ -189,7 +189,7 @@ get_mode = r""".method public static getMode()Ljava/lang/String;
 .end method
 """
 if ".method public static getMode()Ljava/lang/String;" not in store_text:
-    store_text = store_text.rstrip() + "\\n\\n" + get_mode
+    store_text = store_text.rstrip() + "\n\n" + get_mode
     write(store_path, store_text)
 elif 'const-string v1, "source_filter_mode"' not in store_text:
     raise SystemExit("FAIL: existing SubscriptionFilterStore.getMode does not read source_filter_mode")
