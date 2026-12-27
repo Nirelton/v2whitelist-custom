@@ -560,7 +560,12 @@ jobs:
           mkdir -p output/final-decoded
           apktool d -f output/vlessforu-custom.apk -t android35 -o output/final-decoded
           grep -F 'ModeState;->getMode()I' output/final-decoded/smali*/com/vlessforu/vpn/ui/components/ServerCardKt.smali >/dev/null
-          grep -F 'ModeState;->nextMode()V' output/final-decoded/smali*/com/vlessforu/vpn/ui/ModeSelectCallback.smali >/dev/null
+          grep -F 'ModeState;->setMode(I)V' output/final-decoded/smali*/com/vlessforu/vpn/ui/ModeSelectAction.smali >/dev/null
+          grep -F 'ModeHitArea;->show' output/final-decoded/smali*/androidx/compose/foundation/text/TextFieldScrollKt\$\$ExternalSyntheticLambda0.smali >/dev/null
+          if grep -F 'ModeState;->nextMode()V' output/final-decoded/smali*/com/vlessforu/vpn/ui/ModeSelectCallback.smali; then
+            echo "Legacy cyclic selector callback remains active" >&2
+            exit 1
+          fi
           grep -F '0x40800000' output/final-decoded/smali*/androidx/compose/foundation/text/TextFieldScrollKt\$\$ExternalSyntheticLambda0.smali >/dev/null
           if grep -R -F 'ModeSwitchHelperKt' output/final-decoded/smali*; then
             echo "Forbidden separately compiled Compose helper remains in APK" >&2
