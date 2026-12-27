@@ -196,9 +196,6 @@ jobs:
           python3 -m py_compile tools/vlessforu-build/patch_main_refresh_all.py
           python3 tools/vlessforu-build/patch_main_refresh_all.py output/decoded
           python3 tools/vlessforu-build/patch_warp_ui_controls.py output/decoded
-          mkdir -p output/decoded/smali_classes3
-          cp -a output/mode-helper/smali/. output/decoded/smali_classes3/
-          python3 tools/vlessforu-build/patch_original_four_mode_selector.py output/decoded
           python3 tools/vlessforu-build/patch_all_servers_semantics.py output/decoded
           python3 tools/vlessforu-build/patch_virtual_all_servers.py output/decoded
           # Refuse to package a known-broken Compose field or missing refresh-all action.
@@ -214,8 +211,15 @@ jobs:
           grep -F 'refreshSubscription$default' output/decoded/smali*/com/vlessforu/vpn/ui/MainActivityKt*ExternalSyntheticLambda25.smali >/dev/null
           grep -F -A1 'check-cast v6, Ljava/lang/String;' output/decoded/smali*/com/vlessforu/vpn/ui/MainViewModel\$\$ExternalSyntheticLambda1.smali | grep -F 'const-string v7, "__refresh_all__"' >/dev/null
           # Validate WARP/VPN control order, unique pool IDs, WARP auto-select, and source-safe ping persistence.
-          python3 -m py_compile tools/vlessforu-build/patch_warp_mode.py tools/vlessforu-build/patch_scan_all.py tools/vlessforu-build/patch_scan_coordinator.py tools/vlessforu-build/patch_warp_ui_controls.py tools/vlessforu-build/patch_all_servers_semantics.py tools/vlessforu-build/patch_virtual_all_servers.py
-          grep -F 'WarpModeToggle;->Show' output/decoded/smali*/com/vlessforu/vpn/ui/components/ModeBarKt.smali >/dev/null
+          python3 -m py_compile tools/vlessforu-build/patch_warp_mode.py tools/vlessforu-build/patch_scan_all.py tools/vlessforu-build/patch_scan_coordinator.py tools/vlessforu-build/patch_warp_ui_controls.py tools/vlessforu-build/patch_all_servers_semantics.py tools/vlessforu-build/patch_virtual_all_servers.py tools/vlessforu-build/patch_original_four_mode_selector.py
+          if grep -F 'WarpModeToggle;->Show' output/decoded/smali*/com/vlessforu/vpn/ui/components/ModeBarKt.smali; then
+            echo "Separate WARP row remains in ModeBar" >&2
+            exit 1
+          fi
+          if grep -F 'AutoModeToggle;->Show' output/decoded/smali*/com/vlessforu/vpn/ui/components/ModeBarKt.smali; then
+            echo "Separate Auto row remains in ModeBar" >&2
+            exit 1
+          fi
           if grep -F 'WarpModeToggle;->Show' output/decoded/smali*/com/vlessforu/vpn/ui/components/ModeBarKt\$\$ExternalSyntheticLambda0.smali; then
             echo "WARP toggle is still inside the filter/+ row" >&2
             exit 1
@@ -224,7 +228,10 @@ jobs:
           grep -F 'warp_subscription_tap_allowed' output/decoded/smali*/com/vlessforu/vpn/ui/MainViewModel\$\$ExternalSyntheticLambda1.smali >/dev/null
           grep -F 'warp_filter_tap_allowed' output/decoded/smali*/com/vlessforu/vpn/ui/MainViewModel\$\$ExternalSyntheticLambda1.smali >/dev/null
           grep -F 'BoxKt;->maybeCachedBoxMeasurePolicy' output/decoded/smali*/com/vlessforu/vpn/ui/components/ModeBarKt\$\$ExternalSyntheticLambda0.smali >/dev/null
-          grep -F 'const/high16 v4, 0x43780000' output/decoded/smali*/com/vlessforu/vpn/ui/components/ServerCardKt.smali >/dev/null
+          grep -F 'FourModeSwitchContent' output/decoded/smali_classes3/com/vlessforu/vpn/ui/components/ModeSwitchHelperKt.smali >/dev/null
+          grep -F 'ModeSelectCallback' output/decoded/smali/com/vlessforu/vpn/ui/ModeSelectCallback.smali >/dev/null
+          grep -F 'SubscriptionFilterStore;->setManualMode' output/decoded/smali/com/vlessforu/vpn/data/ModeState.smali >/dev/null
+          grep -F 'WarpMode;->setEnabled' output/decoded/smali/com/vlessforu/vpn/data/ModeState.smali >/dev/null
           grep -F 'poolId(Lcom/vlessforu/vpn/data/Subscription;Lcom/vlessforu/vpn/core/ServerProfile;)' output/decoded/smali*/com/vlessforu/vpn/data/WarpProfile.smali >/dev/null
           grep -F 'copyWithPoolId' output/decoded/smali*/com/vlessforu/vpn/data/WarpProfile.smali >/dev/null
           grep -F 'mapPingsForSubscription' output/decoded/smali*/com/vlessforu/vpn/data/WarpProfile.smali >/dev/null
@@ -328,14 +335,18 @@ jobs:
           grep -F 'VLESS / VMess / Trojan' output/decoded/smali*/com/vlessforu/vpn/ui/WarpModeToggle.smali >/dev/null
           python3 - <<'PY'
           from pathlib import Path
-          p = Path("output/decoded/smali/com/vlessforu/vpn/ui/components/ModeBarKt.smali")
-          source = p.read_text(encoding="utf-8")
-          start = source.find(".method public static final SwitchRow(")
-          end = source.find(".end method", start)
-          assert start >= 0 and end > start, "SwitchRow method is missing"
-          body = source[start:end]
-          assert "fillMaxWidth" in body, "WARP row is not full-width"
-          assert "width-3ABfNKs" not in body, "WARP still uses the old narrow width"
+          root = Path("output/decoded")
+          modebar = (root / "smali/com/vlessforu/vpn/ui/components/ModeBarKt.smali").read_text(encoding="utf-8")
+          layout = (root / "smali/com/vlessforu/vpn/ui/components/ModeBarKt$ExternalSyntheticLambda0.smali").read_text(encoding="utf-8")
+          helper = (root / "smali_classes3/com/vlessforu/vpn/ui/components/ModeSwitchHelperKt.smali").read_text(encoding="utf-8")
+          assert "WarpModeToggle;->Show" not in modebar, "Separate WARP row remains"
+          assert "AutoModeToggle;->Show" not in modebar, "Separate Auto row remains"
+          assert "WarpModeToggle;->Show" not in layout, "WARP row remains inside filter/+ layout"
+          assert layout.count("ServerCardKt;->ModeToggleSwitch") == 2, "Original selector callsites changed"
+          for label in ('"WARP"', '"Blacklist"', '"Whitelist"', '"Auto"'):
+              assert label in helper, f"Missing selector label: {label}"
+          assert "FourModeSwitchContent" in helper, "Four-mode renderer missing"
+          print("Original selector validation passed: four labels, original callsites, no separate mode rows.")
           PY
                     # Final architecture: no synthetic aggregate subscription; each real source
           # owns a persistent scan-enabled flag. This must run after legacy patchers.
@@ -347,8 +358,6 @@ jobs:
           # Restore per-subscription destination assignment after the legacy cleanup pass.
           python3 -m py_compile tools/vlessforu-build/patch_subscription_scenario_picker.py
           python3 tools/vlessforu-build/patch_subscription_scenario_picker.py output/decoded
-          python3 -m py_compile tools/vlessforu-build/patch_four_mode_selector.py
-          python3 tools/vlessforu-build/patch_four_mode_selector.py output/decoded
           python3 -m py_compile tools/vlessforu-build/patch_separate_warp_store.py
           python3 tools/vlessforu-build/patch_separate_warp_store.py output/decoded
           python3 -m py_compile tools/vlessforu-build/patch_local_tunnels_delete.py
@@ -357,6 +366,11 @@ jobs:
           # with a direct WARP-only inline delete control after all legacy patchers.
           python3 -m py_compile tools/vlessforu-build/patch_local_tunnel_delete_button.py
           python3 tools/vlessforu-build/patch_local_tunnel_delete_button.py output/decoded
+          # Apply the final selector after every legacy UI patcher so none can replace it.
+          mkdir -p output/decoded/smali_classes3
+          cp -a output/mode-helper/smali/. output/decoded/smali_classes3/
+          python3 -m py_compile tools/vlessforu-build/patch_original_four_mode_selector.py
+          python3 tools/vlessforu-build/patch_original_four_mode_selector.py output/decoded
           python3 - <<'PY'
           from pathlib import Path
           root = Path("output/decoded")
@@ -395,8 +409,8 @@ jobs:
           grep -F 'SubscriptionFilterStore;->save' output/decoded/smali*/com/vlessforu/vpn/ui/MainViewModel\$addTunnels\$2.smali >/dev/null || echo 'WARN: legacy scan-save callsite not found'
           grep -F 'SubscriptionFilterStore;->shouldInclude' output/decoded/smali*/com/vlessforu/vpn/data/ServerRepository.smali >/dev/null || echo 'WARN: expected filter reference not found by glob'
           python3 -m py_compile tools/vlessforu-build/diagnose_scan_and_subscription_ui.py
-          # Four-mode patch performs its own fail-closed structural assertions.
-          echo "Four-mode structural validation was performed by patch_four_mode_selector.py"
+          # Original four-mode selector structure is checked above and by its dedicated patcher.
+          echo "Original ModeToggleSwitch four-mode structure validated."
           python3 - <<'PY'
           from pathlib import Path
           p = Path("output/decoded/smali/com/vlessforu/vpn/data/ServerRepository.smali")
