@@ -596,6 +596,7 @@ jobs:
             output/android-runtime-smoke.log
             output/emulator.log
             output/apktool-build.log
+            output/original-selector-diagnostics.txt
           compression-level: 0
           retention-days: 7
 
