@@ -24,20 +24,14 @@ if branch_start < 0 or branch_end < 0:
     raise SystemExit("Stock selector composition branch was not found")
 goto = source.rfind("goto :goto_1a", branch_start, branch_end)
 end_calls = list(re.finditer(
-    r"invoke-virtual \\{v7, v15\\}, Landroidx/compose/runtime/GapComposer;->end\\(Z\\)V",
+    r"invoke-virtual \{v7, v15\}, Landroidx/compose/runtime/GapComposer;->end\(Z\)V",
     source[branch_start:goto],
 ))
 if len(end_calls) != 3:
     raise SystemExit(f"Expected three closing composition nodes, found {len(end_calls)}")
 insert_at = branch_start + end_calls[-1].start()
 
-button = """    const/4 v15, 0x1
-
-    invoke-virtual {v7, v15}, Landroidx/compose/runtime/GapComposer;->end(Z)V
-
-    invoke-virtual {v7, v15}, Landroidx/compose/runtime/GapComposer;->end(Z)V
-
-    # Empty weighted button: narrow third slot inside the original selector Row.
+button = """    # Empty weighted button: narrow third slot inside the original selector Row.
     sget-object v60, Landroidx/compose/ui/Modifier$Companion;->$$INSTANCE:Landroidx/compose/ui/Modifier$Companion;
     const v61, 0x3df5c28f
     const/4 v62, 0x1
@@ -66,11 +60,7 @@ button = """    const/4 v15, 0x1
     const/16 v4, 0xf
     invoke-static {v60, v1, v2, v3, v0, v4}, Landroidx/compose/foundation/ImageKt;->clickable-oSLSa3U$default(Landroidx/compose/ui/Modifier;ZLjava/lang/String;Landroidx/compose/ui/semantics/Role;Lkotlin/jvm/functions/Function0;I)Landroidx/compose/ui/Modifier;
     move-result-object v60
-    invoke-static {v7, v60}, Landroidx/compose/foundation/layout/OffsetKt;->Spacer(Landroidx/compose/runtime/GapComposer;Landroidx/compose/ui/Modifier;)V
-
-    invoke-virtual {v7, v15}, Landroidx/compose/runtime/GapComposer;->end(Z)V
-
-    goto :goto_1a"""
+    invoke-static {v7, v60}, Landroidx/compose/foundation/layout/OffsetKt;->Spacer(Landroidx/compose/runtime/GapComposer;Landroidx/compose/ui/Modifier;)V"""
 source = source[:insert_at] + button + source[insert_at:]
 
 callback_rel = Path("com/vlessforu/vpn/ui/components/EmptyModeButtonCallback.smali")
