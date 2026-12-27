@@ -198,10 +198,9 @@ callback = r""".class public final Lcom/vlessforu/vpn/ui/ModeSelectCallback;
 .super Ljava/lang/Object;
 .implements Lkotlin/jvm/functions/Function1;
 
-.method public constructor <init>(Lkotlin/jvm/functions/Function1;)V
+.method public constructor <init>()V
     .locals 0
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
-    invoke-static {p1}, Lcom/vlessforu/vpn/data/ModeState;->setOriginalCallback(Lkotlin/jvm/functions/Function1;)V
     return-void
 .end method
 
@@ -278,7 +277,8 @@ a, b, body = method_region(server, selector_sig)
 
 old_callback = "    move-object/from16 v1, p1"
 new_callback = """    new-instance v1, Lcom/vlessforu/vpn/ui/ModeSelectCallback;
-    invoke-direct {v1, p1}, Lcom/vlessforu/vpn/ui/ModeSelectCallback;-><init>(Lkotlin/jvm/functions/Function1;)V"""
+    invoke-direct {v1}, Lcom/vlessforu/vpn/ui/ModeSelectCallback;-><init>()V
+    invoke-static/range {p1 .. p1}, Lcom/vlessforu/vpn/data/ModeState;->setOriginalCallback(Lkotlin/jvm/functions/Function1;)V"""
 if body.count(old_callback) != 1:
     raise SystemExit("FAIL: original selector callback binding changed")
 body = body.replace(old_callback, new_callback, 1)
