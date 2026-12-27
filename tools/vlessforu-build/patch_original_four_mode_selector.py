@@ -29,16 +29,64 @@ mode_state = r""".class public final Lcom/vlessforu/vpn/data/ModeState;
 .super Ljava/lang/Object;
 
 .field private static final state:Landroidx/compose/runtime/ParcelableSnapshotMutableState;
+.field private static originalCallback:Lkotlin/jvm/functions/Function1;
 
 .method static constructor <clinit>()V
     .locals 1
-    const/4 v0, 0x0
+    invoke-static {}, Lcom/vlessforu/vpn/data/ModeState;->readPersistedMode()I
+    move-result v0
     invoke-static {v0}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
     move-result-object v0
     invoke-static {v0}, Landroidx/compose/runtime/Updater;->mutableStateOf$default(Ljava/lang/Object;)Landroidx/compose/runtime/ParcelableSnapshotMutableState;
     move-result-object v0
     sput-object v0, Lcom/vlessforu/vpn/data/ModeState;->state:Landroidx/compose/runtime/ParcelableSnapshotMutableState;
     return-void
+.end method
+
+.method public static readPersistedMode()I
+    .locals 4
+    invoke-static {}, Lcom/vlessforu/vpn/data/SubscriptionFilterStore;->getMode()Ljava/lang/String;
+    move-result-object v0
+    const-string v1, "warp"
+    invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    move-result v2
+    if-eqz v2, :read_black
+    const/4 v0, 0x0
+    return v0
+    :read_black
+    const-string v1, "blacklist"
+    invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    move-result v2
+    if-eqz v2, :read_white
+    const/4 v0, 0x1
+    return v0
+    :read_white
+    const-string v1, "whitelist"
+    invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    move-result v2
+    if-eqz v2, :read_auto
+    const/4 v0, 0x2
+    return v0
+    :read_auto
+    const-string v1, "auto"
+    invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    move-result v2
+    if-eqz v2, :read_legacy
+    const/4 v0, 0x3
+    return v0
+    :read_legacy
+    invoke-static {}, Lcom/vlessforu/vpn/data/Prefs;->getMmkv()Lcom/tencent/mmkv/MMKV;
+    move-result-object v0
+    const-string v1, "cached_is_whitelist_mode"
+    const/4 v2, 0x0
+    invoke-virtual {v0, v1, v2}, Lcom/tencent/mmkv/MMKV;->decodeBool(Ljava/lang/String;Z)Z
+    move-result v0
+    if-eqz v0, :read_legacy_black
+    const/4 v0, 0x2
+    return v0
+    :read_legacy_black
+    const/4 v0, 0x1
+    return v0
 .end method
 
 .method public static getMode()I
@@ -50,6 +98,12 @@ mode_state = r""".class public final Lcom/vlessforu/vpn/data/ModeState;
     invoke-virtual {v0}, Ljava/lang/Integer;->intValue()I
     move-result v0
     return v0
+.end method
+
+.method public static setOriginalCallback(Lkotlin/jvm/functions/Function1;)V
+    .locals 0
+    sput-object p0, Lcom/vlessforu/vpn/data/ModeState;->originalCallback:Lkotlin/jvm/functions/Function1;
+    return-void
 .end method
 
 .method public static setMode(I)V
@@ -69,14 +123,53 @@ mode_state = r""".class public final Lcom/vlessforu/vpn/data/ModeState;
     return-void
 .end method
 
-.method public static nextMode()V
-    .locals 1
-    invoke-static {}, Lcom/vlessforu/vpn/data/ModeState;->getMode()I
-    move-result v0
-    add-int/lit8 v0, v0, 0x1
-    and-int/lit8 v0, v0, 0x3
-    invoke-static {v0}, Lcom/vlessforu/vpn/data/ModeState;->setMode(I)V
+.method public static applyMode(I)V
+    .locals 5
+    invoke-static {p0}, Lcom/vlessforu/vpn/data/ModeState;->setMode(I)V
+    packed-switch p0, :mode_apply_switch
+    const-string v0, "auto"
+    const/4 v1, 0x0
+    goto :mode_apply_store
+    :mode_apply_warp
+    const-string v0, "warp"
+    const/4 v1, 0x1
+    goto :mode_apply_store
+    :mode_apply_black
+    const-string v0, "blacklist"
+    const/4 v1, 0x0
+    goto :mode_apply_store
+    :mode_apply_white
+    const-string v0, "whitelist"
+    const/4 v1, 0x0
+    goto :mode_apply_store
+    :mode_apply_auto
+    const-string v0, "auto"
+    const/4 v1, 0x0
+    :mode_apply_store
+    invoke-static {v0}, Lcom/vlessforu/vpn/data/SubscriptionFilterStore;->setMode(Ljava/lang/String;)V
+    invoke-static {v1}, Lcom/vlessforu/vpn/data/WarpMode;->setEnabled(Z)V
+    # Keep the stock binary selector's ViewModel callback in sync for legacy UI state.
+    sget-object v2, Lcom/vlessforu/vpn/data/ModeState;->originalCallback:Lkotlin/jvm/functions/Function1;
+    if-eqz v2, :mode_apply_done
+    const/4 v3, 0x2
+    if-ne p0, v3, :mode_apply_not_white
+    const/4 v3, 0x1
+    goto :mode_apply_callback
+    :mode_apply_not_white
+    const/4 v3, 0x0
+    :mode_apply_callback
+    invoke-static {v3}, Ljava/lang/Boolean;->valueOf(Z)Ljava/lang/Boolean;
+    move-result-object v4
+    invoke-interface {v2, v4}, Lkotlin/jvm/functions/Function1;->invoke(Ljava/lang/Object;)Ljava/lang/Object;
+    :mode_apply_done
     return-void
+    :mode_apply_switch
+    .packed-switch 0x0
+        :mode_apply_warp
+        :mode_apply_black
+        :mode_apply_white
+        :mode_apply_auto
+    .end packed-switch
 .end method
 """
 write(smali / "com/vlessforu/vpn/data/ModeState.smali", mode_state)
@@ -85,14 +178,13 @@ callback = r""".class public final Lcom/vlessforu/vpn/ui/ModeSelectCallback;
 .super Ljava/lang/Object;
 .implements Lkotlin/jvm/functions/Function1;
 
-.method public constructor <init>()V
+.method public constructor <init>(Lkotlin/jvm/functions/Function1;)V
     .locals 0
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+    invoke-static {p1}, Lcom/vlessforu/vpn/data/ModeState;->setOriginalCallback(Lkotlin/jvm/functions/Function1;)V
     return-void
 .end method
 
-# The legacy two large parent hit areas are inert. Four child hit areas below
-# own selection, so a parent click can never cycle or override a quarter tap.
 .method public bridge synthetic invoke(Ljava/lang/Object;)Ljava/lang/Object;
     .locals 1
     sget-object v0, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;
@@ -117,7 +209,7 @@ hit_actions = r""".class public final Lcom/vlessforu/vpn/ui/ModeSelectAction;
 .method public bridge synthetic invoke()Ljava/lang/Object;
     .locals 1
     iget v0, p0, Lcom/vlessforu/vpn/ui/ModeSelectAction;->index:I
-    invoke-static {v0}, Lcom/vlessforu/vpn/data/ModeState;->setMode(I)V
+    invoke-static {v0}, Lcom/vlessforu/vpn/data/ModeState;->applyMode(I)V
     sget-object v0, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;
     return-object v0
 .end method
@@ -166,7 +258,7 @@ a, b, body = method_region(server, selector_sig)
 
 old_callback = "    move-object/from16 v1, p1"
 new_callback = """    new-instance v1, Lcom/vlessforu/vpn/ui/ModeSelectCallback;
-    invoke-direct {v1}, Lcom/vlessforu/vpn/ui/ModeSelectCallback;-><init>()V"""
+    invoke-direct {v1, p1}, Lcom/vlessforu/vpn/ui/ModeSelectCallback;-><init>(Lkotlin/jvm/functions/Function1;)V"""
 if body.count(old_callback) != 1:
     raise SystemExit("FAIL: original selector callback binding changed")
 body = body.replace(old_callback, new_callback, 1)
