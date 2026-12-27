@@ -713,45 +713,30 @@ jobs:
           adb exec-out screencap -p > output/vfu-main-screen.png
           timeout 30s adb shell uiautomator dump /sdcard/vfu-main-window.xml >/dev/null
           timeout 15s adb pull /sdcard/vfu-main-window.xml output/vfu-main-window.xml >/dev/null
-          # Open subscriptions, then open the built-in VlessForU source details.
+          # Open Settings, which hosts the ModeBar and four-position selector.
           python3 - <<'PY'
           import re
           import xml.etree.ElementTree as ET
           root = ET.parse("output/vfu-main-window.xml").getroot()
-          nodes = [n for n in root.iter("node") if n.attrib.get("content-desc", "").strip() == "Subscriptions"]
-          assert len(nodes) == 1, f"Could not uniquely locate Subscriptions control: {len(nodes)}"
-          m = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", nodes[0].attrib.get("bounds", ""))
-          assert m, f"Invalid Subscriptions bounds: {nodes[0].attrib.get('bounds')}"
-          x1,y1,x2,y2 = map(int,m.groups())
-          with open("output/vfu-subscriptions-tap.txt","w") as f:
-              f.write(f"{(x1+x2)//2} {(y1+y2)//2}\n")
-          PY
-          read -r subscriptions_x subscriptions_y < output/vfu-subscriptions-tap.txt
-          adb shell input tap "$subscriptions_x" "$subscriptions_y"
-          sleep 2
-          timeout 30s adb shell uiautomator dump /sdcard/vfu-subscriptions-window.xml >/dev/null
-          timeout 15s adb pull /sdcard/vfu-subscriptions-window.xml output/vfu-subscriptions-window.xml >/dev/null
-          python3 - <<'PY'
-          import re
-          import xml.etree.ElementTree as ET
-          root = ET.parse("output/vfu-subscriptions-window.xml").getroot()
           parents = {child: parent for parent in root.iter() for child in parent}
-          targets = [n for n in root.iter("node") if n.attrib.get("text", "").strip() == "VlessForU"]
-          assert len(targets) == 1, f"Could not uniquely locate built-in VlessForU source: {len(targets)}"
+          targets = [n for n in root.iter("node") if n.attrib.get("text", "").strip() == "Settings"]
+          assert len(targets) == 1, f"Could not uniquely locate Settings button: {len(targets)}"
           target = targets[0]
           while target is not None and target.attrib.get("clickable") != "true":
               target = parents.get(target)
-          assert target is not None, "Built-in VlessForU row has no clickable parent"
+          assert target is not None, "Settings button has no clickable parent"
           m = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", target.attrib.get("bounds", ""))
-          assert m, f"Invalid VlessForU row bounds: {target.attrib.get('bounds')}"
+          assert m, f"Invalid Settings button bounds: {target.attrib.get('bounds')}"
           x1,y1,x2,y2 = map(int,m.groups())
-          with open("output/vfu-subscription-row-tap.txt","w") as f:
-              f.write(f"{(x1+x2)//2} {(y1+y2)//2}\n")
+          x,y = (x1+x2)//2, (y1+y2)//2
+          with open("output/vfu-settings-tap.txt","w") as f:
+              f.write(f"{x} {y}\n")
+          print("Opening Settings at", (x,y))
           PY
-          read -r source_x source_y < output/vfu-subscription-row-tap.txt
-          adb shell input tap "$source_x" "$source_y"
+          read -r settings_x settings_y < output/vfu-settings-tap.txt
+          adb shell input tap "$settings_x" "$settings_y"
           sleep 3
-          # Capture the built-in source/server screen and its actual selector labels.
+          # Capture Settings and its actual selector labels.
           adb exec-out screencap -p > output/vfu-mode-screen.png
           timeout 30s adb shell uiautomator dump /sdcard/vfu-mode-window.xml >/dev/null
           timeout 15s adb pull /sdcard/vfu-mode-window.xml output/vfu-mode-window.xml >/dev/null
@@ -826,9 +811,7 @@ jobs:
             output/original-selector-deep-diagnostics.txt
             output/vfu-main-window.xml
             output/vfu-main-screen.png
-            output/vfu-subscriptions-tap.txt
-            output/vfu-subscriptions-window.xml
-            output/vfu-subscription-row-tap.txt
+            output/vfu-settings-tap.txt
             output/vfu-mode-window.xml
             output/vfu-mode-screen.png
             output/vfu-mode-taps.txt
