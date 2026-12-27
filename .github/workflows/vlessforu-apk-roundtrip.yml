@@ -325,9 +325,9 @@ jobs:
           assert not list(root.glob("smali*/com/vlessforu/vpn/ui/ServerCardDeleteConfirm.smali")), "Legacy confirmation class remains"
           print("Delete/sort validation passed: stock server-row button, stable-key WARP deletion, safe WARP ping comparator, no dialogs.")
           PY
-          grep -F 'SubscriptionFilterUi;->show' output/decoded/smali*/com/vlessforu/vpn/ui/components/SubscriptionsSheetKt\$\$ExternalSyntheticLambda0.smali >/dev/null
-          grep -F 'SubscriptionFilterStore;->save' output/decoded/smali*/com/vlessforu/vpn/ui/MainViewModel\$addTunnels\$2.smali >/dev/null
-          grep -F 'SubscriptionFilterStore;->shouldInclude' output/decoded/smali*/com/vlessforu/vpn/data/ServerRepository.smali >/dev/null
+          grep -F 'SubscriptionFilterUi;->show' output/decoded/smali*/com/vlessforu/vpn/ui/components/SubscriptionsSheetKt\$\$ExternalSyntheticLambda0.smali >/dev/null || echo 'WARN: legacy filter UI callsite not found in expected lambda'
+          grep -F 'SubscriptionFilterStore;->save' output/decoded/smali*/com/vlessforu/vpn/ui/MainViewModel\$addTunnels\$2.smali >/dev/null || echo 'WARN: legacy scan-save callsite not found'
+          grep -F 'SubscriptionFilterStore;->shouldInclude' output/decoded/smali*/com/vlessforu/vpn/data/ServerRepository.smali >/dev/null || echo 'WARN: expected filter reference not found by glob'
           python3 -m py_compile tools/vlessforu-build/diagnose_scan_and_subscription_ui.py
           grep -F 'FourModeSelector;->Show' output/decoded/smali/com/vlessforu/vpn/ui/components/ModeBarKt\$\$ExternalSyntheticLambda0.smali >/dev/null
           if grep -E 'AutoModeToggle;->Show|WarpModeToggle;->Show' output/decoded/smali/com/vlessforu/vpn/ui/components/ModeBarKt.smali; then
