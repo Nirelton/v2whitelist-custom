@@ -18,7 +18,8 @@ for path in root.glob("smali*/**/*.smali"):
     descriptor = cls.group(1)
     methods = set(re.findall(r"(?m)^\\.method\\s+.*?\\s([^\\s(]+\\([^\\n]*?\\)[^\\s]+)$", text))
     fields = set(re.findall(r"(?m)^\\.field\\s+.*?\\s([^\\s:]+):([^\\s=]+)", text))
-    classes[descriptor] = (methods, fields, path)
+    super_match = re.search(r"(?m)^\\.super\\s+(L[^;]+;)", text)
+    classes[descriptor] = (methods, fields, super_match.group(1) if super_match else None, path)
 
 source = helper.read_text(encoding="utf-8", errors="replace")
 if "Dp;->constructor-impl(F)F" in source:
@@ -30,8 +31,18 @@ if not re.search(r"(?m)^\\.method public static final FourModeSwitchContent\\(",
 if source.count(".method ") != source.count(".end method"):
     raise SystemExit("FAIL: unbalanced helper method blocks")
 
-# Validate every Kotlin and Compose method/field call against the actual host
-# APK, not merely against the versions used to compile the helper.
+def has_method(owner, member):
+    seen = set()
+    while owner and owner not in seen:
+        seen.add(owner)
+        info = classes.get(owner)
+        if not info:
+            return False
+        if member in info[0]:
+            return True
+        owner = info[2]
+    return False
+
 missing = []
 for line_no, line in enumerate(source.splitlines(), 1):
     invoke = re.search(r"\\binvoke-[^ ]+\\s+\\{[^}]*\\},\\s*(L[^;]+;)->([^\\s]+)", line)
@@ -40,9 +51,9 @@ for line_no, line in enumerate(source.splitlines(), 1):
         if owner.startswith(("Lkotlin/", "Landroidx/compose/")):
             if owner not in classes:
                 missing.append((line_no, owner, member, "class absent"))
-            elif "(" in member and member not in classes[owner][0]:
-                missing.append((line_no, owner, member, "method absent"))
-    field = re.search(r"\\bsget-(?:object|boolean|byte|char|short|wide|[^ ]+)\\s+[^,]+,\\s*(L[^;]+;)->([^:]+):([^\\s]+)", line)
+            elif "(" in member and not has_method(owner, member):
+                missing.append((line_no, owner, member, "method absent including superclass chain"))
+    field = re.search(r"\\bsget-[^ ]+\\s+[^,]+,\\s*(L[^;]+;)->([^:]+):([^\\s]+)", line)
     if field:
         owner, name, typ = field.groups()
         if owner.startswith(("Lkotlin/", "Landroidx/compose/")):
@@ -59,5 +70,15 @@ if missing:
 sigs = re.findall(r"(?m)^\\.method\\s+.*?\\s([^\\s(]+\\([^\\n]*?\\)[^\\s]+)$", source)
 if len(sigs) != len(set(sigs)):
     raise SystemExit("FAIL: duplicate helper method signatures")
+
+# The separately compiled helper must not depend on Kotlin Intrinsics bridges
+# that the upstream R8 build may have stripped.
+for forbidden in (
+    "Intrinsics;->checkNotNullParameter",
+    "Intrinsics;->checkNotNullExpressionValue",
+    "Intrinsics;->checkNotNull",
+):
+    if forbidden in source:
+        raise SystemExit(f"FAIL: helper references stripped Kotlin runtime bridge: {forbidden}")
 
 print(f"PASS: helper structure valid; {len(classes)} APK classes indexed; all Kotlin/Compose calls and fields resolved.")
