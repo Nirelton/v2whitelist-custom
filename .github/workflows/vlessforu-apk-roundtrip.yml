@@ -618,7 +618,7 @@ jobs:
               raise SystemExit(f"Expected one MainActivityKt synthetic lambda for UI test, found {files}")
           path = files[0]
           src = path.read_text(encoding="utf-8")
-          pattern = r"(?m)^\\s*invoke-static/range \\{v51 \\.\\. v59\\}, Lcom/vlessforu/vpn/ui/components/ServerCardKt;->WelcomeDialog\\([^\\n]*\\)V\\s*$"
+          pattern = r"(?m)^\s*invoke-static/range \{v51 \.\. v59\}, Lcom/vlessforu/vpn/ui/components/ServerCardKt;->WelcomeDialog\([^\n]*\)V\s*$"
           patched, count = re.subn(pattern, "    nop", src, count=1)
           if count != 1:
               raise SystemExit(f"Could not isolate the network-dependent first-run WelcomeDialog call in {path}")
