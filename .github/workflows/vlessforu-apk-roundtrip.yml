@@ -605,6 +605,32 @@ jobs:
           grep -F 'versionCode: 311' output/final-decoded/apktool.yml >/dev/null
           sha256sum output/vlessforu-custom.apk | tee output/SHA256SUMS.txt
 
+      - name: Build isolated UI-test APK without network-dependent welcome gate
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp -a output/final-decoded output/ui-test-decoded
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          files = list(Path("output/ui-test-decoded").glob("smali*/com/vlessforu/vpn/ui/MainActivityKt.smali"))
+          if len(files) != 1:
+              raise SystemExit(f"Expected one MainActivityKt.smali for UI test, found {files}")
+          path = files[0]
+          src = path.read_text(encoding="utf-8")
+          pattern = r"(?m)^\\s*invoke-static/range \\{v51 \\.\\. v59\\}, Lcom/vlessforu/vpn/ui/components/ServerCardKt;->WelcomeDialog\\([^\\n]*\\)V\\s*$"
+          patched, count = re.subn(pattern, "    nop", src, count=1)
+          if count != 1:
+              raise SystemExit("Could not isolate the network-dependent first-run WelcomeDialog call")
+          path.write_text(patched, encoding="utf-8")
+          print(f"UI test only: disabled WelcomeDialog call in {path}")
+          PY
+          apktool b output/ui-test-decoded -o output/vfu-ui-test-unsigned.apk
+          zipalign -f -p 4 output/vfu-ui-test-unsigned.apk output/vfu-ui-test-aligned.apk
+          apksigner sign --ks output/vlessforu-3-custom-test.jks --ks-pass pass:changeit \
+            --key-pass pass:changeit --out output/vfu-ui-test.apk output/vfu-ui-test-aligned.apk
+          apksigner verify --verbose output/vfu-ui-test.apk
+
       - name: Android runtime verifier and launch smoke test
         shell: bash
         run: |
@@ -644,7 +670,7 @@ jobs:
             sleep 2
           done
           [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1" ] || { cat output/emulator.log; exit 1; }
-          adb install -r output/vlessforu-custom.apk
+          adb install -r output/vfu-ui-test.apk
           # Grant declared runtime permissions up front so Android's permission
           # sheet cannot cover the selector during UI interaction tests.
           for permission in \
