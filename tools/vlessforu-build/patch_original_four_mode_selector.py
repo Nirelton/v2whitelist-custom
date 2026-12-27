@@ -467,7 +467,7 @@ hit_area = r""".class public final Lcom/vlessforu/vpn/ui/ModeHitArea;
     const/4 v13, 0x0
     const/4 v14, 0x0
     const/4 v15, 0x0
-    const/4 v16, 0x0
+    const/16 v16, 0x0
     move-object/from16 v12, p2
     sget-object v13, Landroidx/compose/material3/TypographyKt;->LocalTypography:Landroidx/compose/runtime/StaticProvidableCompositionLocal;
     invoke-virtual {v12, v13}, Landroidx/compose/runtime/GapComposer;->consume(Landroidx/compose/runtime/ProvidableCompositionLocal;)Ljava/lang/Object;
@@ -480,13 +480,13 @@ hit_area = r""".class public final Lcom/vlessforu/vpn/ui/ModeHitArea;
     invoke-virtual {v12, v0}, Landroidx/compose/runtime/GapComposer;->changed(Ljava/lang/Object;)Z
     move-result v20
     if-eqz v20, :mode_label_unchanged
-    const/4 v20, 0x4
+    const/16 v20, 0x4
     goto :mode_label_flags
     :mode_label_unchanged
-    const/4 v20, 0x2
+    const/16 v20, 0x2
     :mode_label_flags
     or-int/2addr v19, v20
-    const/4 v20, 0x0
+    const/16 v20, 0x0
     const v21, 0x1ffbe
     invoke-static/range {v0 .. v21}, Landroidx/compose/material3/TextKt;->Text-Nvy7gAk(Ljava/lang/String;Landroidx/compose/ui/Modifier;JJLandroidx/compose/ui/text/font/FontWeight;Landroidx/compose/ui/text/font/SystemFontFamily;JLandroidx/compose/ui/text/style/TextAlign;JIZIILandroidx/compose/ui/text/TextStyle;Landroidx/compose/runtime/GapComposer;III)V
     return-void
