@@ -7,6 +7,7 @@ plugins {
 android {
     namespace = "com.vlessforu.modehelper"
     compileSdk = 37
+    buildToolsVersion = "35.0.0"
     defaultConfig {
         minSdk = 26
     }
