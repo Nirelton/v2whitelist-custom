@@ -226,8 +226,8 @@ def replace_icon(match):
             "    invoke-static {v63, v5, v20, v64}, Lcom/vlessforu/vpn/ui/ModeHitArea;->show(ILandroidx/compose/ui/Modifier;Landroidx/compose/runtime/GapComposer;I)V\n")
 replace_icon.count = 0
 branch, icon_count = re.subn(
-    r"(?m)^\\s*invoke-static/range \\{v15 \\.\\. v22\\}, "
-    r"Landroidx/compose/material3/IconKt;->Icon-ww6aTOc\\([^\n]*\\)V\\s*\n",
+    r"(?m)^\s*invoke-static/range \{v15 \.\. v22\}, "
+    r"Landroidx/compose/material3/IconKt;->Icon-ww6aTOc\([^\n]*\)V\s*\n",
     replace_icon,
     branch
 )
@@ -240,8 +240,8 @@ def replace_text(match):
             "    invoke-static {v63, v5, v59, v64}, Lcom/vlessforu/vpn/ui/ModeHitArea;->show(ILandroidx/compose/ui/Modifier;Landroidx/compose/runtime/GapComposer;I)V\n")
 replace_text.count = 0
 branch, text_count = re.subn(
-    r"(?m)^\\s*invoke-static/range \\{v41 \\.\\. v62\\}, "
-    r"Landroidx/compose/material3/TextKt;->Text-Nvy7gAk\\([^\n]*\\)V\\s*\n",
+    r"(?m)^\s*invoke-static/range \{v41 \.\. v62\}, "
+    r"Landroidx/compose/material3/TextKt;->Text-Nvy7gAk\([^\n]*\)V\s*\n",
     replace_text,
     branch
 )
