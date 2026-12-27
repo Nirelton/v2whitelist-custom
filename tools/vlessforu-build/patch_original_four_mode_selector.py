@@ -145,11 +145,13 @@ mode_state = r""".class public final Lcom/vlessforu/vpn/data/ModeState;
  :mode_apply_black
  const-string v0, "blacklist"
  const/4 v1, 0x0
+ invoke-static {v0}, Lcom/vlessforu/vpn/data/SubscriptionFilterStore;->setMode(Ljava/lang/String;)V
  invoke-static {v0}, Lcom/vlessforu/vpn/data/SubscriptionFilterStore;->setManualMode(Ljava/lang/String;)V
  goto :mode_apply_enabled
  :mode_apply_white
  const-string v0, "whitelist"
  const/4 v1, 0x0
+ invoke-static {v0}, Lcom/vlessforu/vpn/data/SubscriptionFilterStore;->setMode(Ljava/lang/String;)V
  invoke-static {v0}, Lcom/vlessforu/vpn/data/SubscriptionFilterStore;->setManualMode(Ljava/lang/String;)V
  goto :mode_apply_enabled
  :mode_apply_auto
@@ -416,6 +418,11 @@ hit_area = r""".class public final Lcom/vlessforu/vpn/ui/ModeHitArea;
     invoke-interface {v0, v3}, Landroidx/compose/ui/Modifier;->then(Landroidx/compose/ui/Modifier;)Landroidx/compose/ui/Modifier;
     move-result-object v0
     sget-object v1, Landroidx/compose/foundation/layout/SizeKt;->FillWholeMaxHeight:Landroidx/compose/foundation/layout/FillElement;
+    invoke-interface {v0, v1}, Landroidx/compose/ui/Modifier;->then(Landroidx/compose/ui/Modifier;)Landroidx/compose/ui/Modifier;
+    move-result-object v0
+    # Force each weighted quarter to occupy its full allocated width. This
+    # makes both the click target and centered label span the complete segment.
+    sget-object v1, Landroidx/compose/foundation/layout/SizeKt;->FillWholeMaxWidth:Landroidx/compose/foundation/layout/FillElement;
     invoke-interface {v0, v1}, Landroidx/compose/ui/Modifier;->then(Landroidx/compose/ui/Modifier;)Landroidx/compose/ui/Modifier;
     move-result-object v0
 
