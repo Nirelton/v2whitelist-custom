@@ -16,6 +16,43 @@ def read(rel):
 def write(path, data):
     path.write_text(data, encoding="utf-8")
 
+# The subscription scenario patcher creates this store but only exposes setMode().
+# Add the getter and paired manual/global setter required by the original selector.
+store_matches = list(root.glob("smali*/com/vlessforu/vpn/data/SubscriptionFilterStore.smali"))
+if len(store_matches) != 1:
+    raise SystemExit(f"Expected one SubscriptionFilterStore, found {len(store_matches)}")
+store_path = store_matches[0]
+store_text = store_path.read_text(encoding="utf-8")
+if ".method public static getMode()Ljava/lang/String;" not in store_text:
+    store_text += r"""
+
+.method public static getMode()Ljava/lang/String;
+    .locals 3
+    invoke-static {}, Lcom/vlessforu/vpn/data/Prefs;->getMmkv()Lcom/tencent/mmkv/MMKV;
+    move-result-object v0
+    const-string v1, "source_filter_mode"
+    const-string v2, "legacy"
+    invoke-virtual {v0, v1, v2}, Lcom/tencent/mmkv/MMKV;->decodeString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+    move-result-object v0
+    return-object v0
+.end method
+"""
+if ".method public static setManualMode(Ljava/lang/String;)V" not in store_text:
+    store_text += r"""
+
+.method public static setManualMode(Ljava/lang/String;)V
+    .locals 2
+    invoke-static {}, Lcom/vlessforu/vpn/data/Prefs;->getMmkv()Lcom/tencent/mmkv/MMKV;
+    move-result-object v0
+    const-string v1, "source_filter_manual_mode"
+    invoke-virtual {v0, v1, p0}, Lcom/tencent/mmkv/MMKV;->encode(Ljava/lang/String;Ljava/lang/String;)Z
+    const-string v1, "source_filter_mode"
+    invoke-virtual {v0, v1, p0}, Lcom/tencent/mmkv/MMKV;->encode(Ljava/lang/String;Ljava/lang/String;)Z
+    return-void
+.end method
+"""
+store_path.write_text(store_text, encoding="utf-8")
+
 def replace_method(source, signature, replacement):
     start = source.find(signature)
     if start < 0:
