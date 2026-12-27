@@ -212,14 +212,6 @@ jobs:
           grep -F -A1 'check-cast v6, Ljava/lang/String;' output/decoded/smali*/com/vlessforu/vpn/ui/MainViewModel\$\$ExternalSyntheticLambda1.smali | grep -F 'const-string v7, "__refresh_all__"' >/dev/null
           # Validate WARP/VPN control order, unique pool IDs, WARP auto-select, and source-safe ping persistence.
           python3 -m py_compile tools/vlessforu-build/patch_warp_mode.py tools/vlessforu-build/patch_scan_all.py tools/vlessforu-build/patch_scan_coordinator.py tools/vlessforu-build/patch_warp_ui_controls.py tools/vlessforu-build/patch_all_servers_semantics.py tools/vlessforu-build/patch_virtual_all_servers.py tools/vlessforu-build/patch_original_four_mode_selector.py
-          if grep -F 'WarpModeToggle;->Show' output/decoded/smali*/com/vlessforu/vpn/ui/components/ModeBarKt.smali; then
-            echo "Separate WARP row remains in ModeBar" >&2
-            exit 1
-          fi
-          if grep -F 'AutoModeToggle;->Show' output/decoded/smali*/com/vlessforu/vpn/ui/components/ModeBarKt.smali; then
-            echo "Separate Auto row remains in ModeBar" >&2
-            exit 1
-          fi
           if grep -F 'WarpModeToggle;->Show' output/decoded/smali*/com/vlessforu/vpn/ui/components/ModeBarKt\$\$ExternalSyntheticLambda0.smali; then
             echo "WARP toggle is still inside the filter/+ row" >&2
             exit 1
@@ -228,10 +220,6 @@ jobs:
           grep -F 'warp_subscription_tap_allowed' output/decoded/smali*/com/vlessforu/vpn/ui/MainViewModel\$\$ExternalSyntheticLambda1.smali >/dev/null
           grep -F 'warp_filter_tap_allowed' output/decoded/smali*/com/vlessforu/vpn/ui/MainViewModel\$\$ExternalSyntheticLambda1.smali >/dev/null
           grep -F 'BoxKt;->maybeCachedBoxMeasurePolicy' output/decoded/smali*/com/vlessforu/vpn/ui/components/ModeBarKt\$\$ExternalSyntheticLambda0.smali >/dev/null
-          grep -F 'FourModeSwitchContent' output/decoded/smali_classes3/com/vlessforu/vpn/ui/components/ModeSwitchHelperKt.smali >/dev/null
-          grep -F 'ModeSelectCallback' output/decoded/smali/com/vlessforu/vpn/ui/ModeSelectCallback.smali >/dev/null
-          grep -F 'SubscriptionFilterStore;->setManualMode' output/decoded/smali/com/vlessforu/vpn/data/ModeState.smali >/dev/null
-          grep -F 'WarpMode;->setEnabled' output/decoded/smali/com/vlessforu/vpn/data/ModeState.smali >/dev/null
           grep -F 'poolId(Lcom/vlessforu/vpn/data/Subscription;Lcom/vlessforu/vpn/core/ServerProfile;)' output/decoded/smali*/com/vlessforu/vpn/data/WarpProfile.smali >/dev/null
           grep -F 'copyWithPoolId' output/decoded/smali*/com/vlessforu/vpn/data/WarpProfile.smali >/dev/null
           grep -F 'mapPingsForSubscription' output/decoded/smali*/com/vlessforu/vpn/data/WarpProfile.smali >/dev/null
@@ -333,21 +321,6 @@ jobs:
           grep -F 'РЕЖИМ VPN' output/decoded/smali*/com/vlessforu/vpn/ui/WarpModeToggle.smali >/dev/null
           grep -F 'WireGuard / AmneziaWG' output/decoded/smali*/com/vlessforu/vpn/ui/WarpModeToggle.smali >/dev/null
           grep -F 'VLESS / VMess / Trojan' output/decoded/smali*/com/vlessforu/vpn/ui/WarpModeToggle.smali >/dev/null
-          python3 - <<'PY'
-          from pathlib import Path
-          root = Path("output/decoded")
-          modebar = (root / "smali/com/vlessforu/vpn/ui/components/ModeBarKt.smali").read_text(encoding="utf-8")
-          layout = (root / "smali/com/vlessforu/vpn/ui/components/ModeBarKt$ExternalSyntheticLambda0.smali").read_text(encoding="utf-8")
-          helper = (root / "smali_classes3/com/vlessforu/vpn/ui/components/ModeSwitchHelperKt.smali").read_text(encoding="utf-8")
-          assert "WarpModeToggle;->Show" not in modebar, "Separate WARP row remains"
-          assert "AutoModeToggle;->Show" not in modebar, "Separate Auto row remains"
-          assert "WarpModeToggle;->Show" not in layout, "WARP row remains inside filter/+ layout"
-          assert layout.count("ServerCardKt;->ModeToggleSwitch") == 2, "Original selector callsites changed"
-          for label in ('"WARP"', '"Blacklist"', '"Whitelist"', '"Auto"'):
-              assert label in helper, f"Missing selector label: {label}"
-          assert "FourModeSwitchContent" in helper, "Four-mode renderer missing"
-          print("Original selector validation passed: four labels, original callsites, no separate mode rows.")
-          PY
                     # Final architecture: no synthetic aggregate subscription; each real source
           # owns a persistent scan-enabled flag. This must run after legacy patchers.
           python3 -m py_compile tools/vlessforu-build/patch_subscription_scan_toggles.py
@@ -371,6 +344,26 @@ jobs:
           cp -a output/mode-helper/smali/. output/decoded/smali_classes3/
           python3 -m py_compile tools/vlessforu-build/patch_original_four_mode_selector.py
           python3 tools/vlessforu-build/patch_original_four_mode_selector.py output/decoded
+          python3 - <<'PY'
+          from pathlib import Path
+          root = Path("output/decoded")
+          modebar = (root / "smali/com/vlessforu/vpn/ui/components/ModeBarKt.smali").read_text(encoding="utf-8")
+          layout = (root / "smali/com/vlessforu/vpn/ui/components/ModeBarKt$ExternalSyntheticLambda0.smali").read_text(encoding="utf-8")
+          helper = (root / "smali_classes3/com/vlessforu/vpn/ui/components/ModeSwitchHelperKt.smali").read_text(encoding="utf-8")
+          state = (root / "smali/com/vlessforu/vpn/data/ModeState.smali").read_text(encoding="utf-8")
+          callback = (root / "smali/com/vlessforu/vpn/ui/ModeSelectCallback.smali").read_text(encoding="utf-8")
+          assert "WarpModeToggle;->Show" not in modebar, "Separate WARP row remains"
+          assert "AutoModeToggle;->Show" not in modebar, "Separate Auto row remains"
+          assert "WarpModeToggle;->Show" not in layout, "WARP row remains inside filter/+ layout"
+          assert layout.count("ServerCardKt;->ModeToggleSwitch") == 2, "Original selector callsites changed"
+          for label in ('"WARP"', '"Blacklist"', '"Whitelist"', '"Auto"'):
+              assert label in helper, f"Missing selector label: {label}"
+          assert "FourModeSwitchContent" in helper, "Four-mode renderer missing"
+          assert "SubscriptionFilterStore;->setManualMode" in state
+          assert "WarpMode;->setEnabled" in state
+          assert "ModeState;->setMode" in callback
+          print("Original selector validation passed: four labels, original callsites, persisted modes, no separate mode rows.")
+          PY
           python3 - <<'PY'
           from pathlib import Path
           root = Path("output/decoded")
