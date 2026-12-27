@@ -617,7 +617,7 @@ jobs:
           for path in Path("output/ui-test-decoded").glob("smali*"):
               for candidate in path.rglob("*.smali"):
                   src = candidate.read_text(encoding="utf-8", errors="replace")
-                  if "->WelcomeDialog(" in src:
+                  if "Lcom/vlessforu/vpn/ui/components/ServerCardKt;->WelcomeDialog(" in src:
                       matches.append((candidate, src))
           if len(matches) != 1:
               raise SystemExit(f"Expected one WelcomeDialog call site for UI test, found {[str(x[0]) for x in matches]}")
