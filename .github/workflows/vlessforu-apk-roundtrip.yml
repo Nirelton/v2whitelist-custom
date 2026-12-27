@@ -399,10 +399,14 @@ jobs:
           nl -ba output/decoded/smali/com/vlessforu/vpn/data/ServerRepository.smali | sed -n '3615,3690p'
           echo "===== ServerRepository exception region inventory ====="
           grep -nE '^\.method |^\.catch|^:try_|^:catch' output/decoded/smali/com/vlessforu/vpn/data/ServerRepository.smali | tail -n 100
-          if ! apktool b --verbose --aapt "$RUNNER_TEMP/aapt2" output/decoded -o output/vlessforu-custom-unsigned.apk > output/apktool-build.log 2>&1; then
-            cat output/apktool-build.log
-            exit 1
-          fi
+          set +e
+          apktool b --verbose --aapt "$RUNNER_TEMP/aapt2" output/decoded -o output/vlessforu-custom-unsigned.apk > output/apktool-build.log 2>&1
+          apktool_status=$?
+          set -e
+          echo "APKTOOL_BUILD_EXIT=$apktool_status"
+          ls -lh output/apktool-build.log output/decoded/smali/com/vlessforu/vpn/ui/FourModeSelector*.smali
+          cat output/apktool-build.log
+          test "$apktool_status" -eq 0
 
       - name: Compile headless Yandex WebView helper
         shell: bash
@@ -563,5 +567,6 @@ jobs:
             output/SHA256SUMS.txt
             output/android-runtime-smoke.log
             output/emulator.log
+            output/apktool-build.log
           compression-level: 0
           retention-days: 7
