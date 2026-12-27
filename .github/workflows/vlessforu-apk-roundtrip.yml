@@ -477,7 +477,7 @@ jobs:
           apktool_status=$?
           set -e
           echo "APKTOOL_BUILD_EXIT=$apktool_status"
-          ls -lh output/apktool-build.log output/decoded/smali/com/vlessforu/vpn/ui/FourModeSelector*.smali
+          ls -lh output/apktool-build.log output/decoded/smali_classes3/com/vlessforu/vpn/ui/components/ModeSwitchHelperKt.smali
           cat output/apktool-build.log
           test "$apktool_status" -eq 0
 
