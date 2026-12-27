@@ -17,17 +17,19 @@ source = path.read_text(encoding="utf-8")
 
 # Insert a third, narrow, weighted Spacer after the two original selector
 # segments. It uses only Compose/Foundation classes already present in stock.
-anchor = """    const/4 v15, 0x1
-
-    invoke-virtual {v7, v15}, Landroidx/compose/runtime/GapComposer;->end(Z)V
-
-    invoke-virtual {v7, v15}, Landroidx/compose/runtime/GapComposer;->end(Z)V
-
-    invoke-virtual {v7, v15}, Landroidx/compose/runtime/GapComposer;->end(Z)V
-
-    goto :goto_1a"""
-if source.count(anchor) != 1:
-    raise SystemExit(f"Expected one exact end-of-selector insertion point, found {source.count(anchor)}")
+import re
+branch_start = source.find(":pswitch_1")
+branch_end = source.find(":pswitch_2", branch_start)
+if branch_start < 0 or branch_end < 0:
+    raise SystemExit("Stock selector composition branch was not found")
+goto = source.rfind("goto :goto_1a", branch_start, branch_end)
+end_calls = list(re.finditer(
+    r"invoke-virtual \\{v7, v15\\}, Landroidx/compose/runtime/GapComposer;->end\\(Z\\)V",
+    source[branch_start:goto],
+))
+if len(end_calls) != 3:
+    raise SystemExit(f"Expected three closing composition nodes, found {len(end_calls)}")
+insert_at = branch_start + end_calls[-1].start()
 
 button = """    const/4 v15, 0x1
 
@@ -69,7 +71,7 @@ button = """    const/4 v15, 0x1
     invoke-virtual {v7, v15}, Landroidx/compose/runtime/GapComposer;->end(Z)V
 
     goto :goto_1a"""
-source = source.replace(anchor, button, 1)
+source = source[:insert_at] + button + source[insert_at:]
 
 callback_rel = Path("com/vlessforu/vpn/ui/components/EmptyModeButtonCallback.smali")
 callback_path = None
