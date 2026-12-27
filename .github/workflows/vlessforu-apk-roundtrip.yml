@@ -54,11 +54,6 @@ jobs:
         uses: android-actions/setup-android@v3
         with:
           packages: platform-tools
-      - name: Set up Gradle for Compose helper
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: "9.5.0"
-
       - name: Install build tools and Apktool
         shell: bash
         run: |
@@ -73,23 +68,6 @@ jobs:
           apktool --version
           apktool if "$ANDROID_HOME/platforms/android-35/android.jar" -t android35
           echo "$ANDROID_HOME/build-tools/35.0.0" >> "$GITHUB_PATH"
-
-      - name: Build four-mode Compose renderer
-        shell: bash
-        run: |
-          set -euo pipefail
-          gradle --no-daemon -p tools/vlessforu-build/mode-switch-helper :helper:assembleRelease
-          mkdir -p output/mode-helper/dex output/mode-helper/smali
-          unzip -p tools/vlessforu-build/mode-switch-helper/helper/build/outputs/aar/helper-release.aar classes.jar > output/mode-helper/classes.jar
-          test -s output/mode-helper/classes.jar
-          "$ANDROID_HOME/build-tools/36.0.0/d8" --min-api 26 --lib "$ANDROID_HOME/platforms/android-36/android.jar" --output output/mode-helper/dex output/mode-helper/classes.jar
-          curl -fL --retry 4 --retry-all-errors "https://github.com/baksmali/smali/releases/download/3.0.10/baksmali-3.0.10-fat-release.jar" -o output/mode-helper/baksmali.jar
-          java -jar output/mode-helper/baksmali.jar disassemble output/mode-helper/dex/classes.dex -o output/mode-helper/smali
-          python3 tools/vlessforu-build/normalize_compose_helper_abi.py output/mode-helper/smali
-          helper="output/mode-helper/smali/com/vlessforu/vpn/ui/components/ModeSwitchHelperKt.smali"
-          test -s "$helper"
-          grep -F 'FourModeSwitchContent' "$helper"
-          grep -E 'Landroidx/compose/runtime/(GapComposer|Composer);I\)V' "$helper"
 
       - name: Decode and apply custom stability patch
         shell: bash
@@ -341,38 +319,25 @@ jobs:
           # with a direct WARP-only inline delete control after all legacy patchers.
           python3 -m py_compile tools/vlessforu-build/patch_local_tunnel_delete_button.py
           python3 tools/vlessforu-build/patch_local_tunnel_delete_button.py output/decoded
-          # Apply the final selector after every legacy UI patcher so none can replace it.
-          mkdir -p output/decoded/smali_classes3
-          cp -a output/mode-helper/smali/. output/decoded/smali_classes3/
+          # Apply the visual-only four-position selector after all legacy UI patchers.
           python3 -m py_compile tools/vlessforu-build/patch_original_four_mode_selector.py
           python3 tools/vlessforu-build/patch_original_four_mode_selector.py output/decoded
-          python3 tools/vlessforu-build/verify_compose_linkage.py output/decoded output/decoded/smali_classes3/com/vlessforu/vpn/ui/components/ModeSwitchHelperKt.smali
           python3 - <<'PY'
           from pathlib import Path
           root = Path("output/decoded")
-          modebar = (root / "smali/com/vlessforu/vpn/ui/components/ModeBarKt.smali").read_text(encoding="utf-8")
           layout = (root / ("smali/com/vlessforu/vpn/ui/components/ModeBarKt" + chr(36) * 2 + "ExternalSyntheticLambda0.smali")).read_text(encoding="utf-8")
-          helper = (root / "smali_classes3/com/vlessforu/vpn/ui/components/ModeSwitchHelperKt.smali").read_text(encoding="utf-8")
           state = (root / "smali/com/vlessforu/vpn/data/ModeState.smali").read_text(encoding="utf-8")
           callback = (root / "smali/com/vlessforu/vpn/ui/ModeSelectCallback.smali").read_text(encoding="utf-8")
-          store_paths = list(root.glob("smali*/com/vlessforu/vpn/data/SubscriptionFilterStore.smali"))
-          assert len(store_paths) == 1, f"Expected one SubscriptionFilterStore, found {len(store_paths)}"
-          store = store_paths[0].read_text(encoding="utf-8")
-          assert "WarpModeToggle;->Show" not in modebar, "Separate WARP row remains"
-          assert "AutoModeToggle;->Show" not in modebar, "Separate Auto row remains"
-          assert "WarpModeToggle;->Show" not in layout, "WARP row remains inside filter/+ layout"
+          card = (root / "smali/com/vlessforu/vpn/ui/components/ServerCardKt.smali").read_text(encoding="utf-8")
+          content = (root / "smali/androidx/compose/foundation/text/TextFieldScrollKt" + chr(36) * 2 + "ExternalSyntheticLambda0.smali").read_text(encoding="utf-8")
           assert layout.count("ServerCardKt;->ModeToggleSwitch") == 2, "Original selector callsites changed"
-          for label in ('"WARP"', '"Blacklist"', '"Whitelist"', '"Auto"'):
-              assert label in helper, f"Missing selector label: {label}"
-          assert "FourModeSwitchContent" in helper, "Four-mode renderer missing"
-          assert "SubscriptionFilterStore;->setManualMode" in state
-          assert ".method public static getMode()Ljava/lang/String;" in store
-          assert ".method public static setMode(Ljava/lang/String;)V" in store
-          assert ".method public static setManualMode(Ljava/lang/String;)V" in store
-          assert "source_filter_manual_mode" in store and "source_filter_mode" in store
-          assert "WarpMode;->setEnabled" in state
-          assert "ModeState;->setMode" in callback
-          print("Original selector validation passed: four labels, original callsites, persisted modes, no separate mode rows.")
+          assert "ModeState;->getMode()I" in card, "Animated selector is not bound to four-position state"
+          assert "ModeState;->nextMode()V" in callback, "Selector click does not advance its state"
+          assert "0x40800000" in content, "Indicator is not quarter-width"
+          assert "IconKt;->Icon-ww6aTOc" not in content, "Original icons were not removed"
+          assert "TextKt;->Text-Nvy7gAk" not in content, "Original labels were not removed"
+          assert "ModeSwitchHelperKt" not in card, "External helper must not be used"
+          print("Four-position selector validation passed: native stock Compose renderer, blank segments, quarter-width indicator.")
           PY
           python3 - <<'PY'
           from pathlib import Path
@@ -585,14 +550,13 @@ jobs:
           test "$dex_count" -ge 1
           mkdir -p output/final-decoded
           apktool d -f output/vlessforu-custom.apk -t android35 -o output/final-decoded
-          helper="$(find output/final-decoded/smali* -path '*/com/vlessforu/vpn/ui/components/ModeSwitchHelperKt.smali' -print -quit)"
-          test -n "$helper"
-          python3 tools/vlessforu-build/verify_compose_linkage.py output/final-decoded "$helper"
-          if grep -R -F 'Dp;->constructor-impl(F)F' output/final-decoded/smali*; then
-            echo "Forbidden stripped Compose Dp constructor reference survived final APK" >&2
+          grep -F 'ModeState;->getMode()I' output/final-decoded/smali*/com/vlessforu/vpn/ui/components/ServerCardKt.smali >/dev/null
+          grep -F 'ModeState;->nextMode()V' output/final-decoded/smali*/com/vlessforu/vpn/ui/ModeSelectCallback.smali >/dev/null
+          grep -F '0x40800000' output/final-decoded/smali*/androidx/compose/foundation/text/TextFieldScrollKt\$\$ExternalSyntheticLambda0.smali >/dev/null
+          if grep -R -F 'ModeSwitchHelperKt' output/final-decoded/smali*; then
+            echo "Forbidden separately compiled Compose helper remains in APK" >&2
             exit 1
           fi
-          grep -F 'ModeSwitchHelperKt;->FourModeSwitchContent' output/final-decoded/smali*/com/vlessforu/vpn/ui/components/ServerCardKt.smali >/dev/null
           grep -F 'versionName: 3.1.1' output/final-decoded/apktool.yml >/dev/null
           grep -F 'versionCode: 311' output/final-decoded/apktool.yml >/dev/null
           sha256sum output/vlessforu-custom.apk | tee output/SHA256SUMS.txt
