@@ -154,10 +154,10 @@ pe = invoke_body.find(":pswitch_2", ps)
 if ps < 0 or pe < 0:
     raise SystemExit("FAIL: stock selector content lambda branch not found")
 branch = invoke_body[ps:pe]
-old_width = "    const/high16 v7, 0x40000000    # 2.0f\n\n    .line 721\n    .line 722\n    div-float/2addr v0, v7"
-new_width = "    const/high16 v7, 0x40800000    # 4.0f\n\n    .line 721\n    .line 722\n    div-float/2addr v0, v7"
-if old_width not in branch:
-    raise SystemExit("FAIL: original half-width indicator calculation changed")
+old_width = "    const/high16 v7, 0x40000000    # 2.0f"
+new_width = "    const/high16 v7, 0x40800000    # 4.0f"
+if branch.count(old_width) != 1:
+    raise SystemExit(f"FAIL: expected one half-width indicator divisor, found {branch.count(old_width)}")
 branch = branch.replace(old_width, new_width, 1)
 
 # The original two labels and icons are intentionally blank at this stage.
