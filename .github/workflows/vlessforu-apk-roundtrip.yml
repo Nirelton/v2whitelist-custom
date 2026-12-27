@@ -62,7 +62,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          sdkmanager "platform-tools" "platforms;android-35" "platforms;android-36" "build-tools;35.0.0"
+          sdkmanager "platform-tools" "platforms;android-35" "platforms;android-36" "build-tools;35.0.0" "build-tools;36.0.0"
           sudo apt-get update
           curl -fL --retry 4 --retry-all-errors \
             "https://github.com/iBotPeaches/Apktool/releases/download/v3.0.3/apktool_3.0.3.jar" \
@@ -81,8 +81,8 @@ jobs:
           mkdir -p output/mode-helper/dex output/mode-helper/smali
           unzip -p tools/vlessforu-build/mode-switch-helper/helper/build/outputs/aar/helper-release.aar classes.jar > output/mode-helper/classes.jar
           test -s output/mode-helper/classes.jar
-          "$ANDROID_HOME/build-tools/35.0.0/d8" --min-api 26 --lib "$ANDROID_HOME/platforms/android-36/android.jar" --output output/mode-helper/dex output/mode-helper/classes.jar
-          curl -fL --retry 4 --retry-all-errors "https://repo1.maven.org/maven2/org/smali/baksmali/3.0.3/baksmali-3.0.3.jar" -o output/mode-helper/baksmali.jar
+          "$ANDROID_HOME/build-tools/36.0.0/d8" --min-api 26 --lib "$ANDROID_HOME/platforms/android-36/android.jar" --output output/mode-helper/dex output/mode-helper/classes.jar
+          curl -fL --retry 4 --retry-all-errors "https://github.com/baksmali/smali/releases/download/v3.0.10/baksmali-3.0.10-fat-release.jar" -o output/mode-helper/baksmali.jar
           java -jar output/mode-helper/baksmali.jar disassemble output/mode-helper/dex/classes.dex -o output/mode-helper/smali
           helper="output/mode-helper/smali/com/vlessforu/vpn/ui/components/ModeSwitchHelperKt.smali"
           test -s "$helper"
