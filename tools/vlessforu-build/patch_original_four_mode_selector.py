@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Restore the stock animated selector and turn it into a blank four-position cycle."""
+"""Restore the stock animated selector as four blank, directly selectable positions."""
 from pathlib import Path
 import re
 import sys
@@ -91,14 +91,68 @@ callback = r""".class public final Lcom/vlessforu/vpn/ui/ModeSelectCallback;
     return-void
 .end method
 
+# The legacy two large parent hit areas are inert. Four child hit areas below
+# own selection, so a parent click can never cycle or override a quarter tap.
 .method public bridge synthetic invoke(Ljava/lang/Object;)Ljava/lang/Object;
     .locals 1
-    invoke-static {}, Lcom/vlessforu/vpn/data/ModeState;->nextMode()V
     sget-object v0, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;
     return-object v0
 .end method
 """
 write(smali / "com/vlessforu/vpn/ui/ModeSelectCallback.smali", callback)
+
+hit_actions = r""".class public final Lcom/vlessforu/vpn/ui/ModeSelectAction;
+.super Ljava/lang/Object;
+.implements Lkotlin/jvm/functions/Function0;
+
+.field private final index:I
+
+.method public constructor <init>(I)V
+    .locals 0
+    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+    iput p1, p0, Lcom/vlessforu/vpn/ui/ModeSelectAction;->index:I
+    return-void
+.end method
+
+.method public bridge synthetic invoke()Ljava/lang/Object;
+    .locals 1
+    iget v0, p0, Lcom/vlessforu/vpn/ui/ModeSelectAction;->index:I
+    invoke-static {v0}, Lcom/vlessforu/vpn/data/ModeState;->setMode(I)V
+    sget-object v0, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;
+    return-object v0
+.end method
+"""
+write(smali / "com/vlessforu/vpn/ui/ModeSelectAction.smali", hit_actions)
+
+# Each of the two stock half-segments contains an inner Row with an Icon and
+# a Text child. Replace those four child composables with two equal clickable
+# spacers per half, yielding four true quarter-width hit targets.
+hit_area = r""".class public final Lcom/vlessforu/vpn/ui/ModeHitArea;
+.super Ljava/lang/Object;
+
+.method public static final show(ILandroidx/compose/ui/Modifier;Landroidx/compose/runtime/GapComposer;I)V
+    .locals 5
+    new-instance v0, Landroidx/compose/foundation/layout/LayoutWeightElement;
+    const/high16 v1, 0x3f000000    # 0.5f
+    const/4 v2, 0x1
+    invoke-direct {v0, v1, v2}, Landroidx/compose/foundation/layout/LayoutWeightElement;-><init>(FZ)V
+    invoke-interface {v0, p1}, Landroidx/compose/ui/Modifier;->then(Landroidx/compose/ui/Modifier;)Landroidx/compose/ui/Modifier;
+    move-result-object v0
+    sget-object v1, Landroidx/compose/foundation/layout/SizeKt;->FillWholeMaxHeight:Landroidx/compose/foundation/layout/FillElement;
+    invoke-interface {v0, v1}, Landroidx/compose/ui/Modifier;->then(Landroidx/compose/ui/Modifier;)Landroidx/compose/ui/Modifier;
+    move-result-object v0
+    new-instance v1, Lcom/vlessforu/vpn/ui/ModeSelectAction;
+    invoke-direct {v1, p0}, Lcom/vlessforu/vpn/ui/ModeSelectAction;-><init>(I)V
+    const/4 v2, 0x0
+    const/4 v3, 0x0
+    const/16 v4, 0xf
+    invoke-static {v0, v2, v3, v3, v1, v4}, Landroidx/compose/foundation/ImageKt;->clickable-oSLSa3U$default(Landroidx/compose/ui/Modifier;ZLjava/lang/String;Landroidx/compose/ui/semantics/Role;Lkotlin/jvm/functions/Function0;I)Landroidx/compose/ui/Modifier;
+    move-result-object v0
+    invoke-static {p2, v0}, Landroidx/compose/foundation/layout/OffsetKt;->Spacer(Landroidx/compose/runtime/GapComposer;Landroidx/compose/ui/Modifier;)V
+    return-void
+.end method
+"""
+write(smali / "com/vlessforu/vpn/ui/ModeHitArea.smali", hit_area)
 
 # Keep the stock 248dp x 34dp animated selector. Replace its Boolean target
 # with the snapshot-backed index 0..3, and replace the old callback with a
@@ -149,6 +203,8 @@ write(server_path, server)
 content_path, content = read("androidx/compose/foundation/text/TextFieldScrollKt$$ExternalSyntheticLambda0.smali")
 invoke_sig = ".method public final invoke(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"
 ma, mb, invoke_body = method_region(content, invoke_sig)
+# Four scratch registers are needed by the replacement composable calls.
+invoke_body = invoke_body.replace(".locals 63", ".locals 65", 1)
 ps = invoke_body.find(":pswitch_1")
 pe = invoke_body.find(":pswitch_2", ps)
 if ps < 0 or pe < 0:
@@ -161,20 +217,37 @@ if branch.count(old_width) != 1:
 branch = branch.replace(old_width, new_width, 1)
 
 # The original two labels and icons are intentionally blank at this stage.
+def replace_icon(match):
+    idx = replace_icon.count
+    replace_icon.count += 1
+    # Icon's composer argument is v20 in the stock selector lambda.
+    return (f"    const/16 v63, 0x{idx * 2:x}\\n"
+            f"    const/4 v64, 0x0\\n"
+            "    invoke-static {v63, v5, v20, v64}, Lcom/vlessforu/vpn/ui/ModeHitArea;->show(ILandroidx/compose/ui/Modifier;Landroidx/compose/runtime/GapComposer;I)V\\n")
+replace_icon.count = 0
 branch, icon_count = re.subn(
-    r"(?m)^\s*invoke-static/range \{v15 \.\. v22\}, "
-    r"Landroidx/compose/material3/IconKt;->Icon-ww6aTOc\([^\n]*\)V\s*\n",
-    "",
+    r"(?m)^\\s*invoke-static/range \\{v15 \\.\\. v22\\}, "
+    r"Landroidx/compose/material3/IconKt;->Icon-ww6aTOc\\([^\\n]*\\)V\\s*\\n",
+    replace_icon,
     branch
 )
+def replace_text(match):
+    idx = replace_text.count
+    replace_text.count += 1
+    # Text's composer argument is v59 in the stock selector lambda.
+    return (f"    const/16 v63, 0x{idx * 2 + 1:x}\\n"
+            f"    const/4 v64, 0x0\\n"
+            "    invoke-static {v63, v5, v59, v64}, Lcom/vlessforu/vpn/ui/ModeHitArea;->show(ILandroidx/compose/ui/Modifier;Landroidx/compose/runtime/GapComposer;I)V\\n")
+replace_text.count = 0
 branch, text_count = re.subn(
-    r"(?m)^\s*invoke-static/range \{v41 \.\. v62\}, "
-    r"Landroidx/compose/material3/TextKt;->Text-Nvy7gAk\([^\n]*\)V\s*\n",
-    "",
+    r"(?m)^\\s*invoke-static/range \\{v41 \\.\\. v62\\}, "
+    r"Landroidx/compose/material3/TextKt;->Text-Nvy7gAk\\([^\\n]*\\)V\\s*\\n",
+    replace_text,
     branch
 )
 if icon_count != 2 or text_count != 2:
-    raise SystemExit(f"FAIL: expected 2 icons and 2 labels to blank; found icons={icon_count}, labels={text_count}")
+    raise SystemExit(f"FAIL: expected 2 icon and 2 text slots for four hit areas; found icons={icon_count}, texts={text_count}")
+
 invoke_body = invoke_body[:ps] + branch + invoke_body[pe:]
 content = content[:ma] + invoke_body + content[mb:]
 write(content_path, content)
@@ -207,7 +280,8 @@ if "WarpModeToggle;->Show" in layout or "AutoModeToggle;->Show" in layout:
 
 # Fail closed on the exact visual-only four-position implementation.
 assert "ModeState;->getMode()I" in server_path.read_text(encoding="utf-8")
-assert "ModeState;->nextMode()V" in (smali / "com/vlessforu/vpn/ui/ModeSelectCallback.smali").read_text(encoding="utf-8")
+assert "ModeState;->setMode(I)V" in (smali / "com/vlessforu/vpn/ui/ModeSelectAction.smali").read_text(encoding="utf-8")
+assert "ModeHitArea;->show" in content_path.read_text(encoding="utf-8")
 assert "0x40800000    # 4.0f" in content_path.read_text(encoding="utf-8")
 assert "ModeSwitchHelperKt" not in server_path.read_text(encoding="utf-8")
 print(f"PASS: restored stock selector as four blank positions; 1/4-width animated indicator; labels/icons removed ({text_count}/{icon_count}); standalone WARP/Auto rows removed (WARP={warp_count}, Auto={auto_count}).")
