@@ -284,6 +284,8 @@ clear_manual = r""".method public static clearManualOverride()V
     .locals 5
     const/4 v0, 0x0
     sput-object v0, Lcom/vlessforu/vpn/net/NetworkProbe;->manualOverride:Lcom/vlessforu/vpn/net/NetworkProbe$ManualOverride;
+    const-wide/16 v0, 0x0
+    sput-wide v0, Lcom/vlessforu/vpn/net/NetworkProbe;->lastRefreshAtMs:J
     sget-object v1, Lcom/vlessforu/vpn/data/Prefs;->INSTANCE:Lcom/vlessforu/vpn/data/Prefs;
     sget-object v2, Lcom/vlessforu/vpn/data/Prefs;->$delegatedProperties:[Lkotlin/reflect/KProperty;
     sget-object v3, Lcom/vlessforu/vpn/data/Prefs;->manualWhitelist$delegate:Lkotlinx/coroutines/internal/Symbol;
