@@ -35,7 +35,19 @@ jobs:
           curl -fL --retry 4 --retry-all-errors "https://github.com/iBotPeaches/Apktool/releases/download/v3.0.3/apktool_3.0.3.jar" -o tools/apktool.jar
           java -jar tools/apktool.jar d -f input/original.apk -o output/decoded
           mkdir -p output/selector
-          find output/decoded/smali* -type f \\( -name 'ServerCardKt.smali' -o -name 'ModeBarKt.smali' -o -name 'ModeToggleSwitchKt*' -o -name 'SegmentedButtonDefaults*' -o -name 'TextFieldScrollKt*' \\) -print -exec cp --parents {} output/selector/ \\;
+          python3 - <<'PY'
+          from pathlib import Path
+          import shutil
+          root = Path('output/decoded')
+          out = Path('output/selector')
+          names = {'ServerCardKt.smali', 'ModeBarKt.smali'}
+          prefixes = ('ModeToggleSwitchKt', 'SegmentedButtonDefaults', 'TextFieldScrollKt')
+          for p in root.glob('smali*/**/*.smali'):
+              if p.name in names or p.name.startswith(prefixes):
+                  dest = out / p.relative_to(root)
+                  dest.parent.mkdir(parents=True, exist_ok=True)
+                  shutil.copy2(p, dest)
+          PY
           grep -R -n -E 'ModeToggleSwitch|SwitchRow|SegmentedButtonDefaults' output/selector > output/selector-index.txt || true
           cp output/decoded/AndroidManifest.xml output/selector/
           sha256sum input/original.apk > output/original-sha256.txt
