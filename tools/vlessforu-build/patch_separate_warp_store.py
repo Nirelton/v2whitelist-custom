@@ -473,6 +473,7 @@ assert "WarpProfile;->separateLocal" in store_body and "WarpProfile;->isAllWarp"
 _,_,pool=region(repo_src,pool_sig)
 assert "WarpProfile;->loadSeparate()Ljava/util/List;" in pool
 assert pool.index("WarpProfile;->loadSeparate()Ljava/util/List;") < pool.index(":scan_sources_loop")
-assert "SubscriptionFilterStore;->getManualMode()Ljava/lang/String;" in auto_cb_path.read_text(encoding="utf-8")
-assert "SubscriptionFilterStore;->setManualMode(Ljava/lang/String;)V" in mode_cb_path.read_text(encoding="utf-8")
+store_src=store_path.read_text(encoding="utf-8")
+assert ".method public static getManualMode()Ljava/lang/String;" in store_src
+assert ".method public static setManualMode(Ljava/lang/String;)V" in store_src
 print("WARP configs migrated from local storage into a dedicated MMKV list; WARP mode now scans only that list.")
