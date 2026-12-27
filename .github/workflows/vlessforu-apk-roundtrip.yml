@@ -87,7 +87,7 @@ jobs:
           helper="output/mode-helper/smali/com/vlessforu/vpn/ui/components/ModeSwitchHelperKt.smali"
           test -s "$helper"
           grep -F 'FourModeSwitchContent' "$helper"
-          grep -F 'Landroidx/compose/runtime/GapComposer;I)V' "$helper"
+          grep -E 'Landroidx/compose/runtime/(GapComposer|Composer);I\)V' "$helper"
 
       - name: Decode and apply custom stability patch
         shell: bash
