@@ -10,6 +10,12 @@ on:
       - ".github/workflows/vlessforu-apk-roundtrip.yml"
       - "tools/vlessforu-build/**"
   workflow_dispatch:
+  pull_request:
+    branches:
+      - rework/from-user-confirmed-539
+    paths:
+      - ".github/workflows/vlessforu-apk-roundtrip.yml"
+      - "tools/vlessforu-build/**"
 
 concurrency:
   group: vlessforu-3-custom-${{ github.ref }}
