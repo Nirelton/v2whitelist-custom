@@ -221,13 +221,13 @@ def replace_icon(match):
     idx = replace_icon.count
     replace_icon.count += 1
     # Icon's composer argument is v20 in the stock selector lambda.
-    return (f"    const/16 v63, 0x{idx * 2:x}\\n"
-            f"    const/4 v64, 0x0\\n"
-            "    invoke-static {v63, v5, v20, v64}, Lcom/vlessforu/vpn/ui/ModeHitArea;->show(ILandroidx/compose/ui/Modifier;Landroidx/compose/runtime/GapComposer;I)V\\n")
+    return (f"    const/16 v63, 0x{idx * 2:x}\n"
+            f"    const/4 v64, 0x0\n"
+            "    invoke-static {v63, v5, v20, v64}, Lcom/vlessforu/vpn/ui/ModeHitArea;->show(ILandroidx/compose/ui/Modifier;Landroidx/compose/runtime/GapComposer;I)V\n")
 replace_icon.count = 0
 branch, icon_count = re.subn(
     r"(?m)^\\s*invoke-static/range \\{v15 \\.\\. v22\\}, "
-    r"Landroidx/compose/material3/IconKt;->Icon-ww6aTOc\\([^\\n]*\\)V\\s*\\n",
+    r"Landroidx/compose/material3/IconKt;->Icon-ww6aTOc\\([^\n]*\\)V\\s*\n",
     replace_icon,
     branch
 )
@@ -235,13 +235,13 @@ def replace_text(match):
     idx = replace_text.count
     replace_text.count += 1
     # Text's composer argument is v59 in the stock selector lambda.
-    return (f"    const/16 v63, 0x{idx * 2 + 1:x}\\n"
-            f"    const/4 v64, 0x0\\n"
-            "    invoke-static {v63, v5, v59, v64}, Lcom/vlessforu/vpn/ui/ModeHitArea;->show(ILandroidx/compose/ui/Modifier;Landroidx/compose/runtime/GapComposer;I)V\\n")
+    return (f"    const/16 v63, 0x{idx * 2 + 1:x}\n"
+            f"    const/4 v64, 0x0\n"
+            "    invoke-static {v63, v5, v59, v64}, Lcom/vlessforu/vpn/ui/ModeHitArea;->show(ILandroidx/compose/ui/Modifier;Landroidx/compose/runtime/GapComposer;I)V\n")
 replace_text.count = 0
 branch, text_count = re.subn(
     r"(?m)^\\s*invoke-static/range \\{v41 \\.\\. v62\\}, "
-    r"Landroidx/compose/material3/TextKt;->Text-Nvy7gAk\\([^\\n]*\\)V\\s*\\n",
+    r"Landroidx/compose/material3/TextKt;->Text-Nvy7gAk\\([^\n]*\\)V\\s*\n",
     replace_text,
     branch
 )
