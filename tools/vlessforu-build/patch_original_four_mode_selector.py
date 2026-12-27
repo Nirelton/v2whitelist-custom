@@ -242,6 +242,39 @@ if ".method public static getMode()Ljava/lang/String;" not in store_text:
 elif 'const-string v1, "source_filter_mode"' not in store_text:
     raise SystemExit("FAIL: existing SubscriptionFilterStore.getMode does not read source_filter_mode")
 
+# WARP temporarily overrides the manual filter. Restore the last explicit
+# BLACK/WHITE choice when WARP is left or its final profile is removed.
+restore_previous = r""".method public static restorePreviousMode()V
+    .locals 3
+    invoke-static {}, Lcom/vlessforu/vpn/data/SubscriptionFilterStore;->getManualMode()Ljava/lang/String;
+    move-result-object v0
+    const-string v1, "legacy"
+    invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    move-result v2
+    if-eqz v2, :restore_mode_store
+    invoke-static {}, Lcom/vlessforu/vpn/data/Prefs;->getMmkv()Lcom/tencent/mmkv/MMKV;
+    move-result-object v0
+    const-string v1, "cached_is_whitelist_mode"
+    const/4 v2, 0x0
+    invoke-virtual {v0, v1, v2}, Lcom/tencent/mmkv/MMKV;->decodeBool(Ljava/lang/String;Z)Z
+    move-result v0
+    if-eqz v0, :restore_mode_black
+    const-string v0, "whitelist"
+    goto :restore_mode_store
+    :restore_mode_black
+    const-string v0, "blacklist"
+    :restore_mode_store
+    invoke-static {v0}, Lcom/vlessforu/vpn/data/SubscriptionFilterStore;->setMode(Ljava/lang/String;)V
+    const/4 v0, 0x0
+    invoke-static {v0}, Lcom/vlessforu/vpn/data/WarpMode;->setEnabled(Z)V
+    invoke-static {}, Lcom/vlessforu/vpn/data/ModeState;->syncFromStore()V
+    return-void
+.end method"""
+if ".method public static restorePreviousMode()V" not in store_text:
+    store_text = store_text.rstrip() + "\\n\\n" + restore_previous
+    write(store_path, store_text)
+
+
 callback = r""".class public final Lcom/vlessforu/vpn/ui/ModeSelectCallback;
 .super Ljava/lang/Object;
 .implements Lkotlin/jvm/functions/Function1;
@@ -321,6 +354,7 @@ hit_area = r""".class public final Lcom/vlessforu/vpn/ui/ModeHitArea;
     :mode_hit_click
     invoke-static/range {v0 .. v6}, Landroidx/compose/foundation/ImageKt;->clickable-oSLSa3U$default(Landroidx/compose/ui/Modifier;ZLjava/lang/String;Landroidx/compose/ui/semantics/Role;Lkotlin/jvm/functions/Function0;I)Landroidx/compose/ui/Modifier;
     move-result-object v0
+    move-object v1, v0
 
     # Render a real label in each quarter instead of a blank Spacer.
     if-nez p0, :mode_label_not_warp
@@ -339,9 +373,7 @@ hit_area = r""".class public final Lcom/vlessforu/vpn/ui/ModeHitArea;
     :mode_label_auto
     const-string v0, "AUTO"
     :mode_label_ready
-    move-object v1, v0
-    # The label occupies the same weighted/clickable segment.
-    move-object v1, v0
+    # v1 retains the weighted/clickable Modifier; v0 is the visible label.
     const-wide/16 v2, 0x0
     const-wide/16 v4, 0x0
     sget-object v6, Landroidx/compose/ui/text/font/FontWeight;->SemiBold:Landroidx/compose/ui/text/font/FontWeight;
@@ -382,7 +414,7 @@ write(smali / "com/vlessforu/vpn/ui/ModeHitArea.smali", hit_area)
 # Capture the live MainActivity for the selector's reconnect action. It is refreshed
 # on every Activity creation, so configuration changes never leave a stale owner.
 activity_path, activity_text = read("com/vlessforu/vpn/ui/MainActivity.smali")
-activity_sig = ".method protected onCreate(Landroid/os/Bundle;)V"
+activity_sig = ".method public final onCreate(Landroid/os/Bundle;)V"
 aa, ab, activity_body = method_region(activity_text, activity_sig)
 activity_super = "    invoke-super/range {p0 .. p1}, Landroidx/activity/ComponentActivity;->onCreate(Landroid/os/Bundle;)V"
 activity_call = "    invoke-static {p0}, Lcom/vlessforu/vpn/data/ModeState;->setActivity(Lcom/vlessforu/vpn/ui/MainActivity;)V"
