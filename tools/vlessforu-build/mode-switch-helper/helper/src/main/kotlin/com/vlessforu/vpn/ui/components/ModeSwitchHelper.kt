@@ -21,6 +21,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -32,7 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 private val selectorShape = RoundedCornerShape(14.dp)
-private val selectorLabels = listOf("WARP", "Blacklist", "Whitelist", "Auto")
+private val selectorLabels = listOf("", "", "", "")
 
 @Composable
 fun FourModeSwitchContent(
@@ -40,7 +42,7 @@ fun FourModeSwitchContent(
     onModeSelected: (Int) -> Unit,
     modifier: Modifier
 ) {
-    val selectedIndex = modeIndex.coerceIn(0, 3)
+    var selectedIndex by remember { mutableIntStateOf(0) }
     val colors = MaterialTheme.colorScheme
     val trackColor = colors.surfaceVariant.copy(alpha = 0.45f)
     val borderColor = colors.outlineVariant.copy(alpha = 0.35f)
@@ -80,7 +82,7 @@ fun FourModeSwitchContent(
                             .weight(1f)
                             .fillMaxHeight()
                             .clip(selectorShape)
-                            .clickable { onModeSelected(index) },
+                            .clickable { selectedIndex = index },
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
