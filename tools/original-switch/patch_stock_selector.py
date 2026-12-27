@@ -34,7 +34,7 @@ insert_at = branch_start + end_calls[-1].start()
 button = """    # Empty weighted button: narrow third slot inside the original selector Row.
     sget-object v60, Landroidx/compose/ui/Modifier$Companion;->$$INSTANCE:Landroidx/compose/ui/Modifier$Companion;
     const v61, 0x3df5c28f
-    const/4 v62, 0x1
+    const/16 v62, 0x1
     new-instance v0, Landroidx/compose/foundation/layout/LayoutWeightElement;
     invoke-direct {v0, v61, v62}, Landroidx/compose/foundation/layout/LayoutWeightElement;-><init>(FZ)V
     invoke-interface {v0, v60}, Landroidx/compose/ui/Modifier;->then(Landroidx/compose/ui/Modifier;)Landroidx/compose/ui/Modifier;
@@ -52,13 +52,14 @@ button = """    # Empty weighted button: narrow third slot inside the original s
     iget-wide v61, v61, Landroidx/compose/material3/ColorScheme;->outlineVariant:J
     invoke-static {v60, v61, v62, v0}, Landroidx/compose/foundation/ImageKt;->background-bw27NRU(Landroidx/compose/ui/Modifier;JLandroidx/compose/ui/graphics/Shape;)Landroidx/compose/ui/Modifier;
     move-result-object v60
-    new-instance v0, Lcom/vlessforu/vpn/ui/components/EmptyModeButtonCallback;
-    invoke-direct {v0}, Lcom/vlessforu/vpn/ui/components/EmptyModeButtonCallback;-><init>()V
-    const/4 v1, 0x0
-    const/4 v2, 0x0
-    const/4 v3, 0x0
-    const/16 v4, 0xf
-    invoke-static {v60, v1, v2, v3, v0, v4}, Landroidx/compose/foundation/ImageKt;->clickable-oSLSa3U$default(Landroidx/compose/ui/Modifier;ZLjava/lang/String;Landroidx/compose/ui/semantics/Role;Lkotlin/jvm/functions/Function0;I)Landroidx/compose/ui/Modifier;
+    move-object/from16 v57, v60
+    const/16 v58, 0x0
+    const/16 v59, 0x0
+    const/16 v60, 0x0
+    new-instance v61, Lcom/vlessforu/vpn/ui/components/EmptyModeButtonCallback;
+    invoke-direct {v61}, Lcom/vlessforu/vpn/ui/components/EmptyModeButtonCallback;-><init>()V
+    const/16 v62, 0xf
+    invoke-static/range {v57 .. v62}, Landroidx/compose/foundation/ImageKt;->clickable-oSLSa3U$default(Landroidx/compose/ui/Modifier;ZLjava/lang/String;Landroidx/compose/ui/semantics/Role;Lkotlin/jvm/functions/Function0;I)Landroidx/compose/ui/Modifier;
     move-result-object v60
     invoke-static {v7, v60}, Landroidx/compose/foundation/layout/OffsetKt;->Spacer(Landroidx/compose/runtime/GapComposer;Landroidx/compose/ui/Modifier;)V"""
 source = source[:insert_at] + button + source[insert_at:]
