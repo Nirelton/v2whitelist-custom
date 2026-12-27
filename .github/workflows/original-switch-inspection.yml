@@ -28,12 +28,20 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-      - name: Decode stock APK
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: |
+            platform-tools
+            platforms;android-35
+            build-tools;35.0.0
+      - name: Decode, patch and build stock APK
         shell: bash
         run: |
           set -euo pipefail
           curl -fL --retry 4 --retry-all-errors "https://github.com/iBotPeaches/Apktool/releases/download/v3.0.3/apktool_3.0.3.jar" -o tools/apktool.jar
           java -jar tools/apktool.jar d -f input/original.apk -o output/decoded
+          python3 -m py_compile tools/original-switch/patch_stock_selector.py
+          python3 tools/original-switch/patch_stock_selector.py output/decoded
           mkdir -p output/selector
           python3 - <<'PY'
           from pathlib import Path
@@ -48,12 +56,39 @@ jobs:
                   dest.parent.mkdir(parents=True, exist_ok=True)
                   shutil.copy2(p, dest)
           PY
-          grep -R -n -E 'ModeToggleSwitch|SwitchRow|SegmentedButtonDefaults' output/selector > output/selector-index.txt || true
+          grep -R -n -E 'ModeToggleSwitch|SwitchRow|SegmentedButtonDefaults|EmptyModeButtonCallback' output/selector > output/selector-index.txt || true
           cp output/decoded/AndroidManifest.xml output/selector/
           sha256sum input/original.apk > output/original-sha256.txt
+
+          java -jar tools/apktool.jar b output/decoded -o output/original-empty-button-unsigned.apk
+          BUILD_TOOLS="$ANDROID_HOME/build-tools/35.0.0"
+          "$BUILD_TOOLS/zipalign" -f -p 4 output/original-empty-button-unsigned.apk output/original-empty-button-aligned.apk
+          keytool -genkeypair -v -keystore output/test-debug.keystore -storepass android -alias androiddebugkey -keypass android -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000
+          "$BUILD_TOOLS/apksigner" sign --ks output/test-debug.keystore --ks-key-alias androiddebugkey --ks-pass pass:android --key-pass pass:android --out output/original-empty-button.apk output/original-empty-button-aligned.apk
+          "$BUILD_TOOLS/apksigner" verify --verbose --print-certs output/original-empty-button.apk
+          "$BUILD_TOOLS/aapt" dump badging input/original.apk | head -n 1 > output/original-package.txt
+          "$BUILD_TOOLS/aapt" dump badging output/original-empty-button.apk | head -n 1 > output/patched-package.txt
+          diff -u output/original-package.txt output/patched-package.txt
+          unzip -t output/original-empty-button.apk >/dev/null
+          grep -R -F 'EmptyModeButtonCallback;-><init>()V' output/decoded/smali*/androidx/compose/foundation/text/TextFieldScrollKt\$\$ExternalSyntheticLambda0.smali >/dev/null
+          grep -R -F 'Lcom/vlessforu/modehelper/' output/decoded/smali* && exit 1 || true
+          {
+            echo "Stock APK SHA-256: $(cut -d' ' -f1 output/original-sha256.txt)"
+            echo "Patched APK SHA-256: $(sha256sum output/original-empty-button.apk | cut -d' ' -f1)"
+            echo "Package/version identity: unchanged"
+            echo "APKTool build: passed"
+            echo "Zipalign: passed"
+            echo "APK signature: passed"
+            echo "Archive integrity: passed"
+            echo "In-switch no-op callback reference: present"
+          } > output/build-verification.txt
       - uses: actions/upload-artifact@v4
         with:
           name: original-vfu-selector-smali
-          path: output/
+          path: |
+            output/selector/
+            output/original-empty-button.apk
+            output/original-sha256.txt
+            output/build-verification.txt
           compression-level: 6
           retention-days: 14
