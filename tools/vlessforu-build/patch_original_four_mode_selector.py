@@ -430,6 +430,7 @@ hit_area = r""".class public final Lcom/vlessforu/vpn/ui/ModeHitArea;
     invoke-direct {v2, v3}, Lcom/vlessforu/vpn/ui/ModeSelectAction;-><init>(I)V
     const/4 v3, 0x0
     move-object v4, v2
+    const/4 v2, 0x0
     const/16 v5, 0xf
     if-eqz v1, :mode_hit_disabled
     goto :mode_hit_click
