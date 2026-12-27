@@ -371,7 +371,17 @@ callback = r""".class public final Lcom/vlessforu/vpn/ui/ModeSelectCallback;
 .end method
 
 .method public bridge synthetic invoke(Ljava/lang/Object;)Ljava/lang/Object;
-    .locals 1
+    .locals 2
+    check-cast p1, Ljava/lang/Boolean;
+    invoke-virtual {p1}, Ljava/lang/Boolean;->booleanValue()Z
+    move-result v0
+    if-eqz v0, :mode_callback_black
+    const/4 v0, 0x2
+    goto :mode_callback_apply
+    :mode_callback_black
+    const/4 v0, 0x1
+    :mode_callback_apply
+    invoke-static {v0}, Lcom/vlessforu/vpn/data/ModeState;->applyMode(I)V
     sget-object v0, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;
     return-object v0
 .end method
@@ -438,11 +448,11 @@ hit_area = r""".class public final Lcom/vlessforu/vpn/ui/ModeHitArea;
     const/4 v3, 0x0
     move-object v4, v2
     const/4 v2, 0x0
-    const/16 v5, 0xf
+    const/16 v5, 0x7
     if-eqz v1, :mode_hit_disabled
     goto :mode_hit_click
     :mode_hit_disabled
-    const/16 v5, 0xe
+    const/16 v5, 0x6
     :mode_hit_click
     invoke-static/range {v0 .. v5}, Landroidx/compose/foundation/ImageKt;->clickable-oSLSa3U$default(Landroidx/compose/ui/Modifier;ZLjava/lang/String;Landroidx/compose/ui/semantics/Role;Lkotlin/jvm/functions/Function0;I)Landroidx/compose/ui/Modifier;
     move-result-object v0
@@ -583,6 +593,14 @@ if branch.count(old_width) != 1:
     raise SystemExit(f"FAIL: expected one half-width indicator divisor, found {branch.count(old_width)}")
 branch = branch.replace(old_width, new_width, 1)
 
+# The original 5dp gap between icon and label would remain as a dead strip
+# between the two weighted quarter hit areas. Remove that spacer so the four
+# child targets tile each original half with no gaps.
+spacer = r"""(?m)^\s*const/high16 v9, 0x40a00000\s+# 5\.0f\s*\n\s*invoke-static \{v5, v9\}, Landroidx/compose/foundation/layout/SizeKt;->width-3ABfNKs\(Landroidx/compose/ui/Modifier;F\)Landroidx/compose/ui/Modifier;\s*\n\s*move-result-object v15\s*\n\s*invoke-static \{v7, v15\}, Landroidx/compose/foundation/layout/OffsetKt;->Spacer\(Landroidx/compose/runtime/GapComposer;Landroidx/compose/ui/Modifier;\)V\s*\n"""
+invoke_body, spacer_count = re.subn(spacer, "", invoke_body)
+if spacer_count != 1:
+    raise SystemExit(f"FAIL: expected one 5dp selector spacer, found {spacer_count}")
+
 # The original two labels and icons stay blank; each quarter invokes its own mode action.
 def replace_icon(match):
     idx = replace_icon.count
@@ -652,6 +670,7 @@ if "WarpModeToggle;->Show" in layout or "AutoModeToggle;->Show" in layout:
 # Fail closed on the exact visual-only four-position implementation.
 assert "ModeState;->getMode()I" in server_path.read_text(encoding="utf-8")
 assert "ModeState;->applyMode(I)V" in (smali / "com/vlessforu/vpn/ui/ModeSelectAction.smali").read_text(encoding="utf-8")
+assert "ModeState;->applyMode(I)V" in (smali / "com/vlessforu/vpn/ui/ModeSelectCallback.smali").read_text(encoding="utf-8")
 assert content_path.read_text(encoding="utf-8").count("ModeHitArea;->show") == 4
 assert "0x40800000    # 4.0f" in content_path.read_text(encoding="utf-8")
 assert "ModeSwitchHelperKt" not in server_path.read_text(encoding="utf-8")
