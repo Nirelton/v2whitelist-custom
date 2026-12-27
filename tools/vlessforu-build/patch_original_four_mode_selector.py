@@ -174,6 +174,26 @@ mode_state = r""".class public final Lcom/vlessforu/vpn/data/ModeState;
 """
 write(smali / "com/vlessforu/vpn/data/ModeState.smali", mode_state)
 
+# The selector restores the persisted mode from the same source-filter store
+# used by the existing Blacklist/Whitelist/Auto filtering path.
+store_path, store_text = read("com/vlessforu/vpn/data/SubscriptionFilterStore.smali")
+get_mode = r""".method public static getMode()Ljava/lang/String;
+    .locals 3
+    invoke-static {}, Lcom/vlessforu/vpn/data/Prefs;->getMmkv()Lcom/tencent/mmkv/MMKV;
+    move-result-object v0
+    const-string v1, "source_filter_mode"
+    const-string v2, "legacy"
+    invoke-virtual {v0, v1, v2}, Lcom/tencent/mmkv/MMKV;->decodeString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+    move-result-object v0
+    return-object v0
+.end method
+"""
+if ".method public static getMode()Ljava/lang/String;" not in store_text:
+    store_text = store_text.rstrip() + "\\n\\n" + get_mode
+    write(store_path, store_text)
+elif 'const-string v1, "source_filter_mode"' not in store_text:
+    raise SystemExit("FAIL: existing SubscriptionFilterStore.getMode does not read source_filter_mode")
+
 callback = r""".class public final Lcom/vlessforu/vpn/ui/ModeSelectCallback;
 .super Ljava/lang/Object;
 .implements Lkotlin/jvm/functions/Function1;
