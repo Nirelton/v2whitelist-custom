@@ -20,7 +20,7 @@ on:
 
 concurrency:
   group: vlessforu-3-custom-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 permissions:
   contents: read
