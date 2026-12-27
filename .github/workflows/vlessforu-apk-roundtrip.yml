@@ -645,6 +645,23 @@ jobs:
           done
           [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1" ] || { cat output/emulator.log; exit 1; }
           adb install -r output/vlessforu-custom.apk
+          # Grant declared runtime permissions up front so Android's permission
+          # sheet cannot cover the selector during UI interaction tests.
+          for permission in \
+            android.permission.POST_NOTIFICATIONS \
+            android.permission.ACCESS_FINE_LOCATION \
+            android.permission.ACCESS_COARSE_LOCATION \
+            android.permission.BLUETOOTH_CONNECT \
+            android.permission.NEARBY_WIFI_DEVICES \
+            android.permission.READ_PHONE_STATE \
+            android.permission.READ_EXTERNAL_STORAGE \
+            android.permission.READ_MEDIA_IMAGES \
+            android.permission.READ_MEDIA_VIDEO \
+            android.permission.READ_MEDIA_AUDIO \
+            android.permission.CAMERA \
+            android.permission.RECORD_AUDIO; do
+            adb shell pm grant com.vlessforu.vpn.custom "$permission" >/dev/null 2>&1 || true
+          done
           adb logcat -c
           adb shell monkey -p com.vlessforu.vpn.custom -c android.intent.category.LAUNCHER 1
           sleep 20
@@ -729,6 +746,9 @@ jobs:
             output/apktool-build.log
             output/original-selector-diagnostics.txt
             output/original-selector-deep-diagnostics.txt
+            output/vfu-mode-window.xml
+            output/vfu-mode-taps.txt
+            output/mode-tap-*.log
           compression-level: 0
           retention-days: 7
 
