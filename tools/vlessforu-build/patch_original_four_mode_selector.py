@@ -190,7 +190,7 @@ if len(helper_matches) != 1:
     raise SystemExit(f"Expected one compiled ModeSwitchHelperKt, found {len(helper_matches)}")
 helper_text = helper_matches[0].read_text(encoding="utf-8")
 helper_signature = re.search(
-    r"(?m)^\\.method public static final FourModeSwitchContent\\(ILkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;(Landroidx/compose/runtime/(?:GapComposer|Composer);)I\\)V$",
+    r"(?m)^\.method public static final FourModeSwitchContent\(ILkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;(Landroidx/compose/runtime/(?:GapComposer|Composer);)I\)V$",
     helper_text,
 )
 if not helper_signature:
