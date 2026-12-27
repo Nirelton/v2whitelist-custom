@@ -12,8 +12,8 @@ targets = [
     "androidx/compose/material3/SegmentedButtonDefaults$$ExternalSyntheticLambda0.smali",
     "androidx/compose/foundation/text/TextFieldScrollKt$$ExternalSyntheticLambda0.smali",
     "com/vlessforu/vpn/ui/MainViewModel$$ExternalSyntheticLambda1.smali",
-    "com/vlessforu/vpn/ui/components/ModeBarKt$ExternalSyntheticLambda1.smali",
-    "kotlin/collections/AbstractMap$ExternalSyntheticLambda0.smali",
+    "com/vlessforu/vpn/ui/components/ModeBarKt$$ExternalSyntheticLambda1.smali",
+    "kotlin/collections/AbstractMap$$ExternalSyntheticLambda0.smali",
 ]
 terms = (
     "ModeToggleSwitch", "SwitchRow", "ModeBar(",
