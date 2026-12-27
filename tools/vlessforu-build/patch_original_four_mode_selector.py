@@ -488,7 +488,7 @@ hit_area = r""".class public final Lcom/vlessforu/vpn/ui/ModeHitArea;
     :mode_label_unchanged
     const/16 v20, 0x2
     :mode_label_flags
-    or-int/2addr v19, v20
+    or-int v19, v19, v20
     const/16 v20, 0x0
     const v21, 0x1ffbe
     invoke-static/range {v0 .. v21}, Landroidx/compose/material3/TextKt;->Text-Nvy7gAk(Ljava/lang/String;Landroidx/compose/ui/Modifier;JJLandroidx/compose/ui/text/font/FontWeight;Landroidx/compose/ui/text/font/SystemFontFamily;JLandroidx/compose/ui/text/style/TextAlign;JIZIILandroidx/compose/ui/text/TextStyle;Landroidx/compose/runtime/GapComposer;III)V
