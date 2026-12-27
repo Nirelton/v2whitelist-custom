@@ -328,13 +328,18 @@ jobs:
           layout = (root / ("smali/com/vlessforu/vpn/ui/components/ModeBarKt" + chr(36) * 2 + "ExternalSyntheticLambda0.smali")).read_text(encoding="utf-8")
           state = (root / "smali/com/vlessforu/vpn/data/ModeState.smali").read_text(encoding="utf-8")
           callback = (root / "smali/com/vlessforu/vpn/ui/ModeSelectCallback.smali").read_text(encoding="utf-8")
+          action = (root / "smali/com/vlessforu/vpn/ui/ModeSelectAction.smali").read_text(encoding="utf-8")
+          hit_area = (root / "smali/com/vlessforu/vpn/ui/ModeHitArea.smali").read_text(encoding="utf-8")
           card = (root / "smali/com/vlessforu/vpn/ui/components/ServerCardKt.smali").read_text(encoding="utf-8")
           content = (root / ("smali/androidx/compose/foundation/text/TextFieldScrollKt" + chr(36) * 2 + "ExternalSyntheticLambda0.smali")).read_text(encoding="utf-8")
           assert layout.count("ServerCardKt;->ModeToggleSwitch") == 2, "Original selector callsites changed"
           assert "ModeState;->getMode()I" in card, "Animated selector is not bound to four-position state"
-          assert "ModeState;->nextMode()V" in callback, "Selector click does not advance its state"
+          assert "ModeState;->nextMode()V" not in callback, "Legacy cyclic parent callback remains active"
+          assert "ModeState;->setMode(I)V" in action, "Quarter tap does not directly set its selected index"
+          assert "clickable-oSLSa3U$default" in hit_area, "Quarter hit areas are not clickable"
           assert "0x40800000" in content, "Indicator is not quarter-width"
           selector_branch = content.split(":pswitch_1", 1)[1].split(":pswitch_2", 1)[0]
+          assert selector_branch.count("ModeHitArea;->show") == 4, "Expected four independent quarter hit areas"
           assert "IconKt;->Icon-ww6aTOc" not in selector_branch, "Original selector icons were not removed"
           assert "TextKt;->Text-Nvy7gAk" not in selector_branch, "Original selector labels were not removed"
           assert "ModeSwitchHelperKt" not in card, "External helper must not be used"
