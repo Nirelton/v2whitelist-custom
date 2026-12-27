@@ -331,7 +331,7 @@ if branch.count(old_width) != 1:
     raise SystemExit(f"FAIL: expected one half-width indicator divisor, found {branch.count(old_width)}")
 branch = branch.replace(old_width, new_width, 1)
 
-# The original two labels and icons are intentionally blank at this stage.
+# The original two labels and icons stay blank; each quarter invokes its own mode action.
 def replace_icon(match):
     idx = replace_icon.count
     replace_icon.count += 1
@@ -399,7 +399,7 @@ if "WarpModeToggle;->Show" in layout or "AutoModeToggle;->Show" in layout:
 
 # Fail closed on the exact visual-only four-position implementation.
 assert "ModeState;->getMode()I" in server_path.read_text(encoding="utf-8")
-assert "ModeState;->setMode(I)V" in (smali / "com/vlessforu/vpn/ui/ModeSelectAction.smali").read_text(encoding="utf-8")
+assert "ModeState;->applyMode(I)V" in (smali / "com/vlessforu/vpn/ui/ModeSelectAction.smali").read_text(encoding="utf-8")
 assert content_path.read_text(encoding="utf-8").count("ModeHitArea;->show") == 4
 assert "0x40800000    # 4.0f" in content_path.read_text(encoding="utf-8")
 assert "ModeSwitchHelperKt" not in server_path.read_text(encoding="utf-8")
