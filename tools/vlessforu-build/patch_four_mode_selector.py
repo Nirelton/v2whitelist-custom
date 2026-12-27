@@ -36,7 +36,7 @@ get_mode = r"""
 .end method
 """
 if ".method public static getMode()Ljava/lang/String;" not in store_text:
-    store.write_text(store_text + "\\n" + get_mode, encoding="utf-8")
+    store.write_text(store_text + "\n" + get_mode, encoding="utf-8")
 elif "source_filter_mode" not in store_text:
     raise SystemExit("SubscriptionFilterStore.getMode exists but does not read source_filter_mode")
 
