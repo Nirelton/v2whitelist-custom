@@ -146,9 +146,12 @@ hit_area = r""".class public final Lcom/vlessforu/vpn/ui/ModeHitArea;
     const/4 v2, 0x0
     const/4 v3, 0x0
     const/16 v4, 0xf
-    invoke-static {v0, v2, v3, v3, v1, v4}, Landroidx/compose/foundation/ImageKt;->clickable-oSLSa3U$default(Landroidx/compose/ui/Modifier;ZLjava/lang/String;Landroidx/compose/ui/semantics/Role;Lkotlin/jvm/functions/Function0;I)Landroidx/compose/ui/Modifier;
+    move-object v4, v1
+    const/16 v5, 0xf
+    invoke-static/range {v0 .. v5}, Landroidx/compose/foundation/ImageKt;->clickable-oSLSa3U$default(Landroidx/compose/ui/Modifier;ZLjava/lang/String;Landroidx/compose/ui/semantics/Role;Lkotlin/jvm/functions/Function0;I)Landroidx/compose/ui/Modifier;
     move-result-object v0
-    invoke-static {p2, v0}, Landroidx/compose/foundation/layout/OffsetKt;->Spacer(Landroidx/compose/runtime/GapComposer;Landroidx/compose/ui/Modifier;)V
+    move-object v1, p2
+    invoke-static {v1, v0}, Landroidx/compose/foundation/layout/OffsetKt;->Spacer(Landroidx/compose/runtime/GapComposer;Landroidx/compose/ui/Modifier;)V
     return-void
 .end method
 """
@@ -204,7 +207,7 @@ content_path, content = read("androidx/compose/foundation/text/TextFieldScrollKt
 invoke_sig = ".method public final invoke(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"
 ma, mb, invoke_body = method_region(content, invoke_sig)
 # Four scratch registers are needed by the replacement composable calls.
-invoke_body = invoke_body.replace(".locals 63", ".locals 65", 1)
+invoke_body = invoke_body.replace(".locals 63", ".locals 67", 1)
 ps = invoke_body.find(":pswitch_1")
 pe = invoke_body.find(":pswitch_2", ps)
 if ps < 0 or pe < 0:
@@ -222,8 +225,10 @@ def replace_icon(match):
     replace_icon.count += 1
     # Icon's composer argument is v20 in the stock selector lambda.
     return (f"    const/16 v63, 0x{idx * 2:x}\n"
-            f"    const/4 v64, 0x0\n"
-            "    invoke-static {v63, v5, v20, v64}, Lcom/vlessforu/vpn/ui/ModeHitArea;->show(ILandroidx/compose/ui/Modifier;Landroidx/compose/runtime/GapComposer;I)V\n")
+            "    move-object/from16 v64, v5\n"
+            "    move-object/from16 v65, v20\n"
+            "    const/16 v66, 0x0\n"
+            "    invoke-static/range {v63 .. v66}, Lcom/vlessforu/vpn/ui/ModeHitArea;->show(ILandroidx/compose/ui/Modifier;Landroidx/compose/runtime/GapComposer;I)V\n")
 replace_icon.count = 0
 branch, icon_count = re.subn(
     r"(?m)^\s*invoke-static/range \{v15 \.\. v22\}, "
@@ -236,8 +241,10 @@ def replace_text(match):
     replace_text.count += 1
     # Text's composer argument is v59 in the stock selector lambda.
     return (f"    const/16 v63, 0x{idx * 2 + 1:x}\n"
-            f"    const/4 v64, 0x0\n"
-            "    invoke-static {v63, v5, v59, v64}, Lcom/vlessforu/vpn/ui/ModeHitArea;->show(ILandroidx/compose/ui/Modifier;Landroidx/compose/runtime/GapComposer;I)V\n")
+            "    move-object/from16 v64, v5\n"
+            "    move-object/from16 v65, v59\n"
+            "    const/16 v66, 0x0\n"
+            "    invoke-static/range {v63 .. v66}, Lcom/vlessforu/vpn/ui/ModeHitArea;->show(ILandroidx/compose/ui/Modifier;Landroidx/compose/runtime/GapComposer;I)V\n")
 replace_text.count = 0
 branch, text_count = re.subn(
     r"(?m)^\s*invoke-static/range \{v41 \.\. v62\}, "
