@@ -336,9 +336,14 @@ jobs:
           assert "ModeState;->getMode()I" in card, "Animated selector is not bound to four-position state"
           assert "ModeState;->nextMode()V" not in callback, "Legacy cyclic parent callback remains active"
           assert "ModeState;->applyMode(I)V" in action, "Quarter tap does not apply its selected mode"
-          assert "ModeState;->setOriginalCallback" in card and "invoke-static/range {p1 .. p1}" in card, "Original ViewModel callback is not retained safely"
+          assert "ModeState;->setOriginalCallback" not in card, "Legacy two-position callback must not be invoked by the four-mode selector"
           assert "ModeState;->setMode(I)V" in state and "SubscriptionFilterStore;->setMode(Ljava/lang/String;)V" in state, "Mode selection is not persisted"
           assert "WarpMode;->setEnabled(Z)V" in state, "WARP mode is not connected to the existing WARP engine"
+          assert "ServerRepository;->rebuildScanPool()V" in state, "Mode change does not refresh the visible/scanned server pool"
+          assert "MainViewModel;->reconnectIfConnected" in state and "MainViewModel;->resetServerChoice()V" in state, "Connected VPN is not reselected and reconnected after a mode change"
+          assert "WarpProfile;->hasAny()Z" in hit_area, "WARP button is not gated by saved WARP configs"
+          assert "TextKt;->Text-Nvy7gAk" in hit_area, "Mode buttons are missing their visible labels"
+          assert "restorePreviousMode()V" in (root / "smali/com/vlessforu/vpn/data/SubscriptionFilterStore.smali").read_text(encoding="utf-8"), "Missing-WARP fallback is not installed"
           assert all(x in state for x in ('"warp"', '"blacklist"', '"whitelist"', '"auto"')), "Four mode mappings are incomplete"
           assert "getMode()Ljava/lang/String;" in (root / "smali/com/vlessforu/vpn/data/SubscriptionFilterStore.smali").read_text(encoding="utf-8"), "Persisted mode getter is missing"
           assert "clickable-oSLSa3U$default" in hit_area, "Quarter hit areas are not clickable"
@@ -347,7 +352,7 @@ jobs:
           assert selector_branch.count("ModeHitArea;->show") == 4, "Expected four independent quarter hit areas"
           assert "invoke-static/range {v63 .. v66}" in selector_branch, "Quarter hit-area calls use invalid high-register invoke encoding"
           assert ".locals 67" in content, "Selector lambda scratch register allocation is too small"
-          assert ".locals 6" in hit_area and "invoke-static/range {v0 .. v5}" in hit_area, "Hit-area helper register allocation is invalid"
+          assert ".locals 22" in hit_area and "invoke-static/range {v0 .. v21}" in hit_area, "Labeled hit-area helper register allocation is invalid"
           assert "IconKt;->Icon-ww6aTOc" not in selector_branch, "Original selector icons were not removed"
           assert "TextKt;->Text-Nvy7gAk" not in selector_branch, "Original selector labels were not removed"
           assert "ModeSwitchHelperKt" not in card, "External helper must not be used"
@@ -568,7 +573,15 @@ jobs:
           grep -F 'ModeState;->applyMode(I)V' output/final-decoded/smali*/com/vlessforu/vpn/ui/ModeSelectAction.smali >/dev/null
           grep -F 'SubscriptionFilterStore;->setMode(Ljava/lang/String;)V' output/final-decoded/smali*/com/vlessforu/vpn/data/ModeState.smali >/dev/null
           grep -F 'WarpMode;->setEnabled(Z)V' output/final-decoded/smali*/com/vlessforu/vpn/data/ModeState.smali >/dev/null
-          grep -F 'ModeState;->setOriginalCallback' output/final-decoded/smali*/com/vlessforu/vpn/ui/components/ServerCardKt.smali >/dev/null
+          if grep -F 'ModeState;->setOriginalCallback' output/final-decoded/smali*/com/vlessforu/vpn/ui/components/ServerCardKt.smali; then
+            echo "Legacy two-position callback survived in the four-mode selector" >&2
+            exit 1
+          fi
+          grep -F 'TextKt;->Text-Nvy7gAk' output/final-decoded/smali*/com/vlessforu/vpn/ui/ModeHitArea.smali >/dev/null
+          grep -F 'WarpProfile;->hasAny()Z' output/final-decoded/smali*/com/vlessforu/vpn/ui/ModeHitArea.smali >/dev/null
+          grep -F 'MainViewModel;->reconnectIfConnected' output/final-decoded/smali*/com/vlessforu/vpn/data/ModeState.smali >/dev/null
+          grep -F 'ServerRepository;->rebuildScanPool()V' output/final-decoded/smali*/com/vlessforu/vpn/data/ModeState.smali >/dev/null
+          grep -F 'restorePreviousMode()V' output/final-decoded/smali*/com/vlessforu/vpn/data/SubscriptionFilterStore.smali >/dev/null
           grep -F 'ModeHitArea;->show' output/final-decoded/smali*/androidx/compose/foundation/text/TextFieldScrollKt\$\$ExternalSyntheticLambda0.smali >/dev/null
           if grep -F 'ModeState;->nextMode()V' output/final-decoded/smali*/com/vlessforu/vpn/ui/ModeSelectCallback.smali; then
             echo "Legacy cyclic selector callback remains active" >&2
