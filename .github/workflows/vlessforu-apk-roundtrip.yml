@@ -340,6 +340,9 @@ jobs:
           assert "0x40800000" in content, "Indicator is not quarter-width"
           selector_branch = content.split(":pswitch_1", 1)[1].split(":pswitch_2", 1)[0]
           assert selector_branch.count("ModeHitArea;->show") == 4, "Expected four independent quarter hit areas"
+          assert "invoke-static/range {v63 .. v66}" in selector_branch, "Quarter hit-area calls use invalid high-register invoke encoding"
+          assert ".locals 67" in content, "Selector lambda scratch register allocation is too small"
+          assert ".locals 6" in hit_area and "invoke-static/range {v0 .. v5}" in hit_area, "Hit-area helper register allocation is invalid"
           assert "IconKt;->Icon-ww6aTOc" not in selector_branch, "Original selector icons were not removed"
           assert "TextKt;->Text-Nvy7gAk" not in selector_branch, "Original selector labels were not removed"
           assert "ModeSwitchHelperKt" not in card, "External helper must not be used"
