@@ -460,7 +460,7 @@ hit_area = r""".class public final Lcom/vlessforu/vpn/ui/ModeHitArea;
     const-wide/16 v2, 0x0
     const-wide/16 v4, 0x0
     sget-object v6, Landroidx/compose/ui/text/font/FontWeight;->SemiBold:Landroidx/compose/ui/text/font/FontWeight;
-    const/4 v7, 0x0
+    move-object/from16 v7, p2
     const-wide/16 v8, 0x0
     new-instance v10, Landroidx/compose/ui/text/style/TextAlign;
     const/4 v11, 0x3
@@ -470,17 +470,18 @@ hit_area = r""".class public final Lcom/vlessforu/vpn/ui/ModeHitArea;
     const/4 v14, 0x0
     const/4 v15, 0x0
     const/16 v16, 0x0
-    move-object/from16 v12, p2
     sget-object v13, Landroidx/compose/material3/TypographyKt;->LocalTypography:Landroidx/compose/runtime/StaticProvidableCompositionLocal;
-    invoke-virtual {v12, v13}, Landroidx/compose/runtime/GapComposer;->consume(Landroidx/compose/runtime/ProvidableCompositionLocal;)Ljava/lang/Object;
+    invoke-virtual {v7, v13}, Landroidx/compose/runtime/GapComposer;->consume(Landroidx/compose/runtime/ProvidableCompositionLocal;)Ljava/lang/Object;
     move-result-object v13
     check-cast v13, Landroidx/compose/material3/Typography;
     iget-object v13, v13, Landroidx/compose/material3/Typography;->titleMedium:Landroidx/compose/ui/text/TextStyle;
     move-object/from16 v17, v13
+    invoke-virtual {v7, v0}, Landroidx/compose/runtime/GapComposer;->changed(Ljava/lang/Object;)Z
+    move-result v20
+    const/4 v7, 0x0
+    const/4 v13, 0x0
     move-object/from16 v18, p2
     const v19, 0x180000
-    invoke-virtual {v12, v0}, Landroidx/compose/runtime/GapComposer;->changed(Ljava/lang/Object;)Z
-    move-result v20
     if-eqz v20, :mode_label_unchanged
     const/16 v20, 0x4
     goto :mode_label_flags
