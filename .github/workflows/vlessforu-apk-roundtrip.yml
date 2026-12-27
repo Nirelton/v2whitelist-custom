@@ -336,7 +336,7 @@ jobs:
           assert "ModeState;->getMode()I" in card, "Animated selector is not bound to four-position state"
           assert "ModeState;->nextMode()V" not in callback, "Legacy cyclic parent callback remains active"
           assert "ModeState;->applyMode(I)V" in action, "Quarter tap does not apply its selected mode"
-          assert "ModeState;->setOriginalCallback" in callback, "Original ViewModel callback is not retained"
+          assert "ModeState;->setOriginalCallback" in card and "invoke-static/range {p1 .. p1}" in card, "Original ViewModel callback is not retained safely"
           assert "ModeState;->setMode(I)V" in state and "SubscriptionFilterStore;->setMode(Ljava/lang/String;)V" in state, "Mode selection is not persisted"
           assert "WarpMode;->setEnabled(Z)V" in state, "WARP mode is not connected to the existing WARP engine"
           assert all(x in state for x in ('"warp"', '"blacklist"', '"whitelist"', '"auto"')), "Four mode mappings are incomplete"
