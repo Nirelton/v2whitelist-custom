@@ -1,0 +1,1 @@
+Run Android emulator smoke test on the stock selector button APK.
