@@ -54,9 +54,9 @@ button = """    # Empty weighted button: narrow third slot inside the original s
     invoke-virtual {v7, v1}, Landroidx/compose/runtime/GapComposer;->consume(Landroidx/compose/runtime/ProvidableCompositionLocal;)Ljava/lang/Object;
     move-result-object v61
     check-cast v61, Landroidx/compose/material3/ColorScheme;
-    iget-wide v61, v61, Landroidx/compose/material3/ColorScheme;->outlineVariant:J
+    move-object/from16 v1, v61
+    iget-wide v2, v1, Landroidx/compose/material3/ColorScheme;->outlineVariant:J
     move-object/from16 v1, v60
-    move-wide/from16 v2, v61
     invoke-static {v1, v2, v3, v0}, Landroidx/compose/foundation/ImageKt;->background-bw27NRU(Landroidx/compose/ui/Modifier;JLandroidx/compose/ui/graphics/Shape;)Landroidx/compose/ui/Modifier;
     move-result-object v60
     move-object/from16 v57, v60
