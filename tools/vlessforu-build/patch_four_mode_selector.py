@@ -123,7 +123,7 @@ callback = r""".class public final Lcom/vlessforu/vpn/ui/FourModeSelectorCallbac
 (smali / "com/vlessforu/vpn/ui/ModeFilterCallback.smali").write_text(r""".class public final Lcom/vlessforu/vpn/ui/ModeFilterCallback;
 .super Ljava/lang/Object;
 .implements Lkotlin/jvm/functions/Function1;
-
+.field private final original:Lkotlin/jvm/functions/Function1;
 .method public constructor <init>(Lkotlin/jvm/functions/Function1;)V
  .locals 0
  iput-object p1, p0, Lcom/vlessforu/vpn/ui/ModeFilterCallback;->original:Lkotlin/jvm/functions/Function1;
