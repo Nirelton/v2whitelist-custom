@@ -100,7 +100,7 @@ mode_state = r""".class public final Lcom/vlessforu/vpn/data/ModeState;
     if-nez v0, :mode_get_done
     invoke-static {}, Lcom/vlessforu/vpn/data/WarpProfile;->hasAny()Z
     move-result v1
-    if-eqz v1, :mode_get_done
+    if-nez v1, :mode_get_done
     invoke-static {}, Lcom/vlessforu/vpn/data/SubscriptionFilterStore;->restorePreviousMode()V
     invoke-static {}, Lcom/vlessforu/vpn/data/ModeState;->readPersistedMode()I
     move-result v0
