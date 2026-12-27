@@ -720,13 +720,13 @@ jobs:
           matches = []
           for node in root.iter("node"):
               if node.attrib.get("content-desc", "").strip() == "Subscriptions":
-                  m = re.fullmatch(r"\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]", node.attrib.get("bounds", ""))
+                  m = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", node.attrib.get("bounds", ""))
                   if m:
                       x1,y1,x2,y2 = map(int,m.groups())
                       matches.append(((x1+x2)//2, (y1+y2)//2))
           assert len(matches) == 1, f"Could not uniquely locate Subscriptions control: {matches}"
           with open("output/vfu-subscription-tap.txt","w") as f:
-              f.write(f"{matches[0][0]} {matches[0][1]}\\n")
+              f.write(f"{matches[0][0]} {matches[0][1]}\n")
           print("Opening subscriptions at", matches[0])
           PY
           read -r subscriptions_x subscriptions_y < output/vfu-subscription-tap.txt
