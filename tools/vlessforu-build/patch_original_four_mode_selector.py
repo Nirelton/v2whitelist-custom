@@ -29,7 +29,7 @@ mode_state = r""".class public final Lcom/vlessforu/vpn/data/ModeState;
 .super Ljava/lang/Object;
 
 .field private static final state:Landroidx/compose/runtime/ParcelableSnapshotMutableState;
-.field private static originalCallback:Lkotlin/jvm/functions/Function1;
+.field private static activity:Lcom/vlessforu/vpn/ui/MainActivity;
 
 .method static constructor <clinit>()V
     .locals 1
@@ -90,20 +90,23 @@ mode_state = r""".class public final Lcom/vlessforu/vpn/data/ModeState;
 .end method
 
 .method public static getMode()I
-    .locals 1
+    .locals 2
     sget-object v0, Lcom/vlessforu/vpn/data/ModeState;->state:Landroidx/compose/runtime/ParcelableSnapshotMutableState;
     invoke-virtual {v0}, Landroidx/compose/runtime/ParcelableSnapshotMutableState;->getValue()Ljava/lang/Object;
     move-result-object v0
     check-cast v0, Ljava/lang/Integer;
     invoke-virtual {v0}, Ljava/lang/Integer;->intValue()I
     move-result v0
+    if-nez v0, :mode_get_done
+    invoke-static {}, Lcom/vlessforu/vpn/data/WarpProfile;->hasAny()Z
+    move-result v1
+    if-eqz v1, :mode_get_done
+    invoke-static {}, Lcom/vlessforu/vpn/data/SubscriptionFilterStore;->restorePreviousMode()V
+    invoke-static {}, Lcom/vlessforu/vpn/data/ModeState;->readPersistedMode()I
+    move-result v0
+    invoke-static {v0}, Lcom/vlessforu/vpn/data/ModeState;->setMode(I)V
+    :mode_get_done
     return v0
-.end method
-
-.method public static setOriginalCallback(Lkotlin/jvm/functions/Function1;)V
-    .locals 0
-    sput-object p0, Lcom/vlessforu/vpn/data/ModeState;->originalCallback:Lkotlin/jvm/functions/Function1;
-    return-void
 .end method
 
 .method public static setMode(I)V
@@ -124,45 +127,53 @@ mode_state = r""".class public final Lcom/vlessforu/vpn/data/ModeState;
 .end method
 
 .method public static applyMode(I)V
-    .locals 5
-    invoke-static {p0}, Lcom/vlessforu/vpn/data/ModeState;->setMode(I)V
+    .locals 4
+    invoke-static {}, Lcom/vlessforu/vpn/data/ModeState;->getMode()I
+    move-result v2
+    if-eq p0, v2, :mode_apply_done
+
     packed-switch p0, :mode_apply_switch
     const-string v0, "auto"
     const/4 v1, 0x0
     goto :mode_apply_store
+
     :mode_apply_warp
+    invoke-static {}, Lcom/vlessforu/vpn/data/WarpProfile;->hasAny()Z
+    move-result v2
+    if-eqz v2, :mode_apply_done
     const-string v0, "warp"
     const/4 v1, 0x1
     goto :mode_apply_store
+
     :mode_apply_black
     const-string v0, "blacklist"
     const/4 v1, 0x0
-    goto :mode_apply_store
+    invoke-static {v0}, Lcom/vlessforu/vpn/data/SubscriptionFilterStore;->setManualMode(Ljava/lang/String;)V
+    goto :mode_apply_enabled
+
     :mode_apply_white
     const-string v0, "whitelist"
     const/4 v1, 0x0
-    goto :mode_apply_store
+    invoke-static {v0}, Lcom/vlessforu/vpn/data/SubscriptionFilterStore;->setManualMode(Ljava/lang/String;)V
+    goto :mode_apply_enabled
+
     :mode_apply_auto
     const-string v0, "auto"
     const/4 v1, 0x0
+
     :mode_apply_store
     invoke-static {v0}, Lcom/vlessforu/vpn/data/SubscriptionFilterStore;->setMode(Ljava/lang/String;)V
+
+    :mode_apply_enabled
     invoke-static {v1}, Lcom/vlessforu/vpn/data/WarpMode;->setEnabled(Z)V
-    # Keep the stock binary selector's ViewModel callback in sync for legacy UI state.
-    sget-object v2, Lcom/vlessforu/vpn/data/ModeState;->originalCallback:Lkotlin/jvm/functions/Function1;
-    if-eqz v2, :mode_apply_done
-    const/4 v3, 0x2
-    if-ne p0, v3, :mode_apply_not_white
-    const/4 v3, 0x1
-    goto :mode_apply_callback
-    :mode_apply_not_white
-    const/4 v3, 0x0
-    :mode_apply_callback
-    invoke-static {v3}, Ljava/lang/Boolean;->valueOf(Z)Ljava/lang/Boolean;
-    move-result-object v4
-    invoke-interface {v2, v4}, Lkotlin/jvm/functions/Function1;->invoke(Ljava/lang/Object;)Ljava/lang/Object;
+    # Rebuild the same aggregate pool used by both the scanner and visible server list.
+    invoke-static {}, Lcom/vlessforu/vpn/data/ServerRepository;->rebuildScanPool()V
+    invoke-static {p0}, Lcom/vlessforu/vpn/data/ModeState;->setMode(I)V
+    invoke-static {}, Lcom/vlessforu/vpn/data/ModeState;->reconnectIfConnected()V
+
     :mode_apply_done
     return-void
+
     :mode_apply_switch
     .packed-switch 0x0
         :mode_apply_warp
@@ -170,6 +181,43 @@ mode_state = r""".class public final Lcom/vlessforu/vpn/data/ModeState;
         :mode_apply_white
         :mode_apply_auto
     .end packed-switch
+.end method
+
+.method public static setActivity(Lcom/vlessforu/vpn/ui/MainActivity;)V
+    .locals 0
+    sput-object p0, Lcom/vlessforu/vpn/data/ModeState;->activity:Lcom/vlessforu/vpn/ui/MainActivity;
+    return-void
+.end method
+
+.method public static reconnectIfConnected()V
+    .locals 4
+    sget-object v0, Lcom/vlessforu/vpn/data/ModeState;->activity:Lcom/vlessforu/vpn/ui/MainActivity;
+    if-eqz v0, :mode_reconnect_done
+    invoke-virtual {v0}, Lcom/vlessforu/vpn/ui/MainActivity;->getViewModel()Lcom/vlessforu/vpn/ui/MainViewModel;
+    move-result-object v1
+    if-eqz v1, :mode_reconnect_done
+    iget-object v2, v1, Lcom/vlessforu/vpn/ui/MainViewModel;->vpnState:Lkotlinx/coroutines/flow/ReadonlyStateFlow;
+    iget-object v2, v2, Lkotlinx/coroutines/flow/ReadonlyStateFlow;->$$delegate_0:Lkotlinx/coroutines/flow/StateFlow;
+    invoke-interface {v2}, Lkotlinx/coroutines/flow/StateFlow;->getValue()Ljava/lang/Object;
+    move-result-object v2
+    sget-object v3, Lcom/vlessforu/vpn/core/VpnState;->CONNECTED:Lcom/vlessforu/vpn/core/VpnState;
+    if-eq v2, v3, :mode_reconnect_active
+    sget-object v3, Lcom/vlessforu/vpn/core/VpnState;->CONNECTING:Lcom/vlessforu/vpn/core/VpnState;
+    if-eq v2, v3, :mode_reconnect_active
+    goto :mode_reconnect_done
+    :mode_reconnect_active
+    invoke-virtual {v1}, Lcom/vlessforu/vpn/ui/MainViewModel;->resetServerChoice()V
+    invoke-virtual {v1, v0}, Lcom/vlessforu/vpn/ui/MainViewModel;->reconnectIfConnected(Landroid/content/Context;)V
+    :mode_reconnect_done
+    return-void
+.end method
+
+.method public static syncFromStore()V
+    .locals 1
+    invoke-static {}, Lcom/vlessforu/vpn/data/ModeState;->readPersistedMode()I
+    move-result v0
+    invoke-static {v0}, Lcom/vlessforu/vpn/data/ModeState;->setMode(I)V
+    return-void
 .end method
 """
 write(smali / "com/vlessforu/vpn/data/ModeState.smali", mode_state)
@@ -242,7 +290,9 @@ hit_area = r""".class public final Lcom/vlessforu/vpn/ui/ModeHitArea;
 .super Ljava/lang/Object;
 
 .method public static final show(ILandroidx/compose/ui/Modifier;Landroidx/compose/runtime/GapComposer;I)V
-    .locals 6
+    .locals 22
+    # Four equal weighted hit targets. WARP is disabled unless at least one
+    # independently stored WARP profile exists.
     new-instance v0, Landroidx/compose/foundation/layout/LayoutWeightElement;
     const/high16 v1, 0x3f000000    # 0.5f
     const/4 v2, 0x1
@@ -252,21 +302,97 @@ hit_area = r""".class public final Lcom/vlessforu/vpn/ui/ModeHitArea;
     sget-object v1, Landroidx/compose/foundation/layout/SizeKt;->FillWholeMaxHeight:Landroidx/compose/foundation/layout/FillElement;
     invoke-interface {v0, v1}, Landroidx/compose/ui/Modifier;->then(Landroidx/compose/ui/Modifier;)Landroidx/compose/ui/Modifier;
     move-result-object v0
-    new-instance v1, Lcom/vlessforu/vpn/ui/ModeSelectAction;
-    invoke-direct {v1, p0}, Lcom/vlessforu/vpn/ui/ModeSelectAction;-><init>(I)V
-    const/4 v2, 0x0
+
+    const/4 v1, 0x1
+    if-nez p0, :mode_hit_enabled_ready
+    invoke-static {}, Lcom/vlessforu/vpn/data/WarpProfile;->hasAny()Z
+    move-result v1
+    :mode_hit_enabled_ready
+    new-instance v2, Lcom/vlessforu/vpn/ui/ModeSelectAction;
+    invoke-direct {v2, p0}, Lcom/vlessforu/vpn/ui/ModeSelectAction;-><init>(I)V
     const/4 v3, 0x0
-    move-object v4, v1
-    const/4 v1, 0x0
-    const/16 v5, 0xf
-    invoke-static/range {v0 .. v5}, Landroidx/compose/foundation/ImageKt;->clickable-oSLSa3U$default(Landroidx/compose/ui/Modifier;ZLjava/lang/String;Landroidx/compose/ui/semantics/Role;Lkotlin/jvm/functions/Function0;I)Landroidx/compose/ui/Modifier;
+    const/4 v4, 0x0
+    move-object v5, v2
+    const/16 v6, 0xf
+    if-eqz v1, :mode_hit_disabled
+    goto :mode_hit_click
+    :mode_hit_disabled
+    const/16 v6, 0xd
+    :mode_hit_click
+    invoke-static/range {v0 .. v6}, Landroidx/compose/foundation/ImageKt;->clickable-oSLSa3U$default(Landroidx/compose/ui/Modifier;ZLjava/lang/String;Landroidx/compose/ui/semantics/Role;Lkotlin/jvm/functions/Function0;I)Landroidx/compose/ui/Modifier;
     move-result-object v0
-    move-object v1, p2
-    invoke-static {v1, v0}, Landroidx/compose/foundation/layout/OffsetKt;->Spacer(Landroidx/compose/runtime/GapComposer;Landroidx/compose/ui/Modifier;)V
+
+    # Render a real label in each quarter instead of a blank Spacer.
+    if-nez p0, :mode_label_not_warp
+    const-string v0, "WARP"
+    goto :mode_label_ready
+    :mode_label_not_warp
+    const/4 v2, 0x1
+    if-ne p0, v2, :mode_label_not_black
+    const-string v0, "BLACK"
+    goto :mode_label_ready
+    :mode_label_not_black
+    const/4 v2, 0x2
+    if-ne p0, v2, :mode_label_auto
+    const-string v0, "WHITE"
+    goto :mode_label_ready
+    :mode_label_auto
+    const-string v0, "AUTO"
+    :mode_label_ready
+    move-object v1, v0
+    # The label occupies the same weighted/clickable segment.
+    move-object v1, v0
+    const-wide/16 v2, 0x0
+    const-wide/16 v4, 0x0
+    sget-object v6, Landroidx/compose/ui/text/font/FontWeight;->SemiBold:Landroidx/compose/ui/text/font/FontWeight;
+    const/4 v7, 0x0
+    const-wide/16 v8, 0x0
+    new-instance v10, Landroidx/compose/ui/text/style/TextAlign;
+    const/4 v11, 0x3
+    invoke-direct {v10, v11}, Landroidx/compose/ui/text/style/TextAlign;-><init>(I)V
+    const-wide/16 v11, 0x0
+    const/4 v13, 0x0
+    const/4 v14, 0x0
+    const/4 v15, 0x0
+    const/4 v16, 0x0
+    sget-object v17, Landroidx/compose/material3/TypographyKt;->LocalTypography:Landroidx/compose/runtime/StaticProvidableCompositionLocal;
+    invoke-virtual {p2, v17}, Landroidx/compose/runtime/GapComposer;->consume(Landroidx/compose/runtime/ProvidableCompositionLocal;)Ljava/lang/Object;
+    move-result-object v17
+    check-cast v17, Landroidx/compose/material3/Typography;
+    iget-object v17, v17, Landroidx/compose/material3/Typography;->titleMedium:Landroidx/compose/ui/text/TextStyle;
+    move-object/from16 v18, p2
+    const v19, 0x180000
+    invoke-virtual {p2, v0}, Landroidx/compose/runtime/GapComposer;->changed(Ljava/lang/Object;)Z
+    move-result v20
+    if-eqz v20, :mode_label_unchanged
+    const/4 v20, 0x4
+    goto :mode_label_flags
+    :mode_label_unchanged
+    const/4 v20, 0x2
+    :mode_label_flags
+    or-int/2addr v19, v20
+    const/4 v20, 0x0
+    const v21, 0x1ffbe
+    invoke-static/range {v0 .. v21}, Landroidx/compose/material3/TextKt;->Text-Nvy7gAk(Ljava/lang/String;Landroidx/compose/ui/Modifier;JJLandroidx/compose/ui/text/font/FontWeight;Landroidx/compose/ui/text/font/SystemFontFamily;JLandroidx/compose/ui/text/style/TextAlign;JIZIILandroidx/compose/ui/text/TextStyle;Landroidx/compose/runtime/GapComposer;III)V
     return-void
 .end method
 """
 write(smali / "com/vlessforu/vpn/ui/ModeHitArea.smali", hit_area)
+
+# Capture the live MainActivity for the selector's reconnect action. It is refreshed
+# on every Activity creation, so configuration changes never leave a stale owner.
+activity_path, activity_text = read("com/vlessforu/vpn/ui/MainActivity.smali")
+activity_sig = ".method protected onCreate(Landroid/os/Bundle;)V"
+aa, ab, activity_body = method_region(activity_text, activity_sig)
+activity_super = "    invoke-super/range {p0 .. p1}, Landroidx/activity/ComponentActivity;->onCreate(Landroid/os/Bundle;)V"
+activity_call = "    invoke-static {p0}, Lcom/vlessforu/vpn/data/ModeState;->setActivity(Lcom/vlessforu/vpn/ui/MainActivity;)V"
+if activity_call not in activity_body:
+    if activity_body.count(activity_super) != 1:
+        raise SystemExit("MainActivity.onCreate superclass call changed")
+    activity_body = activity_body.replace(activity_super, activity_super + "\\n" + activity_call, 1)
+    activity_text = activity_text[:aa] + activity_body + activity_text[ab:]
+    write(activity_path, activity_text)
+
 
 # Keep the stock 248dp x 34dp animated selector. Replace its Boolean target
 # with the snapshot-backed index 0..3, and replace the old callback with a
@@ -277,8 +403,7 @@ a, b, body = method_region(server, selector_sig)
 
 old_callback = "    move-object/from16 v1, p1"
 new_callback = """    new-instance v1, Lcom/vlessforu/vpn/ui/ModeSelectCallback;
-    invoke-direct {v1}, Lcom/vlessforu/vpn/ui/ModeSelectCallback;-><init>()V
-    invoke-static/range {p1 .. p1}, Lcom/vlessforu/vpn/data/ModeState;->setOriginalCallback(Lkotlin/jvm/functions/Function1;)V"""
+    invoke-direct {v1}, Lcom/vlessforu/vpn/ui/ModeSelectCallback;-><init>()V"""
 if body.count(old_callback) != 1:
     raise SystemExit("FAIL: original selector callback binding changed")
 body = body.replace(old_callback, new_callback, 1)
