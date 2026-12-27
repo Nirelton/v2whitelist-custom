@@ -364,6 +364,7 @@ jobs:
           assert "FourModeSwitchContent" in helper, "Four-mode renderer missing"
           assert "SubscriptionFilterStore;->setManualMode" in state
           assert ".method public static getMode()Ljava/lang/String;" in store
+          assert ".method public static setMode(Ljava/lang/String;)V" in store
           assert ".method public static setManualMode(Ljava/lang/String;)V" in store
           assert "source_filter_manual_mode" in store and "source_filter_mode" in store
           assert "WarpMode;->setEnabled" in state
