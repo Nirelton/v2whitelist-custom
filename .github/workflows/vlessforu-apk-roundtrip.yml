@@ -352,7 +352,9 @@ jobs:
           helper = (root / "smali_classes3/com/vlessforu/vpn/ui/components/ModeSwitchHelperKt.smali").read_text(encoding="utf-8")
           state = (root / "smali/com/vlessforu/vpn/data/ModeState.smali").read_text(encoding="utf-8")
           callback = (root / "smali/com/vlessforu/vpn/ui/ModeSelectCallback.smali").read_text(encoding="utf-8")
-          store = (root / "smali/com/vlessforu/vpn/data/SubscriptionFilterStore.smali").read_text(encoding="utf-8")
+          store_paths = list(root.glob("smali*/com/vlessforu/vpn/data/SubscriptionFilterStore.smali"))
+          assert len(store_paths) == 1, f"Expected one SubscriptionFilterStore, found {len(store_paths)}"
+          store = store_paths[0].read_text(encoding="utf-8")
           assert "WarpModeToggle;->Show" not in modebar, "Separate WARP row remains"
           assert "AutoModeToggle;->Show" not in modebar, "Separate Auto row remains"
           assert "WarpModeToggle;->Show" not in layout, "WARP row remains inside filter/+ layout"
