@@ -146,6 +146,7 @@ hit_area = r""".class public final Lcom/vlessforu/vpn/ui/ModeHitArea;
     const/4 v2, 0x0
     const/4 v3, 0x0
     move-object v4, v1
+    const/4 v1, 0x0
     const/16 v5, 0xf
     invoke-static/range {v0 .. v5}, Landroidx/compose/foundation/ImageKt;->clickable-oSLSa3U$default(Landroidx/compose/ui/Modifier;ZLjava/lang/String;Landroidx/compose/ui/semantics/Role;Lkotlin/jvm/functions/Function0;I)Landroidx/compose/ui/Modifier;
     move-result-object v0
