@@ -319,7 +319,7 @@ jobs:
           # with a direct WARP-only inline delete control after all legacy patchers.
           python3 -m py_compile tools/vlessforu-build/patch_local_tunnel_delete_button.py
           python3 tools/vlessforu-build/patch_local_tunnel_delete_button.py output/decoded
-          # Apply the visual-only four-position selector after all legacy UI patchers.
+          # Apply the four-position selector and connect its four direct hit targets to the existing mode stores.
           python3 -m py_compile tools/vlessforu-build/patch_original_four_mode_selector.py
           python3 tools/vlessforu-build/patch_original_four_mode_selector.py output/decoded
           python3 - <<'PY'
@@ -335,7 +335,12 @@ jobs:
           assert layout.count("ServerCardKt;->ModeToggleSwitch") == 2, "Original selector callsites changed"
           assert "ModeState;->getMode()I" in card, "Animated selector is not bound to four-position state"
           assert "ModeState;->nextMode()V" not in callback, "Legacy cyclic parent callback remains active"
-          assert "ModeState;->setMode(I)V" in action, "Quarter tap does not directly set its selected index"
+          assert "ModeState;->applyMode(I)V" in action, "Quarter tap does not apply its selected mode"
+          assert "ModeState;->setOriginalCallback" in callback, "Original ViewModel callback is not retained"
+          assert "ModeState;->setMode(I)V" in state and "SubscriptionFilterStore;->setMode(Ljava/lang/String;)V" in state, "Mode selection is not persisted"
+          assert "WarpMode;->setEnabled(Z)V" in state, "WARP mode is not connected to the existing WARP engine"
+          assert all(x in state for x in ('"warp"', '"blacklist"', '"whitelist"', '"auto"')), "Four mode mappings are incomplete"
+          assert "getMode()Ljava/lang/String;" in (root / "smali/com/vlessforu/vpn/data/SubscriptionFilterStore.smali").read_text(encoding="utf-8"), "Persisted mode getter is missing"
           assert "clickable-oSLSa3U$default" in hit_area, "Quarter hit areas are not clickable"
           assert "0x40800000" in content, "Indicator is not quarter-width"
           selector_branch = content.split(":pswitch_1", 1)[1].split(":pswitch_2", 1)[0]
@@ -346,7 +351,7 @@ jobs:
           assert "IconKt;->Icon-ww6aTOc" not in selector_branch, "Original selector icons were not removed"
           assert "TextKt;->Text-Nvy7gAk" not in selector_branch, "Original selector labels were not removed"
           assert "ModeSwitchHelperKt" not in card, "External helper must not be used"
-          print("Four-position selector validation passed: native stock Compose renderer, blank segments, quarter-width indicator.")
+          print("Four-position selector validation passed: direct WARP/Blacklist/Whitelist/Auto actions, persisted state, original ViewModel callback, native stock Compose renderer.")
           PY
           python3 - <<'PY'
           from pathlib import Path
