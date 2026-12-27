@@ -1,0 +1,1 @@
+Retry stock APK build after SDK setup correction.
