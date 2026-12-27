@@ -281,7 +281,7 @@ if "WarpModeToggle;->Show" in layout or "AutoModeToggle;->Show" in layout:
 # Fail closed on the exact visual-only four-position implementation.
 assert "ModeState;->getMode()I" in server_path.read_text(encoding="utf-8")
 assert "ModeState;->setMode(I)V" in (smali / "com/vlessforu/vpn/ui/ModeSelectAction.smali").read_text(encoding="utf-8")
-assert "ModeHitArea;->show" in content_path.read_text(encoding="utf-8")
+assert content_path.read_text(encoding="utf-8").count("ModeHitArea;->show") == 4
 assert "0x40800000    # 4.0f" in content_path.read_text(encoding="utf-8")
 assert "ModeSwitchHelperKt" not in server_path.read_text(encoding="utf-8")
-print(f"PASS: restored stock selector as four blank positions; 1/4-width animated indicator; labels/icons removed ({text_count}/{icon_count}); standalone WARP/Auto rows removed (WARP={warp_count}, Auto={auto_count}).")
+print(f"PASS: four blank quarter hit areas installed; direct index selection; 1/4-width animated indicator; standalone WARP/Auto rows removed (WARP={warp_count}, Auto={auto_count}).")
