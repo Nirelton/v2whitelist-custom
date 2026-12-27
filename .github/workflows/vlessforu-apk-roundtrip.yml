@@ -101,6 +101,7 @@ jobs:
                           last = i
           print("Captured untouched selector methods:", out)
           PY
+          python3 tools/vlessforu-build/diagnose_original_selector.py output/decoded output/original-selector-deep-diagnostics.txt
           python3 tools/vlessforu-build/diagnose_subscription_ui.py output/decoded
           python3 tools/vlessforu-build/diagnose_welcome_refresh.py output/decoded
           python3 - <<'PY'
@@ -597,6 +598,7 @@ jobs:
             output/emulator.log
             output/apktool-build.log
             output/original-selector-diagnostics.txt
+            output/original-selector-deep-diagnostics.txt
           compression-level: 0
           retention-days: 7
 
