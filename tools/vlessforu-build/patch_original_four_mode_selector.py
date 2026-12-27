@@ -131,7 +131,7 @@ hit_area = r""".class public final Lcom/vlessforu/vpn/ui/ModeHitArea;
 .super Ljava/lang/Object;
 
 .method public static final show(ILandroidx/compose/ui/Modifier;Landroidx/compose/runtime/GapComposer;I)V
-    .locals 5
+    .locals 6
     new-instance v0, Landroidx/compose/foundation/layout/LayoutWeightElement;
     const/high16 v1, 0x3f000000    # 0.5f
     const/4 v2, 0x1
@@ -145,7 +145,6 @@ hit_area = r""".class public final Lcom/vlessforu/vpn/ui/ModeHitArea;
     invoke-direct {v1, p0}, Lcom/vlessforu/vpn/ui/ModeSelectAction;-><init>(I)V
     const/4 v2, 0x0
     const/4 v3, 0x0
-    const/16 v4, 0xf
     move-object v4, v1
     const/16 v5, 0xf
     invoke-static/range {v0 .. v5}, Landroidx/compose/foundation/ImageKt;->clickable-oSLSa3U$default(Landroidx/compose/ui/Modifier;ZLjava/lang/String;Landroidx/compose/ui/semantics/Role;Lkotlin/jvm/functions/Function0;I)Landroidx/compose/ui/Modifier;
