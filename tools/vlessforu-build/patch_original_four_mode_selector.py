@@ -595,7 +595,7 @@ branch = branch.replace(old_width, new_width, 1)
 # The original 5dp gap between icon and label would remain as a dead strip
 # between the two weighted quarter hit areas. Remove that spacer so the four
 # child targets tile each original half with no gaps.
-spacer = r"""(?m)^\s*const/high16 (v\d+), 0x40a00000\s+# 5\.0f\s*\n\s*invoke-static \{v5, \1\}, Landroidx/compose/foundation/layout/SizeKt;->width-3ABfNKs\(Landroidx/compose/ui/Modifier;F\)Landroidx/compose/ui/Modifier;\s*\n\s*move-result-object \1\s*\n\s*invoke-static \{v7, \1\}, Landroidx/compose/foundation/layout/OffsetKt;->Spacer\(Landroidx/compose/runtime/GapComposer;Landroidx/compose/ui/Modifier;\)V\s*\n"""
+spacer = r"""(?m)^\s*const/high16 (v\d+), 0x40a00000\s+# 5\.0f\s*\n\s*invoke-static \{v5, \1\}, Landroidx/compose/foundation/layout/SizeKt;->width-3ABfNKs\(Landroidx/compose/ui/Modifier;F\)Landroidx/compose/ui/Modifier;\s*\n\s*move-result-object (v\d+)\s*\n\s*invoke-static \{v7, \2\}, Landroidx/compose/foundation/layout/OffsetKt;->Spacer\(Landroidx/compose/runtime/GapComposer;Landroidx/compose/ui/Modifier;\)V\s*\n"""
 invoke_body, spacer_count = re.subn(spacer, "", invoke_body)
 if spacer_count != 2:
     raise SystemExit(f"FAIL: expected both 5dp selector spacers to be removed, found {spacer_count}")
