@@ -672,7 +672,7 @@ jobs:
               label = node.attrib.get("text", "").strip()
               if label in {"WARP", "BLACK", "WHITE", "AUTO"}:
                   bounds = node.attrib.get("bounds", "")
-                  m = re.fullmatch(r"\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]", bounds)
+                  m = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", bounds)
                   if m:
                       x1,y1,x2,y2 = map(int,m.groups())
                       labels[label] = ((x1+x2)//2, (y1+y2)//2)
@@ -687,7 +687,7 @@ jobs:
           with open("output/vfu-mode-taps.txt","w") as f:
               for name in required:
                   x,y = labels[name]
-                  f.write(f"{name} {expected[name]} {x} {y}\\n")
+                  f.write(f"{name} {expected[name]} {x} {y}\n")
           print("Four selector labels found and their centers are evenly spaced:", labels)
           PY
           while read -r mode expected x y; do
