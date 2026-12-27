@@ -1,0 +1,82 @@
+#!/usr/bin/env python3
+"""Normalize the separately compiled helper to the APK's optimized Compose ABI."""
+from pathlib import Path
+import re
+import sys
+
+root = Path(sys.argv[1])
+files = list(root.glob("smali*/**/*.smali"))
+if not files:
+    raise SystemExit("FAIL: helper smali directory is empty")
+
+changed = 0
+for path in files:
+    source = path.read_text(encoding="utf-8", errors="replace")
+    original = source
+
+    # The target APK's optimized Compose ABI exposes GapComposer directly.
+    source = source.replace(
+        "Landroidx/compose/runtime/Composer;",
+        "Landroidx/compose/runtime/GapComposer;"
+    )
+    source = source.replace(
+        "Landroidx/compose/runtime/Composer$Companion;",
+        "Landroidx/compose/runtime/GapComposer$Companion;"
+    )
+
+    # R8 in the target APK strips the companion singleton field name used by
+    # an unoptimized library build.
+    source = source.replace(
+        "Landroidx/compose/ui/Modifier$Companion;->INSTANCE:",
+        "Landroidx/compose/ui/Modifier$Companion;->$$INSTANCE:"
+    )
+
+    # Source/trace instrumentation is compiler metadata only. The target APK
+    # has these calls stripped, so remove them from the injected helper too.
+    source = re.sub(
+        r"(?m)^\s*invoke-static(?:/range)? \{[^}]*\}, "
+        r"Landroidx/compose/runtime/ComposerKt;->"
+        r"(?:sourceInformation|sourceInformationMarkerStart|sourceInformationMarkerEnd|"
+        r"traceEventStart|traceEventEnd)\([^\n]*\)V\s*\n",
+        "",
+        source
+    )
+
+    # Tracing is optional. Replace its predicate with false and drop the
+    # matching call so no stripped ComposerKt symbol remains.
+    source = re.sub(
+        r"(?m)^\s*invoke-static \{\}, "
+        r"Landroidx/compose/runtime/ComposerKt;->isTraceInProgress\(\)Z\s*\n"
+        r"\s*move-result(?:-object)? (v\d+|p\d+)\s*$",
+        lambda m: "    const/4 " + m.group(1) + ", 0x0",
+        source
+    )
+
+    # Dp is an inline value class; constructor-impl is an identity conversion.
+    pattern = re.compile(
+        r"(?m)^(\s*)invoke-static(?:/range)? \{([^}]+)\}, "
+        r"Landroidx/compose/ui/unit/Dp;->constructor-impl\(F\)F\s*\n"
+        r"\s*move-result(?:-object)? (v\d+|p\d+)\s*$"
+    )
+    def inline_dp(m):
+        regs = [x.strip() for x in m.group(2).split(",")]
+        if len(regs) != 1:
+            raise SystemExit("FAIL: unexpected Dp constructor register layout")
+        return f"{m.group(1)}move {m.group(3)}, {regs[0]}"
+    source, _ = pattern.subn(inline_dp, source)
+
+    if source != original:
+        path.write_text(source, encoding="utf-8")
+        changed += 1
+
+all_text = "\n".join(p.read_text(encoding="utf-8", errors="replace") for p in files)
+for forbidden in (
+    "Landroidx/compose/runtime/Composer;",
+    "Landroidx/compose/runtime/ComposerKt;",
+    "Modifier$Companion;->INSTANCE:",
+    "Dp;->constructor-impl(F)F",
+):
+    if forbidden in all_text:
+        raise SystemExit("FAIL: unnormalized helper ABI reference remains: " + forbidden)
+
+print(f"PASS: normalized Compose helper ABI in {changed} smali files.")
