@@ -12,13 +12,13 @@ if not root.is_dir() or not helper.is_file():
 classes = {}
 for path in root.glob("smali*/**/*.smali"):
     text = path.read_text(encoding="utf-8", errors="replace")
-    cls = re.search(r"(?m)^\\.class\\s+.*?(L[^;]+;)$", text)
+    cls = re.search(r"(?m)^\.class\s+.*?(L[^;]+;)$", text)
     if not cls:
         continue
     descriptor = cls.group(1)
-    methods = set(re.findall(r"(?m)^\\.method\\s+.*?\\s([^\\s(]+\\([^\\n]*?\\)[^\\s]+)$", text))
-    fields = set(re.findall(r"(?m)^\\.field\\s+.*?\\s([^\\s:]+):([^\\s=]+)", text))
-    super_match = re.search(r"(?m)^\\.super\\s+(L[^;]+;)", text)
+    methods = set(re.findall(r"(?m)^\.method\s+.*?\s([^\s(]+\([^\n]*?\)[^\s]+)$", text))
+    fields = set(re.findall(r"(?m)^\.field\s+.*?\s([^\s:]+):([^\s=]+)", text))
+    super_match = re.search(r"(?m)^\.super\s+(L[^;]+;)", text)
     classes[descriptor] = (methods, fields, super_match.group(1) if super_match else None, path)
 
 source = helper.read_text(encoding="utf-8", errors="replace")
@@ -26,7 +26,7 @@ if "Dp;->constructor-impl(F)F" in source:
     raise SystemExit("FAIL: helper still calls stripped Dp.constructor-impl")
 if "FourModeSwitchContent" not in source:
     raise SystemExit("FAIL: four-mode entry point missing")
-if not re.search(r"(?m)^\\.method public static final FourModeSwitchContent\\(", source):
+if not re.search(r"(?m)^\.method public static final FourModeSwitchContent\(", source):
     raise SystemExit("FAIL: public static four-mode entry point missing")
 if source.count(".method ") != source.count(".end method"):
     raise SystemExit("FAIL: unbalanced helper method blocks")
@@ -45,7 +45,7 @@ def has_method(owner, member):
 
 missing = []
 for line_no, line in enumerate(source.splitlines(), 1):
-    invoke = re.search(r"\\binvoke-[^ ]+\\s+\\{[^}]*\\},\\s*(L[^;]+;)->([^\\s]+)", line)
+    invoke = re.search(r"\binvoke-[^ ]+\s+\{[^}]*\},\s*(L[^;]+;)->([^\s]+)", line)
     if invoke:
         owner, member = invoke.group(1), invoke.group(2)
         if owner.startswith(("Lkotlin/", "Landroidx/compose/")):
@@ -53,7 +53,7 @@ for line_no, line in enumerate(source.splitlines(), 1):
                 missing.append((line_no, owner, member, "class absent"))
             elif "(" in member and not has_method(owner, member):
                 missing.append((line_no, owner, member, "method absent including superclass chain"))
-    field = re.search(r"\\bsget-[^ ]+\\s+[^,]+,\\s*(L[^;]+;)->([^:]+):([^\\s]+)", line)
+    field = re.search(r"\bsget-[^ ]+\s+[^,]+,\s*(L[^;]+;)->([^:]+):([^\s]+)", line)
     if field:
         owner, name, typ = field.groups()
         if owner.startswith(("Lkotlin/", "Landroidx/compose/")):
@@ -67,7 +67,7 @@ if missing:
         print("UNRESOLVED ABI REFERENCE:", *item)
     raise SystemExit(f"FAIL: {len(missing)} unresolved Kotlin/Compose ABI references")
 
-sigs = re.findall(r"(?m)^\\.method\\s+.*?\\s([^\\s(]+\\([^\\n]*?\\)[^\\s]+)$", source)
+sigs = re.findall(r"(?m)^\.method\s+.*?\s([^\s(]+\([^\n]*?\)[^\s]+)$", source)
 if len(sigs) != len(set(sigs)):
     raise SystemExit("FAIL: duplicate helper method signatures")
 
