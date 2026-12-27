@@ -1,0 +1,47 @@
+name: Original VFU selector inspection
+
+on:
+  push:
+    branches:
+      - experiment/original-switch-button
+    paths:
+      - ".github/workflows/original-switch-inspection.yml"
+      - "tools/original-switch/**"
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download and verify stock VlessForU APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p input output tools
+          curl -fL --retry 4 --retry-all-errors "https://github.com/bobrinaw/vlessforu/releases/download/Client/v2.1.1.apk" -o input/original.apk
+          echo "9df55d5cffb640c78e2d80e2d13c302426daa0593df4cf08b330bf3e97174f7d  input/original.apk" | sha256sum -c -
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Decode stock APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fL --retry 4 --retry-all-errors "https://github.com/iBotPeaches/Apktool/releases/download/v3.0.3/apktool_3.0.3.jar" -o tools/apktool.jar
+          java -jar tools/apktool.jar d -f input/original.apk -o output/decoded
+          mkdir -p output/selector
+          find output/decoded/smali* -type f \\( -name 'ServerCardKt.smali' -o -name 'ModeBarKt.smali' -o -name 'ModeToggleSwitchKt*' -o -name 'SegmentedButtonDefaults*' -o -name 'TextFieldScrollKt*' \\) -print -exec cp --parents {} output/selector/ \\;
+          grep -R -n -E 'ModeToggleSwitch|SwitchRow|SegmentedButtonDefaults' output/selector > output/selector-index.txt || true
+          cp output/decoded/AndroidManifest.xml output/selector/
+          sha256sum input/original.apk > output/original-sha256.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: original-vfu-selector-smali
+          path: output/
+          compression-level: 6
+          retention-days: 14
