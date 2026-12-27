@@ -344,6 +344,7 @@ jobs:
           cp -a output/mode-helper/smali/. output/decoded/smali_classes3/
           python3 -m py_compile tools/vlessforu-build/patch_original_four_mode_selector.py
           python3 tools/vlessforu-build/patch_original_four_mode_selector.py output/decoded
+          python3 tools/vlessforu-build/verify_compose_linkage.py output/decoded output/decoded/smali_classes3/com/vlessforu/vpn/ui/components/ModeSwitchHelperKt.smali
           python3 - <<'PY'
           from pathlib import Path
           root = Path("output/decoded")
@@ -565,6 +566,111 @@ jobs:
             output/vlessforu-custom-aligned.apk
           apksigner verify --verbose --print-certs output/vlessforu-custom.apk | tee output/signature-verification.txt
           aapt dump badging output/vlessforu-custom.apk | head -n 8 | tee output/package-metadata.txt
+          sha256sum output/vlessforu-custom.apk | tee output/SHA256SUMS.txt
+
+      - name: Re-decode and verify final signed APK invariants
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s output/vlessforu-custom.apk
+          unzip -t output/vlessforu-custom.apk | tee output/zip-integrity.txt
+          zipalign -c -v 4 output/vlessforu-custom.apk | tee output/zipalign-verification.txt
+          apksigner verify --verbose --print-certs output/vlessforu-custom.apk | tee output/final-signature-verification.txt
+          aapt dump badging output/vlessforu-custom.apk | tee output/final-package-metadata.txt
+          grep -F "package: name='com.vlessforu.vpn.custom' versionCode='311' versionName='3.1.1'" output/final-package-metadata.txt
+          grep -F "application-label:'VFU'" output/final-package-metadata.txt
+          test "$(unzip -Z1 output/vlessforu-custom.apk | grep -Ec '^classes([0-9]+)?\\.dex        shell: bash
+        run: |
+          set -euo pipefail
+          # Licenses are already accepted by android-actions/setup-android.
+          echo "Installing Android 15 emulator image"
+          timeout 360s sdkmanager "emulator" "system-images;android-35;google_apis;x86_64"
+          echo "Creating Android 15 test device"
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo "no" | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --force --name vlessforu-smoke --package "system-images;android-35;google_apis;x86_64" --device "pixel_2" --path "$ANDROID_AVD_HOME/vlessforu-smoke.avd"
+          if [ ! -f "$ANDROID_AVD_HOME/vlessforu-smoke.ini" ]; then
+            echo "AVD manager did not create the expected profile" >&2
+            find "$HOME/.android" -maxdepth 4 -type f -print >&2 || true
+            exit 1
+          fi
+          echo "Preparing KVM access for Android emulator"
+          if [ -e /dev/kvm ]; then
+            sudo chmod 666 /dev/kvm
+          fi
+          if [ ! -r /dev/kvm ] || [ ! -w /dev/kvm ]; then
+            echo "KVM is unavailable to the runner; cannot run x86_64 Android emulator" >&2
+            ls -l /dev/kvm >&2 || true
+            exit 1
+          fi
+          echo "Starting Android emulator with hardware acceleration"
+          if [ -e /dev/kvm ]; then sudo chmod 666 /dev/kvm; fi
+          "$ANDROID_HOME/emulator/emulator" -avd vlessforu-smoke -accel on -no-metrics -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 2048 -cores 2 > output/emulator.log 2>&1 &
+          if ! timeout 120s adb wait-for-device; then
+            echo "ADB did not detect the emulator within 120 seconds" >&2
+            cat output/emulator.log >&2 || true
+            exit 1
+          fi
+          for i in $(seq 1 180); do
+            booted="$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')"
+            [ "$booted" = "1" ] && break
+            sleep 2
+          done
+          [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1" ] || { cat output/emulator.log; exit 1; }
+          adb install -r output/vlessforu-custom.apk
+          adb logcat -c
+          adb shell monkey -p com.vlessforu.vpn.custom -c android.intent.category.LAUNCHER 1
+          sleep 20
+          adb logcat -d -v threadtime > output/android-runtime-smoke.log
+          if grep -E "VerifyError|FATAL EXCEPTION|Unable to start activity|Process: com\.vlessforu\.vpn\.custom" output/android-runtime-smoke.log; then
+            echo "Android runtime verification or launch failed" >&2
+            exit 1
+          fi
+          app_pid="$(adb shell pidof com.vlessforu.vpn.custom | tr -d '\r')"
+          [ -n "$app_pid" ] || { echo "App process did not remain alive after launch" >&2; exit 1; }
+          echo "Android 15/API 35 launch smoke test passed; PID=$app_pid"
+          adb emu kill || true
+
+      - name: Upload round-trip APK and reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vlessforu-3-custom-side-by-side
+          path: |
+            output/vlessforu-custom.apk
+            output/yandex-diagnostics/api.txt
+            output/subscription-row-full.txt
+            output/scan-source-ui-diagnostics.txt
+            output/network-probe-diagnostics.txt
+            output/main-refresh-diagnostics.txt
+            output/deep-scan-path-diagnostics.txt
+            output/main-refresh-full-diagnostics.txt
+            output/activity-refresh-diagnostics.txt
+            output/signature-verification.txt
+            output/package-metadata.txt
+            output/SHA256SUMS.txt
+            output/android-runtime-smoke.log
+            output/emulator.log
+            output/apktool-build.log
+            output/original-selector-diagnostics.txt
+            output/original-selector-deep-diagnostics.txt
+          compression-level: 0
+          retention-days: 7
+
+# Rebuild after adding the missing SubscriptionFilterStore.getMode runtime method.
+)" -ge 1
+          mkdir -p output/final-decoded
+          apktool d -f output/vlessforu-custom.apk -t android35 -o output/final-decoded
+          helper="$(find output/final-decoded/smali* -path '*/com/vlessforu/vpn/ui/components/ModeSwitchHelperKt.smali' -print -quit)"
+          test -n "$helper"
+          python3 tools/vlessforu-build/verify_compose_linkage.py output/final-decoded "$helper"
+          if grep -R -F 'Dp;->constructor-impl(F)F' output/final-decoded/smali*; then
+            echo "Forbidden stripped Compose Dp constructor reference survived final APK" >&2
+            exit 1
+          fi
+          grep -F 'ModeSwitchHelperKt;->FourModeSwitchContent' output/final-decoded/smali*/com/vlessforu/vpn/ui/components/ServerCardKt.smali >/dev/null
+          grep -F 'versionName: 3.1.1' output/final-decoded/apktool.yml >/dev/null
+          grep -F 'versionCode: 311' output/final-decoded/apktool.yml >/dev/null
           sha256sum output/vlessforu-custom.apk | tee output/SHA256SUMS.txt
 
       - name: Android runtime verifier and launch smoke test
