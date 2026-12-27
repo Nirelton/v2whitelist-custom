@@ -5,7 +5,7 @@ import re
 import sys
 
 root = Path(sys.argv[1])
-files = list(root.glob("smali*/**/*.smali"))
+files = list(root.rglob("*.smali"))
 if not files:
     raise SystemExit("FAIL: helper smali directory is empty")
 
