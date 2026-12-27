@@ -51,6 +51,8 @@ if ".method public static setManualMode(Ljava/lang/String;)V" not in store_text:
     return-void
 .end method
 """
+if ".method public static setMode(Ljava/lang/String;)V" not in store_text:
+    raise SystemExit("SubscriptionFilterStore.setMode is missing")
 store_path.write_text(store_text, encoding="utf-8")
 
 def replace_method(source, signature, replacement):
@@ -187,7 +189,17 @@ mode_state = r""".class public final Lcom/vlessforu/vpn/data/ModeState;
     const-string v1, "warp"
 
     :mode_store
+    # Auto and WARP change the active mode without overwriting the last manual
+    # Blacklist/Whitelist preference. Only manual modes update both stored keys.
+    if-eqz p0, :mode_store_active_only
+    const/4 v0, 0x3
+    if-ne p0, v0, :mode_store_manual
+    :mode_store_active_only
+    invoke-static {v1}, Lcom/vlessforu/vpn/data/SubscriptionFilterStore;->setMode(Ljava/lang/String;)V
+    goto :mode_store_done
+    :mode_store_manual
     invoke-static {v1}, Lcom/vlessforu/vpn/data/SubscriptionFilterStore;->setManualMode(Ljava/lang/String;)V
+    :mode_store_done
     if-eqz p0, :mode_enable_warp
     const/4 v0, 0x0
     goto :mode_warp_ready
