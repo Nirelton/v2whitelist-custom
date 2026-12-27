@@ -72,11 +72,12 @@ third = """    # Third equal-width, intentionally unlabeled segment.
     move-object/from16 v3, v63
     const/4 v4, 0x2
     invoke-direct {v1, v2, v3, v4}, Lcom/vlessforu/vpn/ui/components/SelectorModeCallback;-><init>(ZLkotlin/jvm/functions/Function1;I)V
+    move-object v4, v1
+    const/4 v1, 0x0
     const/4 v2, 0x0
     const/4 v3, 0x0
-    const/4 v4, 0x0
     const/16 v5, 0xf
-    invoke-static {v0, v2, v3, v4, v1, v5}, Landroidx/compose/foundation/ImageKt;->clickable-oSLSa3U$default(Landroidx/compose/ui/Modifier;ZLjava/lang/String;Landroidx/compose/ui/semantics/Role;Lkotlin/jvm/functions/Function0;I)Landroidx/compose/ui/Modifier;
+    invoke-static/range {v0 .. v5}, Landroidx/compose/foundation/ImageKt;->clickable-oSLSa3U$default(Landroidx/compose/ui/Modifier;ZLjava/lang/String;Landroidx/compose/ui/semantics/Role;Lkotlin/jvm/functions/Function0;I)Landroidx/compose/ui/Modifier;
     move-result-object v0
     invoke-static {v7, v0}, Landroidx/compose/foundation/layout/OffsetKt;->Spacer(Landroidx/compose/runtime/GapComposer;Landroidx/compose/ui/Modifier;)V
 
