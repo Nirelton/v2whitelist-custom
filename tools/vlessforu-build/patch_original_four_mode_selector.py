@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Extend the original ModeToggleSwitch in place to four persisted modes."""
+"""Restore the stock animated selector and turn it into a blank four-position cycle."""
 from pathlib import Path
 import re
 import sys
@@ -9,137 +9,30 @@ smali = root / "smali"
 
 def read(rel):
     p = smali / rel
-    if not p.exists():
-        raise SystemExit("Missing required smali: " + rel)
+    if not p.is_file():
+        raise SystemExit("FAIL: required Smali file missing: " + rel)
     return p, p.read_text(encoding="utf-8")
 
 def write(path, data):
     path.write_text(data, encoding="utf-8")
 
-# The subscription scenario patcher creates this store but only exposes setMode().
-# Add the getter and paired manual/global setter required by the original selector.
-store_matches = list(root.glob("smali*/com/vlessforu/vpn/data/SubscriptionFilterStore.smali"))
-if len(store_matches) != 1:
-    raise SystemExit(f"Expected one SubscriptionFilterStore, found {len(store_matches)}")
-store_path = store_matches[0]
-store_text = store_path.read_text(encoding="utf-8")
-if ".method public static getMode()Ljava/lang/String;" not in store_text:
-    store_text += r"""
-
-.method public static getMode()Ljava/lang/String;
-    .locals 3
-    invoke-static {}, Lcom/vlessforu/vpn/data/Prefs;->getMmkv()Lcom/tencent/mmkv/MMKV;
-    move-result-object v0
-    const-string v1, "source_filter_mode"
-    const-string v2, "legacy"
-    invoke-virtual {v0, v1, v2}, Lcom/tencent/mmkv/MMKV;->decodeString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
-    move-result-object v0
-    return-object v0
-.end method
-"""
-if ".method public static setManualMode(Ljava/lang/String;)V" not in store_text:
-    store_text += r"""
-
-.method public static setManualMode(Ljava/lang/String;)V
-    .locals 2
-    invoke-static {}, Lcom/vlessforu/vpn/data/Prefs;->getMmkv()Lcom/tencent/mmkv/MMKV;
-    move-result-object v0
-    const-string v1, "source_filter_manual_mode"
-    invoke-virtual {v0, v1, p0}, Lcom/tencent/mmkv/MMKV;->encode(Ljava/lang/String;Ljava/lang/String;)Z
-    const-string v1, "source_filter_mode"
-    invoke-virtual {v0, v1, p0}, Lcom/tencent/mmkv/MMKV;->encode(Ljava/lang/String;Ljava/lang/String;)Z
-    return-void
-.end method
-"""
-if ".method public static setMode(Ljava/lang/String;)V" not in store_text:
-    raise SystemExit("SubscriptionFilterStore.setMode is missing")
-store_path.write_text(store_text, encoding="utf-8")
-
-def replace_method(source, signature, replacement):
+def method_region(source, signature):
     start = source.find(signature)
-    if start < 0:
-        raise SystemExit("Required method missing: " + signature)
     end = source.find(".end method", start)
-    if end < 0:
-        raise SystemExit("Method terminator missing: " + signature)
-    end += len(".end method")
-    return source[:start] + replacement + source[end:]
+    if start < 0 or end < 0:
+        raise SystemExit("FAIL: method missing: " + signature)
+    return start, end + len(".end method"), source[start:end + len(".end method")]
 
-# The mode is persisted in the existing source-filter store and observed by Compose.
+# A Compose snapshot state is used so changing the index invalidates the
+# original composable scope. No filter/WARP/business logic is connected yet.
 mode_state = r""".class public final Lcom/vlessforu/vpn/data/ModeState;
 .super Ljava/lang/Object;
 
 .field private static final state:Landroidx/compose/runtime/ParcelableSnapshotMutableState;
 
 .method static constructor <clinit>()V
-    .locals 5
-    invoke-static {}, Lcom/vlessforu/vpn/data/SubscriptionFilterStore;->getMode()Ljava/lang/String;
-    move-result-object v0
-
-    const-string v1, "warp"
-    invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
-    move-result v2
-    if-eqz v2, :mode_check_blacklist
+    .locals 1
     const/4 v0, 0x0
-    goto :mode_state_init
-
-    :mode_check_blacklist
-    const-string v1, "blacklist"
-    invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
-    move-result v2
-    if-eqz v2, :mode_check_whitelist
-    const/4 v0, 0x1
-    goto :mode_state_init
-
-    :mode_check_whitelist
-    const-string v1, "whitelist"
-    invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
-    move-result v2
-    if-eqz v2, :mode_check_auto
-    const/4 v0, 0x2
-    goto :mode_state_init
-
-    :mode_check_auto
-    const-string v1, "auto"
-    invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
-    move-result v2
-    if-eqz v2, :mode_legacy
-    const/4 v0, 0x3
-    goto :mode_state_init
-
-    :mode_legacy
-    invoke-static {}, Lcom/vlessforu/vpn/data/WarpMode;->isEnabled()Z
-    move-result v0
-    if-eqz v0, :mode_legacy_filter
-    const/4 v0, 0x0
-    goto :mode_state_init
-
-    :mode_legacy_filter
-    invoke-static {}, Lcom/vlessforu/vpn/data/Prefs;->getMmkv()Lcom/tencent/mmkv/MMKV;
-    move-result-object v0
-    const-string v1, "cached_is_whitelist_mode"
-    const/4 v2, 0x0
-    invoke-virtual {v0, v1, v2}, Lcom/tencent/mmkv/MMKV;->decodeBool(Ljava/lang/String;Z)Z
-    move-result v0
-    if-eqz v0, :mode_legacy_blacklist
-    const/4 v0, 0x2
-    goto :mode_state_init
-    :mode_legacy_blacklist
-    const/4 v0, 0x1
-
-    :mode_state_init
-    invoke-static {}, Lcom/vlessforu/vpn/data/WarpMode;->isEnabled()Z
-    move-result v4
-    if-eqz v0, :mode_initial_warp
-    if-eqz v4, :mode_initial_ready
-    const/4 v4, 0x0
-    goto :mode_initial_sync
-    :mode_initial_warp
-    if-nez v4, :mode_initial_ready
-    const/4 v4, 0x1
-    :mode_initial_sync
-    invoke-static {v4}, Lcom/vlessforu/vpn/data/WarpMode;->setEnabled(Z)V
-    :mode_initial_ready
     invoke-static {v0}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
     move-result-object v0
     invoke-static {v0}, Landroidx/compose/runtime/Updater;->mutableStateOf$default(Ljava/lang/Object;)Landroidx/compose/runtime/ParcelableSnapshotMutableState;
@@ -160,63 +53,33 @@ mode_state = r""".class public final Lcom/vlessforu/vpn/data/ModeState;
 .end method
 
 .method public static setMode(I)V
-    .locals 4
-    if-ltz p0, :mode_clamp_zero
+    .locals 2
+    if-ltz p0, :mode_zero
     const/4 v0, 0x3
-    if-gt p0, v0, :mode_clamp_three
-    goto :mode_value_ready
-    :mode_clamp_zero
-    const/4 p0, 0x0
-    goto :mode_value_ready
-    :mode_clamp_three
+    if-le p0, v0, :mode_store
     const/4 p0, 0x3
-    :mode_value_ready
-
-    if-eqz p0, :mode_value_warp
-    const/4 v0, 0x1
-    if-ne p0, v0, :mode_value_whitelist
-    const-string v1, "blacklist"
     goto :mode_store
-    :mode_value_whitelist
-    const/4 v0, 0x2
-    if-ne p0, v0, :mode_value_auto
-    const-string v1, "whitelist"
-    goto :mode_store
-    :mode_value_auto
-    const-string v1, "auto"
-    goto :mode_store
-    :mode_value_warp
-    const-string v1, "warp"
-
+    :mode_zero
+    const/4 p0, 0x0
     :mode_store
-    # Auto and WARP change the active mode without overwriting the last manual
-    # Blacklist/Whitelist preference. Only manual modes update both stored keys.
-    if-eqz p0, :mode_store_active_only
-    const/4 v0, 0x3
-    if-ne p0, v0, :mode_store_manual
-    :mode_store_active_only
-    invoke-static {v1}, Lcom/vlessforu/vpn/data/SubscriptionFilterStore;->setMode(Ljava/lang/String;)V
-    goto :mode_store_done
-    :mode_store_manual
-    invoke-static {v1}, Lcom/vlessforu/vpn/data/SubscriptionFilterStore;->setManualMode(Ljava/lang/String;)V
-    :mode_store_done
-    if-eqz p0, :mode_enable_warp
-    const/4 v0, 0x0
-    goto :mode_warp_ready
-    :mode_enable_warp
-    const/4 v0, 0x1
-    :mode_warp_ready
-    invoke-static {v0}, Lcom/vlessforu/vpn/data/WarpMode;->setEnabled(Z)V
-
     invoke-static {p0}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
     move-result-object v0
     sget-object v1, Lcom/vlessforu/vpn/data/ModeState;->state:Landroidx/compose/runtime/ParcelableSnapshotMutableState;
     invoke-virtual {v1, v0}, Landroidx/compose/runtime/ParcelableSnapshotMutableState;->setValue(Ljava/lang/Object;)V
     return-void
 .end method
+
+.method public static nextMode()V
+    .locals 1
+    invoke-static {}, Lcom/vlessforu/vpn/data/ModeState;->getMode()I
+    move-result v0
+    add-int/lit8 v0, v0, 0x1
+    and-int/lit8 v0, v0, 0x3
+    invoke-static {v0}, Lcom/vlessforu/vpn/data/ModeState;->setMode(I)V
+    return-void
+.end method
 """
-p = smali / "com/vlessforu/vpn/data/ModeState.smali"
-write(p, mode_state)
+write(smali / "com/vlessforu/vpn/data/ModeState.smali", mode_state)
 
 callback = r""".class public final Lcom/vlessforu/vpn/ui/ModeSelectCallback;
 .super Ljava/lang/Object;
@@ -230,109 +93,121 @@ callback = r""".class public final Lcom/vlessforu/vpn/ui/ModeSelectCallback;
 
 .method public bridge synthetic invoke(Ljava/lang/Object;)Ljava/lang/Object;
     .locals 1
-    check-cast p1, Ljava/lang/Integer;
-    invoke-virtual {p1}, Ljava/lang/Integer;->intValue()I
-    move-result v0
-    invoke-static {v0}, Lcom/vlessforu/vpn/data/ModeState;->setMode(I)V
+    invoke-static {}, Lcom/vlessforu/vpn/data/ModeState;->nextMode()V
     sget-object v0, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;
     return-object v0
 .end method
 """
-p = smali / "com/vlessforu/vpn/ui/ModeSelectCallback.smali"
-write(p, callback)
+write(smali / "com/vlessforu/vpn/ui/ModeSelectCallback.smali", callback)
 
-# Keep the original public Compose entry point and its original ModeBar callsites.
-# Its content is now the four-segment implementation compiled against the APK's
-# exact Compose 1.11.4 runtime. The original binary renderer is not duplicated.
-p, s = read("com/vlessforu/vpn/ui/components/ServerCardKt.smali")
-sig = ".method public static final ModeToggleSwitch(ZLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/GapComposer;I)V"
-helper_matches = list(root.glob("smali*/com/vlessforu/vpn/ui/components/ModeSwitchHelperKt.smali"))
-if len(helper_matches) != 1:
-    raise SystemExit(f"Expected one compiled ModeSwitchHelperKt, found {len(helper_matches)}")
-helper_text = helper_matches[0].read_text(encoding="utf-8")
+# Keep the stock 248dp x 34dp animated selector. Replace its Boolean target
+# with the snapshot-backed index 0..3, and replace the old callback with a
+# visual-only cycle callback.
+server_path, server = read("com/vlessforu/vpn/ui/components/ServerCardKt.smali")
+selector_sig = ".method public static final ModeToggleSwitch(ZLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/GapComposer;I)V"
+a, b, body = method_region(server, selector_sig)
 
-# R8 in the stock APK removes Kotlin value-class constructor bridges that are
-# only referenced by the separately compiled helper. Dp.constructor-impl(F)F
-# is an identity conversion; inline it as a register move before merging the
-# helper into the already-minified APK. Leaving this bridge call causes a
-# runtime NoSuchMethodError during ModeSwitchHelperKt class initialization.
-def inline_stripped_dp_constructor(source):
-    pattern = re.compile(
-        r"(?m)^(\s*)invoke-static(?:/range)? \{([^}]+)\}, "
-        r"Landroidx/compose/ui/unit/Dp;->constructor-impl\(F\)F\s*\n"
-        r"\s*move-result(?:-object)? (v\d+|p\d+)\s*$"
-    )
-    def replace(match):
-        regs = [item.strip() for item in match.group(2).split(",")]
-        if len(regs) != 1:
-            raise SystemExit("Unexpected Dp constructor register layout")
-        return f"{match.group(1)}move {match.group(3)}, {regs[0]}"
-    patched, count = pattern.subn(replace, source)
-    if "Landroidx/compose/ui/unit/Dp;->constructor-impl(F)F" in patched:
-        raise SystemExit("Unpatched Dp.constructor-impl reference remains in helper")
-    if count == 0:
-        if "Landroidx/compose/ui/unit/Dp;->constructor-impl(F)F" in source:
-            raise SystemExit("Dp constructor reference remains but its register pattern changed")
-        print("Dp constructor bridge already normalized before selector patch.")
-        return source
-    print(f"Inlined {count} stripped Dp constructor bridge(s) as identity moves.")
-    return patched
+old_callback = "    move-object/from16 v1, p1"
+new_callback = """    new-instance v1, Lcom/vlessforu/vpn/ui/ModeSelectCallback;
+    invoke-direct {v1}, Lcom/vlessforu/vpn/ui/ModeSelectCallback;-><init>()V"""
+if body.count(old_callback) != 1:
+    raise SystemExit("FAIL: original selector callback binding changed")
+body = body.replace(old_callback, new_callback, 1)
 
-helper_text = inline_stripped_dp_constructor(helper_text)
-helper_matches[0].write_text(helper_text, encoding="utf-8")
-helper_signature = re.search(
-    r"(?m)^\.method public static final FourModeSwitchContent\(ILkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;(Landroidx/compose/runtime/(?:GapComposer|Composer);)I\)V$",
-    helper_text,
-)
-if not helper_signature:
-    raise SystemExit("FourModeSwitchContent Compose ABI was not found")
-helper_composer = helper_signature.group(1)
-replacement = f""".method public static final ModeToggleSwitch(ZLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/GapComposer;I)V
-    .locals 3
-    invoke-static {{}}, Lcom/vlessforu/vpn/data/ModeState;->getMode()I
-    move-result v0
-    new-instance v1, Lcom/vlessforu/vpn/ui/ModeSelectCallback;
-    invoke-direct {{v1}}, Lcom/vlessforu/vpn/ui/ModeSelectCallback;-><init>()V
+old_target = """    const/high16 v8, 0x3f800000    # 1.0f
+
+    .line 61
+    .line 62
+    if-eqz v0, :cond_3
+
+    .line 63
+    .line 64
+    move v2, v8
+
+    .line 65
+    goto :goto_3
+
+    .line 66
+    :cond_3
     const/4 v2, 0x0
-    invoke-static {{v0, v1, p2, p3, v2}}, Lcom/vlessforu/vpn/ui/components/ModeSwitchHelperKt;->FourModeSwitchContent(ILkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;{helper_composer}I)V
-    return-void
-.end method"""
-s = replace_method(s, sig, replacement)
-write(p, s)
 
-# Remove the separate WARP/Auto rows. WARP is now one of the four original-selector
-# positions; all subscription controls and the adjacent + button remain untouched.
-p, s = read("com/vlessforu/vpn/ui/components/ModeBarKt.smali")
-sig = ".method public static final ModeBar(ZLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;ZLandroidx/compose/runtime/GapComposer;I)V"
-a = s.find(sig)
-b = s.find(".end method", a)
-if a < 0 or b < 0:
-    raise SystemExit("ModeBar composable not found")
-body = s[a:b]
-body, warp_count = re.subn(
+    .line 67
+    :goto_3"""
+new_target = """    const/high16 v8, 0x3f800000    # 1.0f
+    invoke-static {}, Lcom/vlessforu/vpn/data/ModeState;->getMode()I
+    move-result v2
+    int-to-float v2, v2
+    :goto_3"""
+if old_target not in body:
+    raise SystemExit("FAIL: original Boolean animation target block changed")
+body = body.replace(old_target, new_target, 1)
+server = server[:a] + body + server[b:]
+write(server_path, server)
+
+# The stock moving pill used half the track width for a binary switch.
+# Quarter the pill and its offset multiplier for four equal positions.
+content_path, content = read("androidx/compose/foundation/text/TextFieldScrollKt$$ExternalSyntheticLambda0.smali")
+invoke_sig = ".method public final invoke(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"
+ma, mb, invoke_body = method_region(content, invoke_sig)
+ps = invoke_body.find(":pswitch_1")
+pe = invoke_body.find(":pswitch_2", ps)
+if ps < 0 or pe < 0:
+    raise SystemExit("FAIL: stock selector content lambda branch not found")
+branch = invoke_body[ps:pe]
+old_width = "    const/high16 v7, 0x40000000    # 2.0f\n\n    .line 721\n    .line 722\n    div-float/2addr v0, v7"
+new_width = "    const/high16 v7, 0x40800000    # 4.0f\n\n    .line 721\n    .line 722\n    div-float/2addr v0, v7"
+if old_width not in branch:
+    raise SystemExit("FAIL: original half-width indicator calculation changed")
+branch = branch.replace(old_width, new_width, 1)
+
+# The original two labels and icons are intentionally blank at this stage.
+branch, icon_count = re.subn(
+    r"(?m)^\s*invoke-static/range \{v15 \.\. v22\}, "
+    r"Landroidx/compose/material3/IconKt;->Icon-ww6aTOc\([^\n]*\)V\s*\n",
+    "",
+    branch
+)
+branch, text_count = re.subn(
+    r"(?m)^\s*invoke-static/range \{v41 \.\. v62\}, "
+    r"Landroidx/compose/material3/TextKt;->Text-Nvy7gAk\([^\n]*\)V\s*\n",
+    "",
+    branch
+)
+if icon_count != 2 or text_count != 2:
+    raise SystemExit(f"FAIL: expected 2 icons and 2 labels to blank; found icons={icon_count}, labels={text_count}")
+invoke_body = invoke_body[:ps] + branch + invoke_body[pe:]
+content = content[:ma] + invoke_body + content[mb:]
+write(content_path, content)
+
+# Remove standalone Auto/WARP rows. The four empty positions occupy the
+# original selector slot; subscription controls and the adjacent + remain.
+modebar_path, modebar = read("com/vlessforu/vpn/ui/components/ModeBarKt.smali")
+modebar_sig = ".method public static final ModeBar(ZLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;ZLandroidx/compose/runtime/GapComposer;I)V"
+a, b, modebar_body = method_region(modebar, modebar_sig)
+modebar_body, warp_count = re.subn(
     r"(?m)^\s*invoke-static \{p5, v9\}, Lcom/vlessforu/vpn/ui/WarpModeToggle;->Show\(Landroidx/compose/runtime/GapComposer;I\)V\s*\n",
     "",
-    body,
+    modebar_body
 )
-body, auto_count = re.subn(
+modebar_body, auto_count = re.subn(
     r"(?m)^\s*invoke-static \{p5, v9\}, Lcom/vlessforu/vpn/ui/AutoModeToggle;->Show\(Landroidx/compose/runtime/GapComposer;I\)V\s*\n",
     "",
-    body,
+    modebar_body
 )
-if "WarpModeToggle;->Show" in body or "AutoModeToggle;->Show" in body:
-    raise SystemExit("Separate WARP/Auto row remains in ModeBar")
-s = s[:a] + body + s[b:]
-write(p, s)
+if "WarpModeToggle;->Show" in modebar_body or "AutoModeToggle;->Show" in modebar_body:
+    raise SystemExit("FAIL: separate Auto/WARP row remains in ModeBar")
+modebar = modebar[:a] + modebar_body + modebar[b:]
+write(modebar_path, modebar)
 
-# Fail closed on accidental UI duplication or a lost original selector callsite.
-p, layout = read("com/vlessforu/vpn/ui/components/ModeBarKt$$ExternalSyntheticLambda0.smali")
+layout_path, layout = read("com/vlessforu/vpn/ui/components/ModeBarKt$$ExternalSyntheticLambda0.smali")
 if layout.count("ServerCardKt;->ModeToggleSwitch") != 2:
-    raise SystemExit("Original ModeToggleSwitch callsites were changed")
+    raise SystemExit("FAIL: original selector call sites changed")
 if "WarpModeToggle;->Show" in layout or "AutoModeToggle;->Show" in layout:
-    raise SystemExit("Separate mode row remains in responsive layout")
-p, selector = read("com/vlessforu/vpn/ui/components/ServerCardKt.smali")
-a = selector.find(sig := ".method public static final ModeToggleSwitch(ZLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/GapComposer;I)V")
-b = selector.find(".end method", a)
-if a < 0 or b < 0 or "ModeSwitchHelperKt;->FourModeSwitchContent" not in selector[a:b]:
-    raise SystemExit("Original selector was not extended with the four-mode renderer")
-print(f"Original ModeToggleSwitch extended; separate WARP/Auto rows removed (WARP calls: {warp_count}, Auto calls: {auto_count}).")
+    raise SystemExit("FAIL: separate Auto/WARP row remains in responsive layout")
+
+# Fail closed on the exact visual-only four-position implementation.
+assert "ModeState;->getMode()I" in server_path.read_text(encoding="utf-8")
+assert "ModeState;->nextMode()V" in (smali / "com/vlessforu/vpn/ui/ModeSelectCallback.smali").read_text(encoding="utf-8")
+assert "0x40800000    # 4.0f" in content_path.read_text(encoding="utf-8")
+assert "ModeSwitchHelperKt" not in server_path.read_text(encoding="utf-8")
+print(f"PASS: restored stock selector as four blank positions; 1/4-width animated indicator; labels/icons removed ({text_count}/{icon_count}); standalone WARP/Auto rows removed (WARP={warp_count}, Auto={auto_count}).")
