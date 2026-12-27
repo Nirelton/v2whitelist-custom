@@ -271,7 +271,7 @@ restore_previous = r""".method public static restorePreviousMode()V
     return-void
 .end method"""
 if ".method public static restorePreviousMode()V" not in store_text:
-    store_text = store_text.rstrip() + "\\n\\n" + restore_previous
+    store_text = store_text.rstrip() + "\n\n" + restore_previous
     write(store_path, store_text)
 
 
@@ -344,15 +344,14 @@ hit_area = r""".class public final Lcom/vlessforu/vpn/ui/ModeHitArea;
     new-instance v2, Lcom/vlessforu/vpn/ui/ModeSelectAction;
     invoke-direct {v2, p0}, Lcom/vlessforu/vpn/ui/ModeSelectAction;-><init>(I)V
     const/4 v3, 0x0
-    const/4 v4, 0x0
-    move-object v5, v2
-    const/16 v6, 0xf
+    move-object v4, v2
+    const/16 v5, 0xf
     if-eqz v1, :mode_hit_disabled
     goto :mode_hit_click
     :mode_hit_disabled
-    const/16 v6, 0xd
+    const/16 v5, 0xd
     :mode_hit_click
-    invoke-static/range {v0 .. v6}, Landroidx/compose/foundation/ImageKt;->clickable-oSLSa3U$default(Landroidx/compose/ui/Modifier;ZLjava/lang/String;Landroidx/compose/ui/semantics/Role;Lkotlin/jvm/functions/Function0;I)Landroidx/compose/ui/Modifier;
+    invoke-static/range {v0 .. v5}, Landroidx/compose/foundation/ImageKt;->clickable-oSLSa3U$default(Landroidx/compose/ui/Modifier;ZLjava/lang/String;Landroidx/compose/ui/semantics/Role;Lkotlin/jvm/functions/Function0;I)Landroidx/compose/ui/Modifier;
     move-result-object v0
     move-object v1, v0
 
@@ -421,7 +420,7 @@ activity_call = "    invoke-static {p0}, Lcom/vlessforu/vpn/data/ModeState;->set
 if activity_call not in activity_body:
     if activity_body.count(activity_super) != 1:
         raise SystemExit("MainActivity.onCreate superclass call changed")
-    activity_body = activity_body.replace(activity_super, activity_super + "\\n" + activity_call, 1)
+    activity_body = activity_body.replace(activity_super, activity_super + "\n" + activity_call, 1)
     activity_text = activity_text[:aa] + activity_body + activity_text[ab:]
     write(activity_path, activity_text)
 
