@@ -128,6 +128,9 @@ mode_state = r""".class public final Lcom/vlessforu/vpn/data/ModeState;
 
 .method public static applyMode(I)V
  .locals 4
+ const-string v0, "VFU-MODE"
+ const-string v1, "applyMode invoked"
+ invoke-static {v0, v1}, Landroid/util/Log;->i(Ljava/lang/String;Ljava/lang/String;)I
  invoke-static {}, Lcom/vlessforu/vpn/data/ModeState;->getMode()I
  move-result v2
  if-eq p0, v2, :mode_apply_done
@@ -438,21 +441,16 @@ hit_area = r""".class public final Lcom/vlessforu/vpn/ui/ModeHitArea;
 
     move/from16 v3, p0
     move v6, v3
+    # Keep the WARP hit target consuming touches even without a saved profile.
+    # applyMode(0) rejects the selection; this prevents the parent half-button
+    # from accidentally translating a disabled WARP tap into BLACK/WHITE.
     const/4 v1, 0x1
-    if-nez v3, :mode_hit_enabled_ready
-    invoke-static {}, Lcom/vlessforu/vpn/data/WarpProfile;->hasAny()Z
-    move-result v1
-    :mode_hit_enabled_ready
     new-instance v2, Lcom/vlessforu/vpn/ui/ModeSelectAction;
     invoke-direct {v2, v3}, Lcom/vlessforu/vpn/ui/ModeSelectAction;-><init>(I)V
     const/4 v3, 0x0
     move-object v4, v2
     const/4 v2, 0x0
     const/16 v5, 0x7
-    if-eqz v1, :mode_hit_disabled
-    goto :mode_hit_click
-    :mode_hit_disabled
-    const/16 v5, 0x6
     :mode_hit_click
     invoke-static/range {v0 .. v5}, Landroidx/compose/foundation/ImageKt;->clickable-oSLSa3U$default(Landroidx/compose/ui/Modifier;ZLjava/lang/String;Landroidx/compose/ui/semantics/Role;Lkotlin/jvm/functions/Function0;I)Landroidx/compose/ui/Modifier;
     move-result-object v0
@@ -671,6 +669,7 @@ if "WarpModeToggle;->Show" in layout or "AutoModeToggle;->Show" in layout:
 assert "ModeState;->getMode()I" in server_path.read_text(encoding="utf-8")
 assert "ModeState;->applyMode(I)V" in (smali / "com/vlessforu/vpn/ui/ModeSelectAction.smali").read_text(encoding="utf-8")
 assert "ModeState;->applyMode(I)V" in (smali / "com/vlessforu/vpn/ui/ModeSelectCallback.smali").read_text(encoding="utf-8")
+assert "VFU-MODE" in mode_state
 assert content_path.read_text(encoding="utf-8").count("ModeHitArea;->show") == 4
 assert "0x40800000    # 4.0f" in content_path.read_text(encoding="utf-8")
 assert "ModeSwitchHelperKt" not in server_path.read_text(encoding="utf-8")
