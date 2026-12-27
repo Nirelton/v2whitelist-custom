@@ -6,8 +6,11 @@ on:
     # multiplatform debug matrix is unrelated and needlessly competes for runners.
     branches-ignore:
       - vlessforu-mod
+      - rework/from-user-confirmed-539
     paths-ignore:
       - '**.md'
+      - 'tools/vlessforu-build/**'
+      - '.github/workflows/vlessforu-apk-roundtrip.yml'
   workflow_dispatch:
 
 permissions:
