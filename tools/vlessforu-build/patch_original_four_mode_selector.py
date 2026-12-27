@@ -185,14 +185,25 @@ write(p, callback)
 # exact Compose 1.11.4 runtime. The original binary renderer is not duplicated.
 p, s = read("com/vlessforu/vpn/ui/components/ServerCardKt.smali")
 sig = ".method public static final ModeToggleSwitch(ZLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/GapComposer;I)V"
-replacement = r""".method public static final ModeToggleSwitch(ZLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/GapComposer;I)V
+helper_matches = list(root.glob("smali*/com/vlessforu/vpn/ui/components/ModeSwitchHelperKt.smali"))
+if len(helper_matches) != 1:
+    raise SystemExit(f"Expected one compiled ModeSwitchHelperKt, found {len(helper_matches)}")
+helper_text = helper_matches[0].read_text(encoding="utf-8")
+helper_signature = re.search(
+    r"(?m)^\\.method public static final FourModeSwitchContent\\(ILkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;(Landroidx/compose/runtime/(?:GapComposer|Composer);)I\\)V$",
+    helper_text,
+)
+if not helper_signature:
+    raise SystemExit("FourModeSwitchContent Compose ABI was not found")
+helper_composer = helper_signature.group(1)
+replacement = f""".method public static final ModeToggleSwitch(ZLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/GapComposer;I)V
     .locals 3
-    invoke-static {}, Lcom/vlessforu/vpn/data/ModeState;->getMode()I
+    invoke-static {{}}, Lcom/vlessforu/vpn/data/ModeState;->getMode()I
     move-result v0
     new-instance v1, Lcom/vlessforu/vpn/ui/ModeSelectCallback;
-    invoke-direct {v1}, Lcom/vlessforu/vpn/ui/ModeSelectCallback;-><init>()V
+    invoke-direct {{v1}}, Lcom/vlessforu/vpn/ui/ModeSelectCallback;-><init>()V
     const/4 v2, 0x0
-    invoke-static {v0, v1, p2, p3, v2}, Lcom/vlessforu/vpn/ui/components/ModeSwitchHelperKt;->FourModeSwitchContent(ILkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/GapComposer;I)V
+    invoke-static {{v0, v1, p2, p3, v2}}, Lcom/vlessforu/vpn/ui/components/ModeSwitchHelperKt;->FourModeSwitchContent(ILkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;{helper_composer}I)V
     return-void
 .end method"""
 s = replace_method(s, sig, replacement)
