@@ -393,8 +393,9 @@ for sig,body in [
         store+="\n"+body+"\n"
 store_path.write_text(store,encoding="utf-8")
 
-# Auto toggles back to the last manual ЧС/БС choice; WARP keeps its immediate previous mode.
-auto_cb_path=smali("com/vlessforu/vpn/ui/AutoModeToggleCallback.smali")
+# Legacy Auto/Blacklist callbacks are not part of the original four-mode selector.
+# Older APK patch paths may still have these classes; update them only when present.
+auto_cb_path=root/"smali/com/vlessforu/vpn/ui/AutoModeToggleCallback.smali"
 auto_cb=""".method public bridge synthetic invoke()Ljava/lang/Object;
     .locals 2
     invoke-static {}, Lcom/vlessforu/vpn/data/SubscriptionFilterStore;->getMode()Ljava/lang/String;
@@ -416,12 +417,14 @@ auto_cb=""".method public bridge synthetic invoke()Ljava/lang/Object;
     sget-object v0, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;
     return-object v0
 .end method"""
-replace_method(auto_cb_path,".method public bridge synthetic invoke()Ljava/lang/Object;",auto_cb)
+if auto_cb_path.is_file():
+    replace_method(auto_cb_path,".method public bridge synthetic invoke()Ljava/lang/Object;",auto_cb)
 
-mode_cb_path=smali("com/vlessforu/vpn/ui/ModeFilterCallback.smali")
-mode_cb=mode_cb_path.read_text(encoding="utf-8")
-mode_sig=".method public bridge synthetic invoke(Ljava/lang/Object;)Ljava/lang/Object;"
-mode_cb_method=""".method public bridge synthetic invoke(Ljava/lang/Object;)Ljava/lang/Object;
+mode_cb_path=root/"smali/com/vlessforu/vpn/ui/ModeFilterCallback.smali"
+if mode_cb_path.is_file():
+    mode_cb=mode_cb_path.read_text(encoding="utf-8")
+    mode_sig=".method public bridge synthetic invoke(Ljava/lang/Object;)Ljava/lang/Object;"
+    mode_cb_method=""".method public bridge synthetic invoke(Ljava/lang/Object;)Ljava/lang/Object;
     .locals 4
     invoke-static {}, Lcom/vlessforu/vpn/data/SubscriptionFilterStore;->getMode()Ljava/lang/String;
     move-result-object v0
@@ -454,7 +457,10 @@ mode_cb_method=""".method public bridge synthetic invoke(Ljava/lang/Object;)Ljav
     move-result-object v0
     return-object v0
 .end method"""
-replace_method(mode_cb_path,mode_sig,mode_cb_method)
+    if mode_sig in mode_cb:
+        replace_method(mode_cb_path,mode_sig,mode_cb_method)
+    else:
+        raise SystemExit("ModeFilterCallback invoke method is missing")
 
 # Assertions: WARP is separate, normal local subscriptions no longer contain it.
 warp=warp_path.read_text(encoding="utf-8")
