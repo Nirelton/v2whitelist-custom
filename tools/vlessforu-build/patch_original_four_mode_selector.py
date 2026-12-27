@@ -404,26 +404,28 @@ hit_area = r""".class public final Lcom/vlessforu/vpn/ui/ModeHitArea;
 .super Ljava/lang/Object;
 
 .method public static final show(ILandroidx/compose/ui/Modifier;Landroidx/compose/runtime/GapComposer;I)V
-    .locals 22
-    # Four equal weighted hit targets. WARP is disabled unless at least one
-    # independently stored WARP profile exists.
+    .locals 18
+    # Keep every 35c invoke and 22c field access within v0-v15.
     new-instance v0, Landroidx/compose/foundation/layout/LayoutWeightElement;
-    const/high16 v1, 0x3f000000    # 0.5f
+    const/high16 v1, 0x3f000000
     const/4 v2, 0x1
     invoke-direct {v0, v1, v2}, Landroidx/compose/foundation/layout/LayoutWeightElement;-><init>(FZ)V
-    invoke-interface {v0, p1}, Landroidx/compose/ui/Modifier;->then(Landroidx/compose/ui/Modifier;)Landroidx/compose/ui/Modifier;
+    move-object/from16 v3, p1
+    invoke-interface {v0, v3}, Landroidx/compose/ui/Modifier;->then(Landroidx/compose/ui/Modifier;)Landroidx/compose/ui/Modifier;
     move-result-object v0
     sget-object v1, Landroidx/compose/foundation/layout/SizeKt;->FillWholeMaxHeight:Landroidx/compose/foundation/layout/FillElement;
     invoke-interface {v0, v1}, Landroidx/compose/ui/Modifier;->then(Landroidx/compose/ui/Modifier;)Landroidx/compose/ui/Modifier;
     move-result-object v0
 
+    move/from16 v3, p0
+    move v6, v3
     const/4 v1, 0x1
-    if-nez p0, :mode_hit_enabled_ready
+    if-nez v3, :mode_hit_enabled_ready
     invoke-static {}, Lcom/vlessforu/vpn/data/WarpProfile;->hasAny()Z
     move-result v1
     :mode_hit_enabled_ready
     new-instance v2, Lcom/vlessforu/vpn/ui/ModeSelectAction;
-    invoke-direct {v2, p0}, Lcom/vlessforu/vpn/ui/ModeSelectAction;-><init>(I)V
+    invoke-direct {v2, v3}, Lcom/vlessforu/vpn/ui/ModeSelectAction;-><init>(I)V
     const/4 v3, 0x0
     move-object v4, v2
     const/16 v5, 0xf
@@ -436,24 +438,23 @@ hit_area = r""".class public final Lcom/vlessforu/vpn/ui/ModeHitArea;
     move-result-object v0
     move-object v1, v0
 
-    # Render a real label in each quarter instead of a blank Spacer.
-    if-nez p0, :mode_label_not_warp
+    # Text label for the selected quarter.
+    if-nez v6, :mode_label_not_warp
     const-string v0, "WARP"
     goto :mode_label_ready
     :mode_label_not_warp
     const/4 v2, 0x1
-    if-ne p0, v2, :mode_label_not_black
+    if-ne v6, v2, :mode_label_not_black
     const-string v0, "BLACK"
     goto :mode_label_ready
     :mode_label_not_black
     const/4 v2, 0x2
-    if-ne p0, v2, :mode_label_auto
+    if-ne v6, v2, :mode_label_auto
     const-string v0, "WHITE"
     goto :mode_label_ready
     :mode_label_auto
     const-string v0, "AUTO"
     :mode_label_ready
-    # v1 retains the weighted/clickable Modifier; v0 is the visible label.
     const-wide/16 v2, 0x0
     const-wide/16 v4, 0x0
     sget-object v6, Landroidx/compose/ui/text/font/FontWeight;->SemiBold:Landroidx/compose/ui/text/font/FontWeight;
@@ -467,14 +468,16 @@ hit_area = r""".class public final Lcom/vlessforu/vpn/ui/ModeHitArea;
     const/4 v14, 0x0
     const/4 v15, 0x0
     const/4 v16, 0x0
-    sget-object v17, Landroidx/compose/material3/TypographyKt;->LocalTypography:Landroidx/compose/runtime/StaticProvidableCompositionLocal;
-    invoke-virtual {p2, v17}, Landroidx/compose/runtime/GapComposer;->consume(Landroidx/compose/runtime/ProvidableCompositionLocal;)Ljava/lang/Object;
-    move-result-object v17
-    check-cast v17, Landroidx/compose/material3/Typography;
-    iget-object v17, v17, Landroidx/compose/material3/Typography;->titleMedium:Landroidx/compose/ui/text/TextStyle;
+    move-object/from16 v12, p2
+    sget-object v13, Landroidx/compose/material3/TypographyKt;->LocalTypography:Landroidx/compose/runtime/StaticProvidableCompositionLocal;
+    invoke-virtual {v12, v13}, Landroidx/compose/runtime/GapComposer;->consume(Landroidx/compose/runtime/ProvidableCompositionLocal;)Ljava/lang/Object;
+    move-result-object v13
+    check-cast v13, Landroidx/compose/material3/Typography;
+    iget-object v13, v13, Landroidx/compose/material3/Typography;->titleMedium:Landroidx/compose/ui/text/TextStyle;
+    move-object/from16 v17, v13
     move-object/from16 v18, p2
     const v19, 0x180000
-    invoke-virtual {p2, v0}, Landroidx/compose/runtime/GapComposer;->changed(Ljava/lang/Object;)Z
+    invoke-virtual {v12, v0}, Landroidx/compose/runtime/GapComposer;->changed(Ljava/lang/Object;)Z
     move-result v20
     if-eqz v20, :mode_label_unchanged
     const/4 v20, 0x4
