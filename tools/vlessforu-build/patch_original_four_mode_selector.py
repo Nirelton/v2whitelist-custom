@@ -271,7 +271,10 @@ def inline_stripped_dp_constructor(source):
     if "Landroidx/compose/ui/unit/Dp;->constructor-impl(F)F" in patched:
         raise SystemExit("Unpatched Dp.constructor-impl reference remains in helper")
     if count == 0:
-        raise SystemExit("Expected Dp constructor bridge was not found; ABI changed")
+        if "Landroidx/compose/ui/unit/Dp;->constructor-impl(F)F" in source:
+            raise SystemExit("Dp constructor reference remains but its register pattern changed")
+        print("Dp constructor bridge already normalized before selector patch.")
+        return source
     print(f"Inlined {count} stripped Dp constructor bridge(s) as identity moves.")
     return patched
 
