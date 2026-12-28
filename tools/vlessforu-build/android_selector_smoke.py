@@ -113,19 +113,46 @@ if missing:
 # Save the four hit-area centers from the selector tree once. The row does not
 # move when its selected segment changes, so avoid repeated slow UIAutomator dumps.
 points = {}
+nodes = {}
 for label in labels:
     node, point = find_node(root, [label])
     if node is None:
         raise SystemExit("FAIL: selector segment disappeared: " + label)
+    nodes[label] = node
     points[label] = point
 
-for label in labels:
-    tap(points[label], label)
-    time.sleep(1)
-    assert_app_alive(label)
-    screenshot("vfu-after-" + label.lower() + ".png")
+# The label itself must expose an independent clickable semantic node. A tap
+# landing somewhere inside a shared half-row is not proof of four-way control.
+not_clickable = [label for label, node in nodes.items()
+                 if node.attrib.get("clickable", "false").lower() != "true"]
+if not_clickable:
+    raise SystemExit("FAIL: selector labels are not four independent click targets: "
+                     + ", ".join(not_clickable))
 
-logs = run(["adb", "logcat", "-d", "-v", "brief", "-s", "AndroidRuntime:E"], timeout=20, capture=True).stdout or ""
+# No WARP profile exists in a clean hosted emulator. WARP must therefore be
+# disabled; exercise BLACK, WHITE and AUTO through repeated transitions.
+if nodes["WARP"].attrib.get("enabled", "true").lower() == "true":
+    raise SystemExit("FAIL: WARP is enabled without an imported WARP profile")
+
+run(["adb", "logcat", "-c"], timeout=10)
+sequence = [("WHITE", 2), ("AUTO", 3), ("BLACK", 1),
+            ("WHITE", 2), ("AUTO", 3)]
+for label, expected_mode in sequence:
+    tap(points[label], label)
+    time.sleep(2)
+    assert_app_alive(label)
+    screenshot("vfu-after-" + label.lower() + "-" + str(expected_mode) + ".png")
+
+mode_logs = run(["adb", "logcat", "-d", "-v", "brief", "-s", "VFU_MODE:I"],
+                timeout=20, capture=True).stdout or ""
+observed = [int(x) for x in re.findall(r"VFU_MODE\\s+I\\s+\\S+\\s+\\S+\\s+(\\d+)", mode_logs)]
+if observed != [mode for _, mode in sequence]:
+    raise SystemExit("FAIL: mode state did not follow repeated taps; expected "
+                     + repr([mode for _, mode in sequence]) + ", got " + repr(observed))
+
+logs = run(["adb", "logcat", "-d", "-v", "brief", "-s", "AndroidRuntime:E"],
+           timeout=20, capture=True).stdout or ""
 if re.search(r"FATAL EXCEPTION|VerifyError|NoClassDefFoundError|NoSuchMethodError|NoSuchFieldError", logs):
     raise SystemExit("FAIL: Android runtime exception while exercising selector modes")
-print("PASS: all four selector labels are present; each segment accepted a tap; VFU stayed alive.")
+print("PASS: four independent click targets; WARP disabled without profiles; "
+      "BLACK/WHITE/AUTO state persisted across repeated taps; VFU stayed alive.")
