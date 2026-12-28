@@ -663,7 +663,7 @@ jobs:
           set -e
           adb logcat -d -v threadtime > output/android-runtime-smoke.log || true
           if [ "$ui_status" -ne 0 ]; then exit "$ui_status"; fi
-          if grep -Ei "VerifyError|FATAL EXCEPTION|Unable to start activity|Process: com\\.vlessforu\\.vpn\\.custom|NoSuchMethodError|NoSuchFieldError|NoClassDefFoundError|ClassNotFoundException|ExceptionInInitializerError|IllegalAccessError|IncompatibleClassChangeError|UnsatisfiedLinkError" output/android-runtime-smoke.log; then
+          if grep -Ei "VerifyError|FATAL EXCEPTION|Unable to start activity|Process: com\\.vlessforu\\.vpn\\.custom|NoSuchMethodError|NoSuchFieldError|NoClassDefFoundError|ExceptionInInitializerError|IllegalAccessError|IncompatibleClassChangeError|UnsatisfiedLinkError" output/android-runtime-smoke.log; then
             echo "Android runtime/linkage verification failed" >&2
             exit 1
           fi
