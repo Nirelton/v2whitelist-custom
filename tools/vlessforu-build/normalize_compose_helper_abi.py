@@ -346,6 +346,7 @@ for path in files:
     setter_fields = {
         "getSetMeasurePolicy()Lkotlin/jvm/functions/Function2;": ("SetMeasurePolicy", "Landroidx/compose/ui/node/ComposeUiNode$Companion$SetModifier$1;"),
         "getSetCompositeKeyHash()Lkotlin/jvm/functions/Function2;": ("SetCompositeKeyHash", "Landroidx/compose/ui/node/ComposeUiNode$Companion$SetModifier$1;"),
+        "getSetResolvedCompositionLocals()Lkotlin/jvm/functions/Function2;": ("SetResolvedCompositionLocals", "Landroidx/compose/ui/node/ComposeUiNode$Companion$SetModifier$1;"),
     }
     setter_lines = source.splitlines()
     setter_count = 0
