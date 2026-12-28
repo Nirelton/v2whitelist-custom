@@ -18,6 +18,7 @@ normalized_local_map = 0
 normalized_modifier_materialize = 0
 normalized_node_constructor = 0
 normalized_applier_guard = 0
+normalized_applier_check = 0
 for path in files:
     source = path.read_text(encoding="utf-8", errors="replace")
     original = source
