@@ -32,14 +32,18 @@ mode_state = r""".class public final Lcom/vlessforu/vpn/data/ModeState;
 .field private static originalCallback:Lkotlin/jvm/functions/Function1;
 
 .method static constructor <clinit>()V
- .locals 1
+ .locals 2
  invoke-static {}, Lcom/vlessforu/vpn/data/ModeState;->readPersistedMode()I
  move-result v0
  invoke-static {v0}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
  move-result-object v0
- invoke-static {v0}, Landroidx/compose/runtime/Updater;->mutableStateOf$default(Ljava/lang/Object;)Landroidx/compose/runtime/ParcelableSnapshotMutableState;
- move-result-object v0
- sput-object v0, Lcom/vlessforu/vpn/data/ModeState;->state:Landroidx/compose/runtime/ParcelableSnapshotMutableState;
+ # Construct the Compose snapshot state directly. Updater is not the owner
+ # of mutableStateOf; calling it here creates a lazy NoSuchMethodError when
+ # the selector is first composed.
+ new-instance v1, Landroidx/compose/runtime/ParcelableSnapshotMutableState;
+ sget-object v2, Landroidx/compose/runtime/StructuralEqualityPolicy;->INSTANCE:Landroidx/compose/runtime/StructuralEqualityPolicy;
+ invoke-direct {v1, v0, v2}, Landroidx/compose/runtime/ParcelableSnapshotMutableState;-><init>(Ljava/lang/Object;Landroidx/compose/runtime/SnapshotMutationPolicy;)V
+ sput-object v1, Lcom/vlessforu/vpn/data/ModeState;->state:Landroidx/compose/runtime/ParcelableSnapshotMutableState;
  return-void
 .end method
 
