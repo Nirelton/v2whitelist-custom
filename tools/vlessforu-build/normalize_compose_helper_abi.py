@@ -100,10 +100,10 @@ for path in files:
     # path the applier is guaranteed by the parent composition, and this check
     # only guards an impossible internal mismatch before startReusableNode().
     applier_check_pattern = re.compile(
-        r"(?m)^\\s*invoke-virtual \\{(v\\d+|p\\d+)\\}, "
-        r"Landroidx/compose/runtime/GapComposer;->getApplier\\(\\)Landroidx/compose/runtime/Applier;\\s*\\n"
-        r"\\s*move-result-object (v\\d+|p\\d+)\\s*\\n"
-        r"\\s*instance-of (v\\d+|p\\d+), \\2, Landroidx/compose/runtime/Applier;\\s*$"
+        r"(?m)^\s*invoke-virtual \{(v\d+|p\d+)\}, "
+        r"Landroidx/compose/runtime/GapComposer;->getApplier\(\)Landroidx/compose/runtime/Applier;\s*\n"
+        r"\s*move-result-object (v\d+|p\d+)\s*\n"
+        r"\s*instance-of (v\d+|p\d+), \2, Landroidx/compose/runtime/Applier;\s*$"
     )
     source, applier_check_count = applier_check_pattern.subn(
         lambda m: "    const/4 " + m.group(3) + ", 0x1", source
