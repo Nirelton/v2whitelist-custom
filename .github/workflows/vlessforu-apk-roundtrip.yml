@@ -102,6 +102,10 @@ jobs:
           echo "===== TARGET COMPOSABLES / COMPOSER HASH API ====="
           grep -R -n -E 'getCurrentCompositeKeyHashCode|class .*ComposablesKt|class .*ComposerKt' output/decoded/smali*/androidx/compose/runtime 2>/dev/null | head -200 || true
           echo "===== TARGET COMPOSABLES CLASS FILES ====="
+          echo "===== COMPOSERKT METHOD TABLE ====="
+          grep -n -E '^\\.method|Composite|composite|Hash|hash' output/decoded/smali/androidx/compose/runtime/ComposerKt.smali | head -200 || true
+          echo "===== GAPCOMPOSER HASH METHODS ====="
+          grep -n -E '^\\.method|Composite|composite|Hash|hash|rememberedValue' output/decoded/smali/androidx/compose/runtime/GapComposer.smali | head -240 || true
           find output/decoded/smali* -path '*androidx/compose/runtime*' -type f | grep -E 'Composable|ComposerKt|GapComposer' | head -200 || true
           nl -ba output/decoded/smali/com/vlessforu/vpn/ui/components/ModeSwitchHelperKt.smali | sed -n '342,358p;793,810p'
           python3 - <<'PY'
