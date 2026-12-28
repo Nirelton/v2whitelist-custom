@@ -145,7 +145,12 @@ for label, expected_mode in sequence:
 
 mode_logs = run(["adb", "logcat", "-d", "-v", "brief", "-s", "VFU_MODE:I"],
                 timeout=20, capture=True).stdout or ""
-observed = [int(x) for x in re.findall(r"I/VFU_MODE\\(\\s*\\d+\\):\\s*(\\d+)", mode_logs)]
+observed = []
+for line in mode_logs.splitlines():
+    if "I/VFU_MODE(" in line and "):" in line:
+        payload = line.split("):", 1)[1].strip()
+        if payload.isdigit():
+            observed.append(int(payload))
 if observed != [mode for _, mode in sequence]:
     raise SystemExit("FAIL: mode state did not follow repeated taps; expected "
                      + repr([mode for _, mode in sequence]) + ", got " + repr(observed))
