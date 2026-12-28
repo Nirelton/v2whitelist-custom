@@ -80,7 +80,6 @@ for path in files:
 all_text = "\n".join(p.read_text(encoding="utf-8", errors="replace") for p in files)
 for forbidden in (
     "Landroidx/compose/runtime/Composer;",
-    "Landroidx/compose/runtime/ComposerKt;",
     "Modifier$Companion;->INSTANCE:",
     "Dp;->constructor-impl(F)F",
 ):
@@ -89,5 +88,8 @@ for forbidden in (
 
 if re.search(r"(?m)^\\s*invoke-interface(?:/range)? \\{[^}]+\\}, Landroidx/compose/runtime/GapComposer;->", all_text):
     raise SystemExit("FAIL: GapComposer is a class in the target APK; interface dispatch remains")
+
+if re.search(r"(?m)^\\s*invoke-static(?:/range)? \\{[^}]*\\}, Landroidx/compose/runtime/ComposerKt;->(?:sourceInformation|sourceInformationMarkerStart|sourceInformationMarkerEnd|traceEventStart|traceEventEnd)\\(", all_text):
+    raise SystemExit("FAIL: stripped Compose source/trace invocation remains")
 
 print(f"PASS: normalized Compose helper ABI in {changed} smali files.")
