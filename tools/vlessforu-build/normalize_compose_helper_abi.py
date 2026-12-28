@@ -274,10 +274,10 @@ for path in files:
 
     # Updater is an inline wrapper around Composer; constructor-impl is identity.
     updater_pattern = re.compile(
-        r"(?m)^\\s*invoke-static(?:/range)? \\{([^}]+)\\}, "
+        r"(?m)^\s*invoke-static(?:/range)? \{([^}]+)\}, "
         r"Landroidx/compose/runtime/Updater;->constructor-impl"
-        r"\\(Landroidx/compose/runtime/GapComposer;\\)Landroidx/compose/runtime/GapComposer;\\s*\\n"
-        r"\\s*move-result-object (v\\d+|p\\d+)\\s*$"
+        r"\(Landroidx/compose/runtime/GapComposer;\)Landroidx/compose/runtime/GapComposer;\s*\n"
+        r"\s*move-result-object (v\d+|p\d+)\s*$"
     )
     def inline_updater_constructor(match):
         regs = [x.strip() for x in match.group(1).split(",")]
