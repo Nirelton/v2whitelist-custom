@@ -598,7 +598,6 @@ jobs:
           aapt dump badging output/vlessforu-custom.apk | tee output/final-package-metadata.txt
           aapt dump badging input/vlessforu-original.apk | tee output/original-package-metadata.txt
           aapt dump xmltree output/vlessforu-custom.apk AndroidManifest.xml | tee output/final-manifest-xmltree.txt
-          sed -n '1,260p' output/final-decoded/AndroidManifest.xml | tee output/final-manifest-readable.txt
           grep -F "package: name='com.vlessforu.vpn.custom' versionCode='311' versionName='3.1.1'" output/final-package-metadata.txt
           grep -F "application-label:'VFU'" output/final-package-metadata.txt
           dex_count="$(unzip -Z1 output/vlessforu-custom.apk | grep -Ec '^classes([0-9]+)?[.]dex$')"
