@@ -460,6 +460,7 @@ all_text = "\n".join(p.read_text(encoding="utf-8", errors="replace") for p in fi
 for forbidden in (
     "Landroidx/compose/runtime/Composer;",
     "Modifier$Companion;->INSTANCE:",
+    "Modifier$Companion;->$INSTANCE:",
     "Dp;->constructor-impl(F)F",
 ):
     if forbidden in all_text:
