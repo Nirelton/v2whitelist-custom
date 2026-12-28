@@ -100,6 +100,8 @@ jobs:
           java -jar output/baksmali.jar disassemble --api 35 -o output/decoded/smali output/helper-dex/classes.dex
           python3 tools/vlessforu-build/normalize_compose_helper_abi.py output/decoded/smali
           echo "===== INJECTED HELPER STRIPPED MODIFIER REFERENCES ====="
+          echo "===== HELPER COMPOSABLE BODY AROUND FIRST BOX ====="
+          nl -ba output/decoded/smali/com/vlessforu/vpn/ui/components/ModeSwitchHelperKt.smali | sed -n '400,520p'
           grep -n -B6 -A8 'ComposedModifierKt' output/decoded/smali/com/vlessforu/vpn/ui/components/ModeSwitchHelperKt.smali || true
           grep -R -n -E 'class .*ComposedModifier|ComposedModifierKt|Modifier;->composed' output/decoded/smali*/androidx/compose 2>/dev/null | head -160 || true
           echo "===== TARGET COMPOSABLES / COMPOSER HASH API ====="
