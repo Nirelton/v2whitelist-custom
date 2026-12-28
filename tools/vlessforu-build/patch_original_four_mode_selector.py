@@ -438,7 +438,7 @@ hit_area = r""".class public final Lcom/vlessforu/vpn/ui/ModeHitArea;
     invoke-direct {v1}, Landroidx/compose/foundation/interaction/MutableInteractionSourceImpl;-><init>()V
     const/4 v2, 0x0
     const/4 v4, 0x0
-    const/16 v6, 0x18
+    const/16 v6, 0x14
     invoke-static/range {v0 .. v6}, Landroidx/compose/foundation/ImageKt;->clickable-O2vRcR0$default(Landroidx/compose/ui/Modifier;Landroidx/compose/foundation/interaction/MutableInteractionSourceImpl;Landroidx/compose/material3/RippleNodeFactory;ZLandroidx/compose/ui/semantics/Role;Lkotlin/jvm/functions/Function0;I)Landroidx/compose/ui/Modifier;
     move-result-object v0
     move-object v1, v0
