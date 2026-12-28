@@ -126,7 +126,6 @@ for path in files:
         applier_fold_count += 1
         i = check_i + 1
     source = "\n".join(lines) + ("\n" if source.endswith("\n") else "")
-    normalized_applier_check += applier_fold_count
     normalized_applier_guard += applier_fold_count
 
 
