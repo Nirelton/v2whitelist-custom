@@ -88,19 +88,25 @@ else:
     raise SystemExit("FAIL: built-in subscription did not update after five retries")
 
 root = dump_ui("vfu-main-window.xml")
-node, point = find_node(root, ["Automatic server choice", "Fastest:", "Choose server"])
-if node is not None:
-    tap(point, "open server selector")
-else:
-    # The card is centered in the home content on the 1080x1920 Pixel 2 AVD.
-    tap((540, 1115), "open server selector fallback")
-time.sleep(5)
-
-root = dump_ui("vfu-selector-window.xml")
-screenshot("vfu-selector-screen.png")
 labels = ["WARP", "BLACK", "WHITE", "AUTO"]
 text_values = [node_text(n).upper() for n in root.iter("node")]
 missing = [label for label in labels if not any(label in value for value in text_values)]
+if missing:
+    node, point = find_node(root, ["Automatic server choice", "Fastest:", "Choose server"])
+    if node is not None:
+        tap(point, "open server selector")
+    else:
+        # The card is centered in the home content on the 1080x1920 Pixel 2 AVD.
+        tap((540, 1115), "open server selector fallback")
+    time.sleep(5)
+    root = dump_ui("vfu-selector-window.xml")
+    text_values = [node_text(n).upper() for n in root.iter("node")]
+    missing = [label for label in labels if not any(label in value for value in text_values)]
+else:
+    print("INFO: four-mode selector is visible directly on the home screen")
+    root = dump_ui("vfu-selector-window.xml")
+
+screenshot("vfu-selector-screen.png")
 if missing:
     raise SystemExit("FAIL: selector labels not exposed after navigation: " + ", ".join(missing))
 
