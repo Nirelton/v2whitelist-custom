@@ -99,6 +99,10 @@ jobs:
           apktool d -f input/vlessforu-original.apk -t android35 -o output/decoded
           java -jar output/baksmali.jar disassemble --api 35 -o output/decoded/smali output/helper-dex/classes.dex
           python3 tools/vlessforu-build/normalize_compose_helper_abi.py output/decoded/smali
+          echo "===== TARGET COMPOSABLES / COMPOSER HASH API ====="
+          grep -R -n -E 'getCurrentCompositeKeyHashCode|class .*ComposablesKt|class .*ComposerKt' output/decoded/smali*/androidx/compose/runtime 2>/dev/null | head -200 || true
+          echo "===== TARGET COMPOSABLES CLASS FILES ====="
+          find output/decoded/smali* -path '*androidx/compose/runtime*' -type f | grep -E 'Composable|ComposerKt|GapComposer' | head -200 || true
           nl -ba output/decoded/smali/com/vlessforu/vpn/ui/components/ModeSwitchHelperKt.smali | sed -n '342,358p;793,810p'
           python3 - <<'PY'
           from pathlib import Path
