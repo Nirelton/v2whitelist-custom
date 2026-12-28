@@ -21,6 +21,7 @@ normalized_applier_guard = 0
 normalized_inserting_field = 0
 normalized_updater_constructor = 0
 normalized_updater_constructor = 0
+normalized_updater_constructor = 0
 normalized_applier_check = 0
 normalized_inserting_field = 0
 for path in files:
@@ -307,6 +308,37 @@ for path in files:
     )
     normalized_updater_constructor += updater_count
 
+    # Updater is a Compose inline value class. Its constructor-impl is an
+    # identity conversion and is stripped by R8 in the target APK.
+    updater_lines = source.splitlines()
+    updater_constructor_count = 0
+    i = 0
+    while i < len(updater_lines):
+        if "Landroidx/compose/runtime/Updater;->constructor-impl(Landroidx/compose/runtime/GapComposer;)Landroidx/compose/runtime/GapComposer;" not in updater_lines[i]:
+            i += 1
+            continue
+        registers = re.search(r"\{([^}]+)\}", updater_lines[i])
+        if not registers:
+            raise SystemExit("FAIL: Updater constructor-impl has no register list")
+        receiver = re.match(r"(v\d+|p\d+)", registers.group(1).strip())
+        if not receiver:
+            raise SystemExit("FAIL: unexpected Updater constructor-impl receiver")
+        j = i + 1
+        while j < len(updater_lines) and not updater_lines[j].strip():
+            j += 1
+        if j >= len(updater_lines):
+            raise SystemExit("FAIL: Updater constructor-impl has no result")
+        result = re.match(r"\s*move-result-object\s+(v\d+|p\d+)\s*$", updater_lines[j])
+        if not result:
+            raise SystemExit("FAIL: unexpected Updater constructor-impl result: " + updater_lines[j])
+        updater_lines[i] = "    move-object " + result.group(1) + ", " + receiver.group(1)
+        for k in range(i + 1, j + 1):
+            updater_lines[k] = ""
+        updater_constructor_count += 1
+        i = j + 1
+    source = "\n".join(updater_lines) + ("\n" if source.endswith("\n") else "")
+    normalized_updater_constructor += updater_constructor_count
+
     # Source/trace instrumentation is compiler metadata only. The target APK
     # has these calls stripped, so remove them from the injected helper too.
     source = re.sub(
@@ -391,6 +423,9 @@ for forbidden in (
 
 if normalized_updater_constructor < 1:
     raise SystemExit("FAIL: expected Updater constructor-impl identity conversion was not normalized")
+
+if normalized_updater_constructor < 1:
+    raise SystemExit("FAIL: expected stripped Updater constructor-impl calls were not inlined")
 
 if normalized_inserting_field < 1:
     raise SystemExit("FAIL: expected stripped GapComposer getInserting accessor was not mapped to its retained field")
