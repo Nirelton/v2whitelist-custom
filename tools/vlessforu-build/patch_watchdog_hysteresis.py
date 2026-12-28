@@ -18,9 +18,9 @@ if end < 0:
 body = source[start:end]
 
 old_consecutive = "    const/4 v3, 0x2\n\n    .line 82"
-new_consecutive = "    const/4 v3, 0x3\n\n    .line 82"
+new_consecutive = "    const/4 v3, 0x4\n\n    .line 82"
 old_total = "    const/4 p1, 0x3\n\n    .line 128"
-new_total = "    const/4 p1, 0x4\n\n    .line 128"
+new_total = "    const/4 p1, 0x5\n\n    .line 128"
 
 if new_consecutive in body and new_total in body:
     print("Watchdog hysteresis already patched")
@@ -28,7 +28,7 @@ elif body.count(old_consecutive) == 1 and body.count(old_total) == 1:
     body = body.replace(old_consecutive, new_consecutive, 1)
     body = body.replace(old_total, new_total, 1)
     target.write_text(source[:start] + body + source[end:], encoding="utf-8")
-    print("Watchdog now requires 3 consecutive failures or 4 failures in the 6-sample window")
+    print("Watchdog now requires 4 consecutive failures or 5 failures in the 6-sample window")
 else:
     raise SystemExit("Unexpected isUnhealthy thresholds; refusing unsafe patch")
 
