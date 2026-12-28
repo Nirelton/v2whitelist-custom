@@ -17,6 +17,7 @@ normalized_invalid_applier = 0
 normalized_local_map = 0
 normalized_modifier_materialize = 0
 normalized_node_constructor = 0
+normalized_applier_check = 0
 normalized_applier_guard = 0
 for path in files:
     source = path.read_text(encoding="utf-8", errors="replace")
@@ -94,6 +95,20 @@ for path in files:
     local_map_count = source.count(local_map_needle)
     source = source.replace(local_map_needle, local_map_replacement)
     normalized_local_map += local_map_count
+
+    # The target GapComposer strips getApplier(). In Compose's node emission
+    # path the applier is guaranteed by the parent composition, and this check
+    # only guards an impossible internal mismatch before startReusableNode().
+    applier_check_pattern = re.compile(
+        r"(?m)^\\s*invoke-virtual \\{(v\\d+|p\\d+)\\}, "
+        r"Landroidx/compose/runtime/GapComposer;->getApplier\\(\\)Landroidx/compose/runtime/Applier;\\s*\\n"
+        r"\\s*move-result-object (v\\d+|p\\d+)\\s*\\n"
+        r"\\s*instance-of (v\\d+|p\\d+), \\2, Landroidx/compose/runtime/Applier;\\s*$"
+    )
+    source, applier_check_count = applier_check_pattern.subn(
+        lambda m: "    const/4 " + m.group(3) + ", 0x1", source
+    )
+    normalized_applier_check += applier_check_count
 
     # invalidApplier() only throws on an impossible Applier mismatch. The
     # target strips its ComposablesKt owner; remove the unreachable guard call.
@@ -268,6 +283,9 @@ for forbidden in (
 
 if normalized_applier_guard < 1:
     raise SystemExit("FAIL: expected stripped GapComposer getApplier guard was not folded")
+
+if normalized_applier_check < 1:
+    raise SystemExit("FAIL: expected stripped GapComposer getApplier check was not neutralized")
 
 if normalized_node_constructor < 1:
     raise SystemExit("FAIL: expected stripped ComposeUiNode getConstructor calls were not mapped to Constructor singleton")
