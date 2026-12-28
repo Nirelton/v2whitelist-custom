@@ -160,12 +160,18 @@ for path in files:
         path.write_text(source, encoding="utf-8")
         changed += 1
 
+helper_text = "\n".join(
+    p.read_text(encoding="utf-8", errors="replace")
+    for p in files if p.name == "ModeSwitchHelperKt.smali"
+)
+if "Landroidx/compose/runtime/ComposablesKt;" in helper_text:
+    raise SystemExit("FAIL: stripped ComposablesKt reference remains in injected selector helper")
+
 all_text = "\n".join(p.read_text(encoding="utf-8", errors="replace") for p in files)
 for forbidden in (
     "Landroidx/compose/runtime/Composer;",
     "Modifier$Companion;->INSTANCE:",
     "Dp;->constructor-impl(F)F",
-    "Landroidx/compose/runtime/ComposablesKt;",
 ):
     if forbidden in all_text:
         raise SystemExit("FAIL: unnormalized helper ABI reference remains: " + forbidden)
