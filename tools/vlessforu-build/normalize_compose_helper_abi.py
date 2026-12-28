@@ -14,6 +14,7 @@ normalized_should_execute = 0
 normalized_empty_sentinel = 0
 normalized_composite_hash = 0
 normalized_invalid_applier = 0
+normalized_local_map = 0
 for path in files:
     source = path.read_text(encoding="utf-8", errors="replace")
     original = source
@@ -82,6 +83,15 @@ for path in files:
     source = "\n".join(normalized_lines) + ("\n" if source.endswith("\n") else "")
 
     normalized_composite_hash += composite_hash_count
+
+    # The target GapComposer exposes its current locals through
+    # currentCompositionLocalScope(), returning the concrete map subtype.
+    source, local_map_count = re.subn(
+        r"Landroidx/compose/runtime/GapComposer;->getCurrentCompositionLocalMap\\(\\)Landroidx/compose/runtime/CompositionLocalMap;",
+        "Landroidx/compose/runtime/GapComposer;->currentCompositionLocalScope()Landroidx/compose/runtime/internal/PersistentCompositionLocalHashMap;",
+        source
+    )
+    normalized_local_map += local_map_count
 
     # invalidApplier() only throws on an impossible Applier mismatch. The
     # target strips its ComposablesKt owner; remove the unreachable guard call.
@@ -208,6 +218,9 @@ for forbidden in (
 ):
     if forbidden in all_text:
         raise SystemExit("FAIL: unnormalized helper ABI reference remains: " + forbidden)
+
+if normalized_local_map < 1:
+    raise SystemExit("FAIL: expected GapComposer local-map accessor was not mapped to target ABI")
 
 if normalized_should_execute < 1:
     raise SystemExit("FAIL: expected shouldExecute ABI call was not normalized")
