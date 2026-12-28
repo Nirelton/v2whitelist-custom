@@ -71,7 +71,7 @@ changed_fixed = (changed_block
     .replace("const/16 v20, 0x4", "const/16 v16, 0x4")
     .replace("const/16 v20, 0x2", "const/16 v16, 0x2")
     .replace("or-int v19, v19, v20", "or-int v19, v19, v16")
-    .replace("    const/16 v20, 0x0", "    const/16 v16, 0x0\\n    const/16 v20, 0x0"))
+    .replace("    const/16 v20, 0x0", "    const/16 v16, 0x0\n    const/16 v20, 0x0"))
 if changed_fixed not in s:
     if s.count(changed_block) != 1:
         raise SystemExit("FAIL: ModeHitArea changed-flag register block changed")
