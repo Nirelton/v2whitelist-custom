@@ -605,10 +605,12 @@ jobs:
           grep -F 'TextKt;->Text-Nvy7gAk' output/final-decoded/smali*/com/vlessforu/vpn/ui/ModeHitArea.smali >/dev/null
           grep -F 'WarpProfile;->hasAny()Z' output/final-decoded/smali*/com/vlessforu/vpn/ui/ModeHitArea.smali >/dev/null
           grep -F 'FourModeSwitchContent(IZLkotlin/jvm/functions/Function1;' output/final-decoded/smali*/com/vlessforu/vpn/ui/components/ServerCardKt.smali >/dev/null
-          grep -F 'WARP' output/final-decoded/smali_classes2/com/vlessforu/vpn/ui/components/ModeSwitchHelperKt.smali >/dev/null
-          grep -F 'BLACK' output/final-decoded/smali_classes2/com/vlessforu/vpn/ui/components/ModeSwitchHelperKt.smali >/dev/null
-          grep -F 'WHITE' output/final-decoded/smali_classes2/com/vlessforu/vpn/ui/components/ModeSwitchHelperKt.smali >/dev/null
-          grep -F 'AUTO' output/final-decoded/smali_classes2/com/vlessforu/vpn/ui/components/ModeSwitchHelperKt.smali >/dev/null
+          helper_final="$(find output/final-decoded/smali* -path '*/com/vlessforu/vpn/ui/components/ModeSwitchHelperKt.smali' -print -quit)"
+          test -n "$helper_final"
+          grep -F 'WARP' "$helper_final" >/dev/null
+          grep -F 'BLACK' "$helper_final" >/dev/null
+          grep -F 'WHITE' "$helper_final" >/dev/null
+          grep -F 'AUTO' "$helper_final" >/dev/null
           grep -F 'MainViewModel;->reconnectIfConnected' output/final-decoded/smali*/com/vlessforu/vpn/data/ModeState.smali >/dev/null
           grep -F 'ServerRepository;->rebuildScanPool()V' output/final-decoded/smali*/com/vlessforu/vpn/data/ModeState.smali >/dev/null
           grep -F 'restorePreviousMode()V' output/final-decoded/smali*/com/vlessforu/vpn/data/SubscriptionFilterStore.smali >/dev/null
@@ -619,8 +621,8 @@ jobs:
           fi
           grep -F '0x40800000' output/final-decoded/smali*/androidx/compose/foundation/text/TextFieldScrollKt\$\$ExternalSyntheticLambda0.smali >/dev/null
           grep -F 'ModeSwitchHelperKt;->FourModeSwitchContent(IZLkotlin/jvm/functions/Function1;' output/final-decoded/smali*/com/vlessforu/vpn/ui/components/ServerCardKt.smali >/dev/null
-          grep -F 'fun FourModeSwitchContent' output/final-decoded/smali_classes2/com/vlessforu/vpn/ui/components/ModeSwitchHelperKt.smali >/dev/null || grep -F 'FourModeSwitchContent' output/final-decoded/smali_classes2/com/vlessforu/vpn/ui/components/ModeSwitchHelperKt.smali >/dev/null
-          grep -F 'onModeSelected' output/final-decoded/smali_classes2/com/vlessforu/vpn/ui/components/ModeSwitchHelperKt.smali >/dev/null
+          grep -F 'FourModeSwitchContent' "$helper_final" >/dev/null
+          grep -F 'ModeState;->applyMode(I)V' output/final-decoded/smali*/com/vlessforu/vpn/ui/ModeSelectCallback.smali >/dev/null
           grep -F 'versionName: 3.1.1' output/final-decoded/apktool.yml >/dev/null
           grep -F 'versionCode: 311' output/final-decoded/apktool.yml >/dev/null
           sha256sum output/vlessforu-custom.apk | tee output/SHA256SUMS.txt
