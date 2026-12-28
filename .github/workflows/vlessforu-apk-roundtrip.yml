@@ -642,17 +642,12 @@ jobs:
           done
           [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1" ] || { cat output/emulator.log; exit 1; }
           adb install -r output/vlessforu-custom.apk
+          # Pre-grant the first-run notification permission so system UI does not
+          # cover the Compose screen during selector verification.
+          adb shell pm grant com.vlessforu.vpn.custom android.permission.POST_NOTIFICATIONS || true
           adb logcat -c
           adb shell monkey -p com.vlessforu.vpn.custom -c android.intent.category.LAUNCHER 1
           sleep 20
-          # Dismiss first-run notification permission dialog so Compose content is actually composed.
-          timeout 20s adb shell uiautomator dump /sdcard/vfu-permission-window.xml >/dev/null 2>&1 || true
-          timeout 10s adb pull /sdcard/vfu-permission-window.xml output/vfu-permission-window.xml >/dev/null 2>&1 || true
-          # Pixel 2 AVD is 1080x1920; deny notification permission, then
-          # activate the welcome screen's centered "Continue without restarting" control.
-          adb shell input tap 540 1196
-          sleep 3
-          adb shell input tap 540 1196
           sleep 5
           # Capture the post-permission app screen and its accessibility tree.
           timeout 20s adb shell uiautomator dump /sdcard/vfu-home-window.xml >/dev/null 2>&1 || true
