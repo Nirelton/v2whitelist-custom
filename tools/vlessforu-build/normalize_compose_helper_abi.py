@@ -190,17 +190,27 @@ for path in files:
 
     # R8 strips ComposeUiNode.Companion.getConstructor(), but retains the
     # exact Constructor singleton used by LayoutNode applier setup.
-    constructor_pattern = re.compile(
-        r"(?m)^\s*invoke-virtual(?:/range)? \{[^}]+\}, "
-        r"Landroidx/compose/ui/node/ComposeUiNode\$Companion;->getConstructor\(\)Lkotlin/jvm/functions/Function0;\s*\n"
-        r"\s*move-result-object (v\d+|p\d+)\s*$"
-    )
-    source, node_constructor_count = constructor_pattern.subn(
-        lambda m: "    sget-object " + m.group(1) + ", "
-        + "Landroidx/compose/ui/node/ComposeUiNode$Companion;->Constructor:"
-        + "Landroidx/compose/ui/node/LayoutNode$Companion$Constructor$1;",
-        source
-    )
+    constructor_lines = source.splitlines()
+    node_constructor_count = 0
+    i = 0
+    while i < len(constructor_lines):
+        if "ComposeUiNode$Companion;->getConstructor()Lkotlin/jvm/functions/Function0;" not in constructor_lines[i]:
+            i += 1
+            continue
+        j = i + 1
+        while j < len(constructor_lines) and not constructor_lines[j].strip():
+            j += 1
+        if j >= len(constructor_lines):
+            raise SystemExit("FAIL: ComposeUiNode getConstructor call has no result")
+        result = re.match(r"\s*move-result-object\s+(v\d+|p\d+)\s*$", constructor_lines[j])
+        if not result:
+            raise SystemExit("FAIL: unexpected ComposeUiNode getConstructor result: " + constructor_lines[j])
+        constructor_lines[i] = "    sget-object " + result.group(1) + ", Landroidx/compose/ui/node/ComposeUiNode$Companion;->Constructor:Landroidx/compose/ui/node/LayoutNode$Companion$Constructor$1;"
+        for k in range(i + 1, j + 1):
+            constructor_lines[k] = ""
+        node_constructor_count += 1
+        i = j + 1
+    source = "\n".join(constructor_lines) + ("\n" if source.endswith("\n") else "")
     normalized_node_constructor += node_constructor_count
 
     # Source/trace instrumentation is compiler metadata only. The target APK
