@@ -157,7 +157,7 @@ if APP not in packages:
         "adb", "shell", "am", "start", "-W",
         "-a", "android.intent.action.MAIN",
         "-c", "android.intent.category.LAUNCHER",
-        "-p", APP,
+        "-n", APP + "/com.vlessforu.vpn.ui.MainActivity",
     ], timeout=30, capture=True)
     print("LAUNCH:", (launch.stdout or "") + (launch.stderr or ""))
     time.sleep(8)
