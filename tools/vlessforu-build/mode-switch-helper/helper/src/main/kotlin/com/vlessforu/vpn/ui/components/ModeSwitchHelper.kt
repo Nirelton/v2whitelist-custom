@@ -2,7 +2,6 @@
 
 package com.vlessforu.vpn.ui.components
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.Text
@@ -28,9 +27,7 @@ fun FourModeSwitchContent(
     modifier: Modifier,
 ) {
     // Avoid theme API references that are stripped from the target APK.
-    val selectedBackground = Color(0xFF00D6C9)
-    val idleBackground = Color(0xFF292832)
-    val selectedText = Color(0xFF101014)
+    val selectedText = Color(0xFF00D6C9)
     val idleText = Color(0xFFE2E1E8)
     val disabledText = Color(0xFF777680)
     Layout(
@@ -40,11 +37,7 @@ fun FourModeSwitchContent(
             val enabled = index != 0 || warpEnabled
             val selected = modeIndex == index
             Box(
-                modifier = Modifier
-                    .background(
-                        if (selected) selectedBackground else idleBackground
-                    )
-                    .pointerInput(index, enabled) {
+                modifier = Modifier.pointerInput(index, enabled) {
                         detectTapGestures { if (enabled) onModeSelected(index) }
                     },
                 contentAlignment = BiasAlignment(0f, 0f),
