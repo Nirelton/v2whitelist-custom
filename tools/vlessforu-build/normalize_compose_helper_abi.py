@@ -32,6 +32,24 @@ for path in files:
         source
     )
 
+    # The target APK's GapComposer ABI orders shouldExecute arguments as
+    # (int, boolean), while the standalone helper compiler emits
+    # (boolean, int). Rewrite both the descriptor and register order.
+    def normalize_should_execute(match):
+        indent, registers = match.group(1), match.group(2)
+        regs = [item.strip() for item in registers.split(",")]
+        if len(regs) != 3:
+            raise SystemExit("FAIL: unexpected shouldExecute register layout")
+        return (indent + "invoke-virtual {" + regs[0] + ", " + regs[2] + ", "
+                + regs[1] + "}, Landroidx/compose/runtime/GapComposer;"
+                + "->shouldExecute(IZ)Z")
+    source, should_execute_count = re.subn(
+        r"(?m)^(\\s*)invoke-virtual \\{([^}]+)\\}, "
+        r"Landroidx/compose/runtime/GapComposer;->shouldExecute\\(ZI\\)Z$",
+        normalize_should_execute,
+        source
+    )
+
     # R8 in the target APK strips the companion singleton field name used by
     # an unoptimized library build.
     source = source.replace(
@@ -85,6 +103,9 @@ for forbidden in (
 ):
     if forbidden in all_text:
         raise SystemExit("FAIL: unnormalized helper ABI reference remains: " + forbidden)
+
+if "Landroidx/compose/runtime/GapComposer;->shouldExecute(ZI)Z" in all_text:
+    raise SystemExit("FAIL: shouldExecute argument order does not match target GapComposer ABI")
 
 if re.search(r"(?m)^\s*invoke-interface(?:/range)? \{[^}]+\}, Landroidx/compose/runtime/GapComposer;->", all_text):
     raise SystemExit("FAIL: GapComposer is a class in the target APK; interface dispatch remains")
