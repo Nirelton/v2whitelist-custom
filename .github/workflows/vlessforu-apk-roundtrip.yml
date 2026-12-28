@@ -364,7 +364,7 @@ jobs:
           assert "ModeState;->getMode()I" in card, "Animated selector is not bound to four-position state"
           assert "ModeState;->nextMode()V" not in callback, "Legacy cyclic parent callback remains active"
           assert "ModeState;->applyMode(I)V" in action, "Quarter tap does not apply its selected mode"
-          assert "ModeState;->setOriginalCallback" in card and "invoke-static/range {p1 .. p1}" in card, "Original BLACK/WHITE action callback is not captured"
+          assert "ModeState;->setOriginalCallback" in card and "invoke-static {p1}" in card, "Original BLACK/WHITE action callback is not captured"
           assert "ModeState;->applyLegacyMode(Z)V" in state, "BLACK/WHITE do not invoke the original explicit network-mode setter"
           assert "NetworkProbe;->clearManualOverride()V" in state, "AUTO does not release the original manual network override"
           assert "ModeState;->setMode(I)V" in state and "SubscriptionFilterStore;->setMode(Ljava/lang/String;)V" in state, "Mode selection is not persisted"
