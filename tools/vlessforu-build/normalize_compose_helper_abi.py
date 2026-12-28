@@ -11,6 +11,7 @@ if not files:
 
 changed = 0
 normalized_should_execute = 0
+normalized_empty_sentinel = 0
 for path in files:
     source = path.read_text(encoding="utf-8", errors="replace")
     original = source
@@ -51,6 +52,28 @@ for path in files:
         source
     )
     normalized_should_execute += should_execute_count
+    normalized_empty_sentinel += empty_sentinel_count
+
+    # R8 strips GapComposer.Companion itself from the target class, but retains
+    # the Empty sentinel on the companion class. Replace the generated
+    # singleton/getEmpty sequence with a direct read of that retained sentinel.
+    source, empty_sentinel_count = re.subn(
+        r"(?m)^\\s*sget-object (v\\d+|p\\d+), "
+        r"Landroidx/compose/runtime/GapComposer;->Companion:Landroidx/compose/runtime/GapComposer\\$Companion;\\n"
+        r"\\s*invoke-virtual(?:/range)? \\{[^}]+\\}, "
+        r"Landroidx/compose/runtime/GapComposer\\$Companion;->getEmpty\\(\\)Ljava/lang/Object;\\n"
+        r"\\s*move-result-object (v\\d+|p\\d+)$",
+        lambda m: "    sget-object " + m.group(1) + ", "
+        + "Landroidx/compose/runtime/GapComposer$Companion;->Empty:Landroidx/compose/runtime/NeverEqualPolicy;",
+        source
+    )
+
+    # Alignment.Companion is also stripped; the retained singleton lives on
+    # Alignment$Companion under R8's $INSTANCE field name.
+    source = source.replace(
+        "Landroidx/compose/ui/Alignment;->Companion:Landroidx/compose/ui/Alignment$Companion;",
+        "Landroidx/compose/ui/Alignment$Companion;->$INSTANCE:Landroidx/compose/ui/Alignment$Companion;"
+    )
 
     # R8 in the target APK strips the companion singleton field name used by
     # an unoptimized library build.
@@ -109,6 +132,15 @@ for forbidden in (
 if normalized_should_execute < 1:
     raise SystemExit("FAIL: expected shouldExecute ABI call was not normalized")
 
+if normalized_empty_sentinel < 1:
+    raise SystemExit("FAIL: expected stripped GapComposer companion access was not normalized")
+
+if "Landroidx/compose/runtime/GapComposer;->Companion:" in all_text:
+    raise SystemExit("FAIL: stripped GapComposer Companion field reference remains")
+
+if "Landroidx/compose/runtime/GapComposer$Companion;->getEmpty()Ljava/lang/Object;" in all_text:
+    raise SystemExit("FAIL: stripped GapComposer getEmpty companion method remains")
+
 if "Landroidx/compose/runtime/GapComposer;->shouldExecute(ZI)Z" in all_text:
     raise SystemExit("FAIL: shouldExecute argument order does not match target GapComposer ABI")
 
@@ -118,4 +150,4 @@ if re.search(r"(?m)^\s*invoke-interface(?:/range)? \{[^}]+\}, Landroidx/compose/
 if re.search(r"(?m)^\s*invoke-static(?:/range)? \{[^}]*\}, Landroidx/compose/runtime/ComposerKt;->(?:sourceInformation|sourceInformationMarkerStart|sourceInformationMarkerEnd|traceEventStart|traceEventEnd)\(", all_text):
     raise SystemExit("FAIL: stripped Compose source/trace invocation remains")
 
-print(f"PASS: normalized Compose helper ABI in {changed} smali files.")
+print(f"PASS: normalized Compose helper ABI in {changed} smali files; Empty sentinel rewrites={normalized_empty_sentinel}.")
