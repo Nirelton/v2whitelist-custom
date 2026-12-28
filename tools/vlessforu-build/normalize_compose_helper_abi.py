@@ -52,21 +52,21 @@ for path in files:
         source
     )
     normalized_should_execute += should_execute_count
-    normalized_empty_sentinel += empty_sentinel_count
 
     # R8 strips GapComposer.Companion itself from the target class, but retains
     # the Empty sentinel on the companion class. Replace the generated
     # singleton/getEmpty sequence with a direct read of that retained sentinel.
     source, empty_sentinel_count = re.subn(
-        r"(?m)^\\s*sget-object (v\\d+|p\\d+), "
-        r"Landroidx/compose/runtime/GapComposer;->Companion:Landroidx/compose/runtime/GapComposer\\$Companion;\\n"
-        r"\\s*invoke-virtual(?:/range)? \\{[^}]+\\}, "
-        r"Landroidx/compose/runtime/GapComposer\\$Companion;->getEmpty\\(\\)Ljava/lang/Object;\\n"
-        r"\\s*move-result-object (v\\d+|p\\d+)$",
+        r"(?m)^\s*sget-object (v\d+|p\d+), "
+        r"Landroidx/compose/runtime/GapComposer;->Companion:Landroidx/compose/runtime/GapComposer\$Companion;\n"
+        r"\s*invoke-virtual(?:/range)? \{[^}]+\}, "
+        r"Landroidx/compose/runtime/GapComposer\$Companion;->getEmpty\(\)Ljava/lang/Object;\n"
+        r"\s*move-result-object (v\d+|p\d+)$",
         lambda m: "    sget-object " + m.group(1) + ", "
         + "Landroidx/compose/runtime/GapComposer$Companion;->Empty:Landroidx/compose/runtime/NeverEqualPolicy;",
         source
     )
+    normalized_empty_sentinel += empty_sentinel_count
 
     # Alignment.Companion is also stripped; the retained singleton lives on
     # Alignment$Companion under R8's $INSTANCE field name.
