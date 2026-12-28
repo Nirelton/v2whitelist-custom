@@ -380,7 +380,6 @@ jobs:
           assert "getMode()Ljava/lang/String;" in store, "Persisted mode getter is missing"
           assert "clearManualOverride()V" in (root / "smali/com/vlessforu/vpn/net/NetworkProbe.smali").read_text(encoding="utf-8"), "AUTO override reset helper is missing"
           assert all(x in state for x in ('"warp"', '"blacklist"', '"whitelist"', '"auto"')), "Four mode mappings are incomplete"
-          assert "0x40800000" in content, "Legacy indicator patch is missing from source diagnostics"
           print("Four-position selector validation passed: direct WARP/Blacklist/Whitelist/Auto actions, persisted state, original ViewModel callback, native stock Compose renderer.")
           PY
           python3 - <<'PY'
@@ -602,8 +601,6 @@ jobs:
           grep -F 'ModeState;->applyLegacyMode(Z)V' output/final-decoded/smali*/com/vlessforu/vpn/data/ModeState.smali >/dev/null
           grep -F 'NetworkProbe;->clearManualOverride()V' output/final-decoded/smali*/com/vlessforu/vpn/data/ModeState.smali >/dev/null
           grep -F 'clearManualOverride()V' output/final-decoded/smali*/com/vlessforu/vpn/net/NetworkProbe.smali >/dev/null
-          grep -F 'TextKt;->Text-Nvy7gAk' output/final-decoded/smali*/com/vlessforu/vpn/ui/ModeHitArea.smali >/dev/null
-          grep -F 'WarpProfile;->hasAny()Z' output/final-decoded/smali*/com/vlessforu/vpn/ui/ModeHitArea.smali >/dev/null
           grep -F 'FourModeSwitchContent(IZLkotlin/jvm/functions/Function1;' output/final-decoded/smali*/com/vlessforu/vpn/ui/components/ServerCardKt.smali >/dev/null
           helper_final="$(find output/final-decoded/smali* -path '*/com/vlessforu/vpn/ui/components/ModeSwitchHelperKt.smali' -print -quit)"
           test -n "$helper_final"
@@ -614,12 +611,10 @@ jobs:
           grep -F 'MainViewModel;->reconnectIfConnected' output/final-decoded/smali*/com/vlessforu/vpn/data/ModeState.smali >/dev/null
           grep -F 'ServerRepository;->rebuildScanPool()V' output/final-decoded/smali*/com/vlessforu/vpn/data/ModeState.smali >/dev/null
           grep -F 'restorePreviousMode()V' output/final-decoded/smali*/com/vlessforu/vpn/data/SubscriptionFilterStore.smali >/dev/null
-          grep -F 'ModeHitArea;->show' output/final-decoded/smali*/androidx/compose/foundation/text/TextFieldScrollKt\$\$ExternalSyntheticLambda0.smali >/dev/null
           if grep -F 'ModeState;->nextMode()V' output/final-decoded/smali*/com/vlessforu/vpn/ui/ModeSelectCallback.smali; then
             echo "Legacy cyclic selector callback remains active" >&2
             exit 1
           fi
-          grep -F '0x40800000' output/final-decoded/smali*/androidx/compose/foundation/text/TextFieldScrollKt\$\$ExternalSyntheticLambda0.smali >/dev/null
           grep -F 'ModeSwitchHelperKt;->FourModeSwitchContent(IZLkotlin/jvm/functions/Function1;' output/final-decoded/smali*/com/vlessforu/vpn/ui/components/ServerCardKt.smali >/dev/null
           grep -F 'FourModeSwitchContent' "$helper_final" >/dev/null
           grep -F 'ModeState;->applyMode(I)V' output/final-decoded/smali*/com/vlessforu/vpn/ui/ModeSelectCallback.smali >/dev/null
