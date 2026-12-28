@@ -20,6 +20,7 @@ helper_files = sorted(root.glob("smali*/com/vlessforu/vpn/ui/components/ModeSwit
 if not helper_files:
     raise SystemExit("FAIL: compiled Compose helper classes are missing")
 helper = "\n".join(p.read_text(encoding="utf-8") for p in helper_files)
+helper_source = Path("tools/vlessforu-build/mode-switch-helper/helper/src/main/kotlin/com/vlessforu/vpn/ui/components/ModeSwitchHelper.kt").read_text(encoding="utf-8")
 action = one("com/vlessforu/vpn/ui/ModeSelectAction.smali")
 metadata = (root / "apktool.yml").read_text(encoding="utf-8")
 
@@ -37,7 +38,7 @@ checks = [
     ("server pool is rebuilt", "ServerRepository;->rebuildScanPool()V" in state),
     ("connected VPN is reselected and reconnected", "MainViewModel;->reconnectIfConnected" in state and "MainViewModel;->resetServerChoice()V" in state),
     ("all four labels are in the native helper", all(f'"{x}"' in helper for x in ("WARP", "BLACK", "WHITE", "AUTO"))),
-    ("helper contains equal-width Row segments", "Row" in helper and "weight" in helper),
+    ("helper contains equal-width Layout segments", "Layout(" in helper_source and "baseWidth = width / selectorLabels.size" in helper_source and "placeable.place(baseWidth * index, 0)" in helper_source),
     ("helper segments are clickable", "clickable" in helper),
     ("helper does not depend on stripped Dp inline constructor", "Dp;->constructor-impl" not in helper),
     ("helper does not depend on stripped TextUnit inline constructor", "TextUnit;->constructor-impl" not in helper),
