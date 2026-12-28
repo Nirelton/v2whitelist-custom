@@ -110,7 +110,7 @@ for path in files:
         j = i + 1
         while j < len(lines) and not lines[j].strip():
             j += 1
-        if j >= len(lines) or not re.match(r"\\s*move-result-object\\s+(v\\d+|p\\d+)\\s*$", lines[j]):
+        if j >= len(lines) or not re.match(r"\s*move-result-object\s+(v\d+|p\d+)\s*$", lines[j]):
             i += 1
             continue
         k = j + 1
@@ -119,17 +119,17 @@ for path in files:
         if k >= len(lines):
             i += 1
             continue
-        m = re.match(r"\\s*instance-of\\s+(v\\d+|p\\d+),\\s*(v\\d+|p\\d+),\\s*Landroidx/compose/runtime/Applier;\\s*$", lines[k])
+        m = re.match(r"\s*instance-of\s+(v\d+|p\d+),\s*(v\d+|p\d+),\s*Landroidx/compose/runtime/Applier;\s*$", lines[k])
         if not m:
             i += 1
             continue
-        indent = re.match(r"^\\s*", lines[i]).group(0)
+        indent = re.match(r"^\s*", lines[i]).group(0)
         lines[i] = indent + "const/4 " + m.group(1) + ", 0x1"
         for n in range(i + 1, k + 1):
             lines[n] = ""
         applier_fold_count += 1
         i = k + 1
-    source = "\\n".join(lines) + ("\\n" if source.endswith("\\n") else "")
+    source = "\n".join(lines) + ("\n" if source.endswith("\n") else "")
     normalized_applier_check += applier_fold_count
     normalized_applier_guard += applier_fold_count
 
