@@ -178,7 +178,7 @@ for path in files:
         "Landroidx/compose/ui/Modifier$Companion;->$$INSTANCE:"
     )
 
-    # R8 strips Modifier.Companion; load its retained $INSTANCE singleton directly.
+    # R8 strips Modifier.Companion; use the retained $INSTANCE singleton, matching stock callsites.
     source = source.replace(
         "Landroidx/compose/ui/Modifier;->Companion:Landroidx/compose/ui/Modifier$Companion;",
         "Landroidx/compose/ui/Modifier$Companion;->$INSTANCE:Landroidx/compose/ui/Modifier$Companion;"
