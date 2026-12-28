@@ -5,6 +5,13 @@ import sys
 
 root = Path(sys.argv[1])
 smali = root / "smali"
+helper = root / "smali_classes2/com/vlessforu/vpn/ui/components/ModeSwitchHelperKt.smali"
+if not helper.is_file():
+    raise SystemExit("FAIL: compiled native Compose selector helper is missing")
+helper_text = helper.read_text(encoding="utf-8")
+helper_signature = ".method public static final FourModeSwitchContent(IZLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/GapComposer;I)V"
+if helper_signature not in helper_text:
+    raise SystemExit("FAIL: compiled Compose helper ABI does not match the app's GapComposer ABI")
 card = smali / "com/vlessforu/vpn/ui/components/ServerCardKt.smali"
 source = card.read_text(encoding="utf-8")
 signature = ".method public static final ModeToggleSwitch(ZLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/GapComposer;I)V"
