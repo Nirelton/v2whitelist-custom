@@ -648,18 +648,11 @@ jobs:
           # Dismiss first-run notification permission dialog so Compose content is actually composed.
           timeout 20s adb shell uiautomator dump /sdcard/vfu-permission-window.xml >/dev/null 2>&1 || true
           timeout 10s adb pull /sdcard/vfu-permission-window.xml output/vfu-permission-window.xml >/dev/null 2>&1 || true
-          python3 - <<'PY'
-          import re, subprocess
-          from pathlib import Path
-          p = Path("output/vfu-permission-window.xml")
-          if p.exists():
-              xml = p.read_text(encoding="utf-8", errors="ignore")
-              m = re.search(r'<node[^>]*(?:resource-id="com\\.android\\.permissioncontroller:id/permission_deny_button"|text="Don.t allow")[^>]*bounds="\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]"', xml)
-              if m:
-                  x = (int(m.group(1)) + int(m.group(3))) // 2
-                  y = (int(m.group(2)) + int(m.group(4))) // 2
-                  subprocess.run(["adb", "shell", "input", "tap", str(x), str(y)], check=False, timeout=10)
-          PY
+          # Pixel 2 AVD is 1080x1920; deny notification permission, then
+          # activate the welcome screen's centered "Continue without restarting" control.
+          adb shell input tap 540 1196
+          sleep 3
+          adb shell input tap 540 1196
           sleep 5
           # Capture the post-permission app screen and its accessibility tree.
           timeout 20s adb shell uiautomator dump /sdcard/vfu-home-window.xml >/dev/null 2>&1 || true
