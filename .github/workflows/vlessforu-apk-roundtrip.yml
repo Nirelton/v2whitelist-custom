@@ -75,7 +75,8 @@ jobs:
           apktool --version
           apktool if "$ANDROID_HOME/platforms/android-35/android.jar" -t android35
           echo "$ANDROID_HOME/build-tools/35.0.0" >> "$GITHUB_PATH"
-\n      - name: Compile native four-segment Compose selector
+
+      - name: Compile native four-segment Compose selector
         shell: bash
         run: |
           set -euo pipefail
