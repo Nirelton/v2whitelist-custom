@@ -33,16 +33,13 @@ if "const/4 v7, 0x0\n    invoke-static/range {v0 .. v21}" not in s:
     if s.count(anchor) != 1:
         raise SystemExit("FAIL: TextKt argument block changed; refusing label patch")
     s = s.replace(anchor, "    const v21, 0x1ffbe\n    const/4 v7, 0x0\n    " + text_call, 1)
-# The Function0 handler must occupy the clickable callback slot only.
-# v2 is the String argument; leaving the handler in v2 causes VerifyError.
-click_anchor = "    move-object v4, v2\n    const/16 v5, 0xf"
-click_fixed = "    move-object v4, v2\n    const/4 v2, 0x0\n    const/16 v5, 0xf"
-if click_anchor in s:
-    if s.count(click_anchor) != 1:
-        raise SystemExit("FAIL: clickable argument anchor is ambiguous")
-    s = s.replace(click_anchor, click_fixed, 1)
-elif click_fixed not in s:
-    raise SystemExit("FAIL: clickable String argument is not null; refusing unsafe patch")
+# The mode helper now uses the stock interaction-source clickable ABI.
+# The action must be in callback register v5; the old String-slot overload
+# is forbidden because it caused the earlier VerifyError.
+if "move-object v5, v2" not in s:
+    raise SystemExit("FAIL: ModeSelectAction is not bound to the clickable callback")
+if "clickable-O2vRcR0$default" not in s or "clickable-oSLSa3U$default" in s:
+    raise SystemExit("FAIL: ModeHitArea does not use the validated Compose clickable overload")
 write(p, s)
 if "const/4 v7, 0x0\n    " + text_call not in s:
     raise SystemExit("FAIL: TextKt FontFamily argument was not cleared")
