@@ -47,7 +47,7 @@ fun FourModeSwitchContent(
                 Text(
                     text = label,
                     color = when {
-                        !enabled -> colors.onSurfaceVariant.copy(alpha = 0.45f)
+                        !enabled -> colors.onSurfaceVariant
                         selected -> colors.onPrimary
                         else -> colors.onSurfaceVariant
                     },
