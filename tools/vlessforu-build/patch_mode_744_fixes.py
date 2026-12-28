@@ -49,6 +49,32 @@ if "const/4 v7, 0x0\n    " + text_call not in s:
 if click_fixed not in s:
     raise SystemExit("FAIL: clickable String argument was not cleared")
 
+# Compose's changed() result must not overwrite p2 (v20), which is the
+# GapComposer parameter. Keep the temporary Boolean/flag in local v16.
+changed_block = """    invoke-virtual {v7, v0}, Landroidx/compose/runtime/GapComposer;->changed(Ljava/lang/Object;)Z
+    move-result v20
+    const/4 v7, 0x0
+    const/4 v13, 0x0
+    move-object/from16 v18, p2
+    const v19, 0x180000
+    if-eqz v20, :mode_label_unchanged
+    const/16 v20, 0x4
+    goto :mode_label_flags
+    :mode_label_unchanged
+    const/16 v20, 0x2
+    :mode_label_flags
+    or-int v19, v19, v20
+    const/16 v20, 0x0"""
+changed_fixed = changed_block.replace("v20", "v16")
+if changed_fixed not in s:
+    if s.count(changed_block) != 1:
+        raise SystemExit("FAIL: ModeHitArea changed-flag register block changed")
+    s = s.replace(changed_block, changed_fixed, 1)
+if changed_block in s or "move-result v20" in s:
+    raise SystemExit("FAIL: ModeHitArea still clobbers the Composer parameter")
+if "move-result v16" not in s or "move-object/from16 v18, p2" not in s:
+    raise SystemExit("FAIL: ModeHitArea Composer/changed registers are not preserved")
+
 # 1b) The original ModeBar hid the entire selector whenever the legacy
 # BLACK/WHITE boolean was false. Force the four-mode selector branch visible
 # in every mode; ModeState is now the source of truth for the selected segment.
