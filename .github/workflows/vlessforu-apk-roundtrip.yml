@@ -357,13 +357,15 @@ jobs:
           state = (root / "smali/com/vlessforu/vpn/data/ModeState.smali").read_text(encoding="utf-8")
           callback = (root / "smali/com/vlessforu/vpn/ui/ModeSelectCallback.smali").read_text(encoding="utf-8")
           action = (root / "smali/com/vlessforu/vpn/ui/ModeSelectAction.smali").read_text(encoding="utf-8")
-          hit_area = (root / "smali/com/vlessforu/vpn/ui/ModeHitArea.smali").read_text(encoding="utf-8")
+          helper = (root / "smali_classes2/com/vlessforu/vpn/ui/components/ModeSwitchHelperKt.smali").read_text(encoding="utf-8")
           card = (root / "smali/com/vlessforu/vpn/ui/components/ServerCardKt.smali").read_text(encoding="utf-8")
           content = (root / ("smali/androidx/compose/foundation/text/TextFieldScrollKt" + chr(36) * 2 + "ExternalSyntheticLambda0.smali")).read_text(encoding="utf-8")
           assert layout.count("ServerCardKt;->ModeToggleSwitch") == 2, "Original selector callsites changed"
-          assert "ModeState;->getMode()I" in card, "Animated selector is not bound to four-position state"
+          assert "ModeState;->getMode()I" in card, "Selector is not bound to four-position state"
+          assert "ModeSwitchHelperKt;->FourModeSwitchContent(IZLkotlin/jvm/functions/Function1;" in card, "Native four-segment Compose row is not wired"
+          assert "WarpProfile;->hasAny()Z" in card, "WARP availability is not passed into the selector"
           assert "ModeState;->nextMode()V" not in callback, "Legacy cyclic parent callback remains active"
-          assert "ModeState;->applyMode(I)V" in action, "Quarter tap does not apply its selected mode"
+          assert "ModeState;->applyMode(I)V" in callback, "Segment callback does not apply the selected mode"
           assert "ModeState;->setOriginalCallback" in card and "invoke-static {p1}" in card, "Original BLACK/WHITE action callback is not captured"
           assert "ModeState;->applyLegacyMode(Z)V" in state, "BLACK/WHITE do not invoke the original explicit network-mode setter"
           assert "NetworkProbe;->clearManualOverride()V" in state, "AUTO does not release the original manual network override"
@@ -371,22 +373,14 @@ jobs:
           assert "WarpMode;->setEnabled(Z)V" in state, "WARP mode is not connected to the existing WARP engine"
           assert "ServerRepository;->rebuildScanPool()V" in state, "Mode change does not refresh the visible/scanned server pool"
           assert "MainViewModel;->reconnectIfConnected" in state and "MainViewModel;->resetServerChoice()V" in state, "Connected VPN is not reselected and reconnected after a mode change"
-          assert "WarpProfile;->hasAny()Z" in hit_area, "WARP button is not gated by saved WARP configs"
-          assert "TextKt;->Text-Nvy7gAk" in hit_area, "Mode buttons are missing their visible labels"
-          assert "restorePreviousMode()V" in next(root.glob("smali*/com/vlessforu/vpn/data/SubscriptionFilterStore.smali")).read_text(encoding="utf-8"), "Missing-WARP fallback is not installed"
+          assert "FourModeSwitchContent" in helper and all(x in helper for x in ('"WARP"', '"BLACK"', '"WHITE"', '"AUTO"')), "Native selector labels are incomplete"
+          assert "clickable" in helper and "Row" in helper and "weight" in helper, "Native selector is missing independent equal-width clickable segments"
+          store = next(root.glob("smali*/com/vlessforu/vpn/data/SubscriptionFilterStore.smali")).read_text(encoding="utf-8")
+          assert "restorePreviousMode()V" in store, "Missing-WARP fallback is not installed"
+          assert "getMode()Ljava/lang/String;" in store, "Persisted mode getter is missing"
           assert "clearManualOverride()V" in (root / "smali/com/vlessforu/vpn/net/NetworkProbe.smali").read_text(encoding="utf-8"), "AUTO override reset helper is missing"
           assert all(x in state for x in ('"warp"', '"blacklist"', '"whitelist"', '"auto"')), "Four mode mappings are incomplete"
-          assert "getMode()Ljava/lang/String;" in next(root.glob("smali*/com/vlessforu/vpn/data/SubscriptionFilterStore.smali")).read_text(encoding="utf-8"), "Persisted mode getter is missing"
-          assert "clickable-O2vRcR0$default" in hit_area and "MutableInteractionSourceImpl" in hit_area, "Quarter hit areas do not use the stock Compose clickable ABI"
-          assert "0x40800000" in content, "Indicator is not quarter-width"
-          selector_branch = content.split(":pswitch_1", 1)[1].split(":pswitch_2", 1)[0]
-          assert selector_branch.count("ModeHitArea;->show") == 4, "Expected four independent quarter hit areas"
-          assert "invoke-static/range {v63 .. v66}" in selector_branch, "Quarter hit-area calls use invalid high-register invoke encoding"
-          assert ".locals 67" in content, "Selector lambda scratch register allocation is too small"
-          assert ".locals 18" in hit_area and "invoke-static/range {v0 .. v21}" in hit_area, "Labeled hit-area helper register allocation is invalid"
-          assert "IconKt;->Icon-ww6aTOc" not in selector_branch, "Original selector icons were not removed"
-          assert "TextKt;->Text-Nvy7gAk" not in selector_branch, "Original selector labels were not removed"
-          assert "ModeSwitchHelperKt" not in card, "External helper must not be used"
+          assert "0x40800000" in content, "Legacy indicator patch is missing from source diagnostics"
           print("Four-position selector validation passed: direct WARP/Blacklist/Whitelist/Auto actions, persisted state, original ViewModel callback, native stock Compose renderer.")
           PY
           python3 - <<'PY'
