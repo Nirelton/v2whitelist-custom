@@ -20,6 +20,7 @@ normalized_node_constructor = 0
 normalized_applier_guard = 0
 normalized_inserting_field = 0
 normalized_updater_constructor = 0
+normalized_updater_constructor = 0
 normalized_applier_check = 0
 normalized_inserting_field = 0
 for path in files:
@@ -292,6 +293,20 @@ for path in files:
     source, updater_count = updater_pattern.subn(inline_updater_constructor, source)
     normalized_updater_constructor += updater_count
 
+    # Updater is a Kotlin inline value wrapper around Composer. Its
+    # constructor-impl is an identity conversion and is stripped by R8.
+    updater_pattern = re.compile(
+        r"(?m)^(\\s*)invoke-static \\{(v\\d+|p\\d+)\\}, "
+        r"Landroidx/compose/runtime/Updater;->constructor-impl"
+        r"\\(Landroidx/compose/runtime/GapComposer;\\)Landroidx/compose/runtime/GapComposer;\\s*\\n"
+        r"\\s*move-result-object (v\\d+|p\\d+)\\s*$"
+    )
+    source, updater_count = updater_pattern.subn(
+        lambda m: m.group(1) + "move-object " + m.group(3) + ", " + m.group(2),
+        source
+    )
+    normalized_updater_constructor += updater_count
+
     # Source/trace instrumentation is compiler metadata only. The target APK
     # has these calls stripped, so remove them from the injected helper too.
     source = re.sub(
@@ -388,6 +403,9 @@ if normalized_node_constructor < 1:
 
 if normalized_applier_guard < 1:
     raise SystemExit("FAIL: expected stripped GapComposer getApplier guard was not folded")
+
+if normalized_updater_constructor < 1:
+    raise SystemExit("FAIL: expected stripped Updater constructor identity calls were not normalized")
 
 if normalized_modifier_materialize < 1:
     raise SystemExit("FAIL: expected stripped ComposedModifierKt materialization calls were not inlined")
