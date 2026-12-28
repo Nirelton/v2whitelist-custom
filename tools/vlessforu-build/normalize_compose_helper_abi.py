@@ -181,7 +181,7 @@ for path in files:
     # R8 strips Modifier.Companion; use the retained $INSTANCE singleton, matching stock callsites.
     source = source.replace(
         "Landroidx/compose/ui/Modifier;->Companion:Landroidx/compose/ui/Modifier$Companion;",
-        "Landroidx/compose/ui/Modifier$Companion;->$INSTANCE:Landroidx/compose/ui/Modifier$Companion;"
+        "Landroidx/compose/ui/Modifier$Companion;->$$INSTANCE:Landroidx/compose/ui/Modifier$Companion;"
     )
 
     # The target APK has the ComposedModifierKt outer class stripped.
