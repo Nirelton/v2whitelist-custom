@@ -20,7 +20,7 @@ on:
       - "tools/vlessforu-build/**"
 
 concurrency:
-  group: vlessforu-3-custom-${{ github.ref }}
+  group: vlessforu-3-custom-${{ github.ref }}-${{ github.run_id }}
   cancel-in-progress: false
 
 permissions:
