@@ -1,0 +1,52 @@
+#!/usr/bin/env python3
+"""Verify the final signed APK's four-mode Compose wiring after Apktool re-decode."""
+from pathlib import Path
+import sys
+
+root = Path(sys.argv[1])
+
+def one(rel):
+    matches = sorted(root.glob("smali*/" + rel))
+    if len(matches) != 1:
+        raise SystemExit(f"FAIL: expected one {rel}, found {len(matches)}: {matches}")
+    return matches[0].read_text(encoding="utf-8")
+
+card = one("com/vlessforu/vpn/ui/components/ServerCardKt.smali")
+state = one("com/vlessforu/vpn/data/ModeState.smali")
+callback = one("com/vlessforu/vpn/ui/ModeSelectCallback.smali")
+store = one("com/vlessforu/vpn/data/SubscriptionFilterStore.smali")
+network = one("com/vlessforu/vpn/net/NetworkProbe.smali")
+helper = one("com/vlessforu/vpn/ui/components/ModeSwitchHelperKt.smali")
+action = one("com/vlessforu/vpn/ui/ModeSelectAction.smali")
+metadata = (root / "apktool.yml").read_text(encoding="utf-8")
+
+checks = [
+    ("selector reads persisted mode", "ModeState;->getMode()I" in card),
+    ("selector calls native four-segment Compose row", "ModeSwitchHelperKt;->FourModeSwitchContent(IZLkotlin/jvm/functions/Function1;" in card),
+    ("selector passes WARP availability", "WarpProfile;->hasAny()Z" in card),
+    ("original BLACK/WHITE callback is captured", "ModeState;->setOriginalCallback" in card and "invoke-static {p1}" in card),
+    ("callback applies direct mode index", "ModeState;->applyMode(I)V" in callback),
+    ("callback is not cyclic", "ModeState;->nextMode()V" not in callback),
+    ("state applies BLACK/WHITE through original callback", "ModeState;->applyLegacyMode(Z)V" in state),
+    ("AUTO clears manual network override", "NetworkProbe;->clearManualOverride()V" in state and "clearManualOverride()V" in network),
+    ("mode state is persisted", "SubscriptionFilterStore;->setMode(Ljava/lang/String;)V" in state),
+    ("WARP engine is wired", "WarpMode;->setEnabled(Z)V" in state),
+    ("server pool is rebuilt", "ServerRepository;->rebuildScanPool()V" in state),
+    ("connected VPN is reselected and reconnected", "MainViewModel;->reconnectIfConnected" in state and "MainViewModel;->resetServerChoice()V" in state),
+    ("all four labels are in the native helper", all(f'"{x}"' in helper for x in ("WARP", "BLACK", "WHITE", "AUTO"))),
+    ("helper contains equal-width Row segments", "Row" in helper and "weight" in helper),
+    ("helper segments are clickable", "clickable" in helper),
+    ("missing-WARP fallback is installed", "restorePreviousMode()V" in store),
+    ("persisted mode getter is installed", "getMode()Ljava/lang/String;" in store),
+    ("legacy action class remains callable", "ModeState;->applyMode(I)V" in action),
+    ("UI version is unchanged", "versionName: 3.1.1" in metadata),
+    ("version code is unchanged", "versionCode: 311" in metadata),
+]
+failed = []
+for name, ok in checks:
+    print(("PASS: " if ok else "FAIL: ") + name)
+    if not ok:
+        failed.append(name)
+if failed:
+    raise SystemExit("Final APK invariant failures: " + "; ".join(failed))
+print(f"PASS: {len(checks)} final APK invariants verified.")
