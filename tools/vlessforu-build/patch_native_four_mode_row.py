@@ -51,6 +51,10 @@ callback = r""".class public final Lcom/vlessforu/vpn/ui/ModeSelectCallback;
     invoke-virtual {p1}, Ljava/lang/Integer;->intValue()I
     move-result v0
     invoke-static {v0}, Lcom/vlessforu/vpn/data/ModeState;->applyMode(I)V
+    invoke-static {v0}, Ljava/lang/Integer;->toString(I)Ljava/lang/String;
+    move-result-object v1
+    const-string v0, "VFU_MODE"
+    invoke-static {v0, v1}, Landroid/util/Log;->i(Ljava/lang/String;Ljava/lang/String;)I
     sget-object v1, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;
     return-object v1
 .end method
