@@ -148,6 +148,23 @@ if pre_ui.is_file():
     root = ET.parse(pre_ui).getroot()
 else:
     root = dump_ui("vfu-onboarding-window.xml")
+
+# A process can exist only because BootReceiver ran while the launcher remains
+# visible. Never treat the launcher screenshot as the app's first-run screen.
+packages = {node.attrib.get("package", "") for node in root.iter("node")}
+if APP not in packages:
+    launch = run([
+        "adb", "shell", "am", "start", "-W",
+        "-a", "android.intent.action.MAIN",
+        "-c", "android.intent.category.LAUNCHER",
+        "-p", APP,
+    ], timeout=30, capture=True)
+    print("LAUNCH:", (launch.stdout or "") + (launch.stderr or ""))
+    time.sleep(8)
+    root = dump_ui("vfu-onboarding-window.xml")
+    packages = {node.attrib.get("package", "") for node in root.iter("node")}
+if APP not in packages:
+    raise SystemExit("FAIL: VFU launcher activity did not become the foreground UI")
 for attempt in range(5):
     node, point = find_node(root, ["Continue without restarting", "Continue", "Get started"])
     if node is not None:
