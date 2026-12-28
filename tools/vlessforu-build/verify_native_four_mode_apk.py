@@ -16,7 +16,10 @@ state = one("com/vlessforu/vpn/data/ModeState.smali")
 callback = one("com/vlessforu/vpn/ui/ModeSelectCallback.smali")
 store = one("com/vlessforu/vpn/data/SubscriptionFilterStore.smali")
 network = one("com/vlessforu/vpn/net/NetworkProbe.smali")
-helper = one("com/vlessforu/vpn/ui/components/ModeSwitchHelperKt.smali")
+helper_files = sorted(root.glob("smali*/com/vlessforu/vpn/ui/components/ModeSwitchHelperKt*.smali"))
+if not helper_files:
+    raise SystemExit("FAIL: compiled Compose helper classes are missing")
+helper = "\n".join(p.read_text(encoding="utf-8") for p in helper_files)
 action = one("com/vlessforu/vpn/ui/ModeSelectAction.smali")
 metadata = (root / "apktool.yml").read_text(encoding="utf-8")
 
