@@ -580,13 +580,9 @@ branch = invoke_body[ps:pe]
 # half. Those parents swallow/merge the four child hit targets. Remove only
 # those two parent click modifiers; the four ModeHitArea children own clicks.
 parent_click_patterns = [
-    (r"(?m)^\s*invoke-static/range \{v16 \.\. v22\}, "
-     r"Landroidx/compose/foundation/ImageKt;->clickable-O2vRcR0\$default\([^\n]*\)\n"
-     r"(?:\s*\.line \d+\n)*\s*move-result-object v7",
+    (r"(?m)^ *invoke-static/range \{v16 \.\. v22\},[^\n]*clickable-O2vRcR0\$default[^\n]*[\s\S]{0,300}?^ *move-result-object v7",
      "    move-object/from16 v7, v16"),
-    (r"(?m)^\s*invoke-static/range \{v15 \.\. v21\}, "
-     r"Landroidx/compose/foundation/ImageKt;->clickable-O2vRcR0\$default\([^\n]*\)\n"
-     r"(?:\s*\.line \d+\n)*\s*move-result-object v8",
+    (r"(?m)^ *invoke-static/range \{v15 \.\. v21\},[^\n]*clickable-O2vRcR0\$default[^\n]*[\s\S]{0,300}?^ *move-result-object v8",
      "    move-object/from16 v8, v15"),
 ]
 for pattern, replacement in parent_click_patterns:
