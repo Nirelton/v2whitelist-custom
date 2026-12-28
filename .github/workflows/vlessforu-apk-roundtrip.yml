@@ -96,8 +96,8 @@ jobs:
         run: |
           set -euo pipefail
           apktool d -f input/vlessforu-original.apk -t android35 -o output/decoded
-          java -jar output/baksmali.jar disassemble --api 35 -o output/decoded/smali_classes2 output/helper-dex/classes.dex
-          test -s output/decoded/smali_classes2/com/vlessforu/vpn/ui/components/ModeSwitchHelperKt.smali
+          java -jar output/baksmali.jar disassemble --api 35 -o output/decoded/smali output/helper-dex/classes.dex
+          test -s output/decoded/smali/com/vlessforu/vpn/ui/components/ModeSwitchHelperKt.smali
           # Capture the untouched upstream Compose selector before any patcher changes it.
           python3 - <<'PY'
           from pathlib import Path
