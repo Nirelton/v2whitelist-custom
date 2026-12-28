@@ -7,13 +7,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 
 private val selectorLabels = listOf("WARP", "BLACK", "WHITE", "AUTO")
 
@@ -46,7 +44,7 @@ fun FourModeSwitchContent(
                         if (selected) selectedBackground else idleBackground
                     )
                     .clickable(enabled = enabled) { onModeSelected(index) },
-                contentAlignment = Alignment.Center,
+                contentAlignment = BiasAlignment(0f, 0f),
             ) {
                 Text(
                     text = label,
@@ -55,8 +53,6 @@ fun FourModeSwitchContent(
                         selected -> selectedText
                         else -> idleText
                     },
-                    fontWeight = FontWeight.SemiBold,
-                    textAlign = TextAlign.Center,
                     maxLines = 1,
                 )
             }
