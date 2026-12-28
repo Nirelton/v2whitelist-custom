@@ -7,12 +7,10 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.material3.ColorScheme
-import androidx.compose.material3.LocalColorScheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.currentComposer
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -30,8 +28,12 @@ fun FourModeSwitchContent(
     onModeSelected: (Int) -> Unit,
     modifier: Modifier,
 ) {
-    // MaterialTheme is stripped from the target APK; read the same provided color scheme directly.
-    val colors = currentComposer.consume(LocalColorScheme) as ColorScheme
+    // Avoid theme API references that are stripped from the target APK.
+    val selectedBackground = Color(0xFF00D6C9)
+    val idleBackground = Color(0xFF292832)
+    val selectedText = Color(0xFF101014)
+    val idleText = Color(0xFFE2E1E8)
+    val disabledText = Color(0xFF777680)
     Row(modifier = modifier) {
         selectorLabels.forEachIndexed { index, label ->
             val enabled = index != 0 || warpEnabled
@@ -41,7 +43,7 @@ fun FourModeSwitchContent(
                     .weight(1f)
                     .fillMaxHeight()
                     .background(
-                        if (selected) colors.primary else colors.surfaceVariant
+                        if (selected) selectedBackground else idleBackground
                     )
                     .clickable(enabled = enabled) { onModeSelected(index) },
                 contentAlignment = Alignment.Center,
@@ -49,9 +51,9 @@ fun FourModeSwitchContent(
                 Text(
                     text = label,
                     color = when {
-                        !enabled -> colors.onSurfaceVariant
-                        selected -> colors.onPrimary
-                        else -> colors.onSurfaceVariant
+                        !enabled -> disabledText
+                        selected -> selectedText
+                        else -> idleText
                     },
                     fontWeight = FontWeight.SemiBold,
                     textAlign = TextAlign.Center,
