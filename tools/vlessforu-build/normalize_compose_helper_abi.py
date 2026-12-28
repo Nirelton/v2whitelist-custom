@@ -16,6 +16,7 @@ normalized_composite_hash = 0
 normalized_invalid_applier = 0
 normalized_local_map = 0
 normalized_modifier_materialize = 0
+normalized_node_constructor = 0
 for path in files:
     source = path.read_text(encoding="utf-8", errors="replace")
     original = source
@@ -152,6 +153,21 @@ for path in files:
     source, materialize_count = materialize_pattern.subn(inline_materialize, source)
     normalized_modifier_materialize += materialize_count
 
+    # R8 strips ComposeUiNode.Companion.getConstructor(), but retains the
+    # exact Constructor singleton used by LayoutNode applier setup.
+    constructor_pattern = re.compile(
+        r"(?m)^\\s*invoke-virtual(?:/range)? \\{[^}]+\\}, "
+        r"Landroidx/compose/ui/node/ComposeUiNode\\$Companion;->getConstructor\\(\\)Lkotlin/jvm/functions/Function0;\\s*\\n"
+        r"\\s*move-result-object (v\\d+|p\\d+)\\s*$"
+    )
+    source, node_constructor_count = constructor_pattern.subn(
+        lambda m: "    sget-object " + m.group(1) + ", "
+        + "Landroidx/compose/ui/node/ComposeUiNode$Companion;->Constructor:"
+        + "Landroidx/compose/ui/node/LayoutNode$Companion$Constructor$1;",
+        source
+    )
+    normalized_node_constructor += node_constructor_count
+
     # Source/trace instrumentation is compiler metadata only. The target APK
     # has these calls stripped, so remove them from the injected helper too.
     source = re.sub(
@@ -233,6 +249,9 @@ for forbidden in (
 ):
     if forbidden in all_text:
         raise SystemExit("FAIL: unnormalized helper ABI reference remains: " + forbidden)
+
+if normalized_node_constructor < 1:
+    raise SystemExit("FAIL: expected stripped ComposeUiNode getConstructor calls were not mapped to Constructor singleton")
 
 if normalized_modifier_materialize < 1:
     raise SystemExit("FAIL: expected stripped ComposedModifierKt materialization calls were not inlined")
