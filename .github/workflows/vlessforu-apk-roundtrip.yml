@@ -59,7 +59,7 @@ jobs:
       - name: Set up Gradle for native Compose selector
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: "9.4.0"
+          gradle-version: "9.5.0"
 
       - name: Install build tools and Apktool
         shell: bash
