@@ -10,7 +10,11 @@ smali = root / "smali"
 def read(rel):
     p = smali / rel
     if not p.is_file():
-        raise SystemExit("FAIL: required Smali file missing: " + rel)
+        matches = sorted(root.glob("smali*/" + rel))
+        if len(matches) != 1:
+            raise SystemExit("FAIL: required Smali file missing or ambiguous: " + rel
+                             + " (matches=" + str(len(matches)) + ")")
+        p = matches[0]
     return p, p.read_text(encoding="utf-8")
 
 def write(path, data):
