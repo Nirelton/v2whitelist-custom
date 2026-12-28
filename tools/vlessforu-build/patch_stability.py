@@ -24,8 +24,8 @@ if values != expected:
 replacement = (
     match.group(1)
     + "        0x0\n"
-    + "        0x1388\n"
     + "        0x3a98\n"
+    + "        0x7530\n"
     + match.group(3)
 )
 text = text[:match.start()] + replacement + text[match.end():]
@@ -41,6 +41,6 @@ if count != 1:
 target.write_text(text, encoding="utf-8")
 check = re.search(pattern, text)
 new_values = re.findall(r"^\s*(0x[0-9a-fA-F]+|0x0)\s*$", check.group(2), re.M) if check else []
-if new_values != ["0x0", "0x1388", "0x3a98"]:
+if new_values != ["0x0", "0x3a98", "0x7530"]:
     raise SystemExit(f"Post-patch verification failed: {new_values!r}")
-print("Patched failover backoff: 0s, 5s, 15s (30s and 60s removed).")
+print("Patched failover backoff: 0s, 15s, 30s; rapid retry cadence removed.")
