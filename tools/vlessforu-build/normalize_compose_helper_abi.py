@@ -180,6 +180,9 @@ helper_text = "\n".join(
     for p in files if p.name == "ModeSwitchHelperKt.smali"
 )
 if "Landroidx/compose/runtime/ComposablesKt;" in helper_text:
+    for line_number, line in enumerate(helper_text.splitlines(), 1):
+        if "ComposablesKt" in line:
+            print(f"COMPOSABLES_REMAINDER line {line_number}: {line}")
     raise SystemExit("FAIL: stripped ComposablesKt reference remains in injected selector helper")
 
 all_text = "\n".join(p.read_text(encoding="utf-8", errors="replace") for p in files)
