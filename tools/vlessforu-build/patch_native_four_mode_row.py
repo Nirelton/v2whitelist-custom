@@ -21,11 +21,24 @@ if helper_signature is None:
 
 # The stock app runtime uses GapComposer as a concrete class, not Composer.
 # Normalize the helper's generated parameter descriptors to the app ABI.
-helper_text = helper_text.replace("Landroidx/compose/runtime/Composer;", "Landroidx/compose/runtime/GapComposer;")
-helper.write_text(helper_text, encoding="utf-8")
+# D8 emits companion/synthetic helper classes as separate Smali files.
+# Normalize the Composer descriptor across the entire generated helper family,
+# not only the top-level composable, otherwise the final APK retains a mixed ABI.
+helper_family = sorted(helper.parent.glob("ModeSwitchHelperKt*.smali"))
+if not helper_family:
+    raise SystemExit("FAIL: compiled Compose helper family is missing")
+for helper_file in helper_family:
+    text = helper_file.read_text(encoding="utf-8")
+    text = text.replace("Landroidx/compose/runtime/Composer;", "Landroidx/compose/runtime/GapComposer;")
+    helper_file.write_text(text, encoding="utf-8")
+remaining = [
+    str(path) for path in helper_family
+    if "Landroidx/compose/runtime/Composer;" in path.read_text(encoding="utf-8")
+]
+if remaining:
+    raise SystemExit("FAIL: incompatible Composer descriptors remain in helper family: " + repr(remaining))
+helper_text = helper.read_text(encoding="utf-8")
 composer_type = "Landroidx/compose/runtime/GapComposer;"
-if "Landroidx/compose/runtime/Composer;" in helper_text:
-    raise SystemExit("FAIL: helper still references the incompatible Composer interface")
 card = smali / "com/vlessforu/vpn/ui/components/ServerCardKt.smali"
 source = card.read_text(encoding="utf-8")
 signature = ".method public static final ModeToggleSwitch(ZLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/GapComposer;I)V"
