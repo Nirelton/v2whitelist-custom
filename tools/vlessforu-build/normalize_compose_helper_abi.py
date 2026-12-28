@@ -120,6 +120,31 @@ for path in files:
         return f"{m.group(1)}move {m.group(3)}, {regs[0]}"
     source, _ = pattern.subn(inline_dp, source)
 
+    # D8 may allocate temporaries above v15, but several Dalvik formats used
+    # by Kotlin's generated cache lambdas only encode four-bit registers.
+    # Widen const/4 destinations to const/16 and move/from16 destinations to
+    # move/16 when their destination is above v15. These forms preserve values
+    # and semantics while allowing the high register indices emitted by D8.
+    def widen_narrow_destination(match):
+        indent, opcode, register, tail = match.groups()
+        number = int(register[1:])
+        if number <= 15:
+            return match.group(0)
+        if opcode == "const/4":
+            return f"{indent}const/16 {register},{tail}"
+        return f"{indent}move/16 {register},{tail}"
+
+    source, widened_const_count = re.subn(
+        r"(?m)^(\\s*)(const/4) (v\\d+|p\\d+),(.*)$",
+        widen_narrow_destination,
+        source
+    )
+    source, widened_move_count = re.subn(
+        r"(?m)^(\\s*)(move/from16) (v\\d+|p\\d+),(.*)$",
+        widen_narrow_destination,
+        source
+    )
+
     if source != original:
         path.write_text(source, encoding="utf-8")
         changed += 1
