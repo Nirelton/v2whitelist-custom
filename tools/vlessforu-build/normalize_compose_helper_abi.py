@@ -19,6 +19,7 @@ normalized_modifier_materialize = 0
 normalized_node_constructor = 0
 normalized_applier_guard = 0
 normalized_inserting_field = 0
+normalized_updater_constructor = 0
 normalized_applier_check = 0
 normalized_inserting_field = 0
 for path in files:
@@ -271,6 +272,26 @@ for path in files:
     source = "\n".join(lines) + ("\n" if source.endswith("\n") else "")
     normalized_inserting_field += inserting_count
 
+    # Updater is an inline wrapper around Composer; constructor-impl is identity.
+    updater_pattern = re.compile(
+        r"(?m)^\\s*invoke-static(?:/range)? \\{([^}]+)\\}, "
+        r"Landroidx/compose/runtime/Updater;->constructor-impl"
+        r"\\(Landroidx/compose/runtime/GapComposer;\\)Landroidx/compose/runtime/GapComposer;\\s*\\n"
+        r"\\s*move-result-object (v\\d+|p\\d+)\\s*$"
+    )
+    def inline_updater_constructor(match):
+        regs = [x.strip() for x in match.group(1).split(",")]
+        if len(regs) == 1:
+            receiver = regs[0]
+        elif len(regs) == 2 and regs[0].startswith("{"):
+            receiver = regs[0]
+        else:
+            receiver = regs[0]
+        receiver = receiver.strip("{} ").split(" .. ")[0].strip()
+        return "    move-object " + match.group(2) + ", " + receiver
+    source, updater_count = updater_pattern.subn(inline_updater_constructor, source)
+    normalized_updater_constructor += updater_count
+
     # Source/trace instrumentation is compiler metadata only. The target APK
     # has these calls stripped, so remove them from the injected helper too.
     source = re.sub(
@@ -352,6 +373,9 @@ for forbidden in (
 ):
     if forbidden in all_text:
         raise SystemExit("FAIL: unnormalized helper ABI reference remains: " + forbidden)
+
+if normalized_updater_constructor < 1:
+    raise SystemExit("FAIL: expected Updater constructor-impl identity conversion was not normalized")
 
 if normalized_inserting_field < 1:
     raise SystemExit("FAIL: expected stripped GapComposer getInserting accessor was not mapped to its retained field")
