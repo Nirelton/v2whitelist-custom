@@ -5,10 +5,14 @@ import sys
 root=Path(sys.argv[1])
 
 def smali(relative):
+    matches=sorted(p/relative for p in root.iterdir()
+                   if p.is_dir() and p.name.startswith("smali") and (p/relative).is_file())
+    if len(matches)==1:
+        return matches[0]
+    if len(matches)>1:
+        raise SystemExit("Ambiguous multidex smali file: "+relative+" -> "+str(matches))
     p=root/"smali"/relative
-    if not p.is_file():
-        raise SystemExit("Required smali file missing: "+str(p))
-    return p
+    raise SystemExit("Required smali file missing in all dex directories: "+str(p))
 
 def region(src,signature):
     a=src.find(signature)
