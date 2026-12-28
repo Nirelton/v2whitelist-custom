@@ -18,6 +18,7 @@ normalized_local_map = 0
 normalized_modifier_materialize = 0
 normalized_node_constructor = 0
 normalized_applier_guard = 0
+normalized_inserting_field = 0
 normalized_applier_check = 0
 normalized_inserting_field = 0
 for path in files:
@@ -242,6 +243,34 @@ for path in files:
     source = "\n".join(inserting_lines) + ("\n" if source.endswith("\n") else "")
     normalized_inserting_field += inserting_count
 
+    # GapComposer exposes its insertion state as a public field in this APK.
+    lines = source.splitlines()
+    inserting_count = 0
+    i = 0
+    while i < len(lines):
+        if "Landroidx/compose/runtime/GapComposer;->getInserting()Z" not in lines[i]:
+            i += 1
+            continue
+        invoke_regs = re.search(r"\\{([^}]+)\\}", lines[i])
+        if not invoke_regs:
+            raise SystemExit("FAIL: cannot parse GapComposer getInserting receiver")
+        receiver = invoke_regs.group(1).split(",")[0].strip()
+        j = i + 1
+        while j < len(lines) and (not lines[j].strip() or lines[j].strip().startswith(".")):
+            j += 1
+        if j >= len(lines):
+            raise SystemExit("FAIL: getInserting call has no result instruction")
+        result = re.match(r"\\s*move-result\\s+(v\\d+|p\\d+)\\s*$", lines[j])
+        if not result:
+            raise SystemExit("FAIL: unexpected getInserting result: " + lines[j])
+        indent = re.match(r"^\\s*", lines[i]).group(0)
+        lines[i] = indent + "iget-boolean " + result.group(1) + ", " + receiver + ", Landroidx/compose/runtime/GapComposer;->inserting:Z"
+        lines[j] = ""
+        inserting_count += 1
+        i = j + 1
+    source = "\\n".join(lines) + ("\\n" if source.endswith("\\n") else "")
+    normalized_inserting_field += inserting_count
+
     # Source/trace instrumentation is compiler metadata only. The target APK
     # has these calls stripped, so remove them from the injected helper too.
     source = re.sub(
@@ -326,6 +355,9 @@ for forbidden in (
 
 if normalized_inserting_field < 1:
     raise SystemExit("FAIL: expected stripped GapComposer getInserting accessor was not mapped to its retained field")
+
+if normalized_inserting_field < 1:
+    raise SystemExit("FAIL: expected stripped GapComposer getInserting accessor was not mapped to field")
 
 if normalized_node_constructor < 1:
     raise SystemExit("FAIL: expected stripped ComposeUiNode getConstructor calls were not mapped to Constructor singleton")
