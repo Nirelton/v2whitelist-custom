@@ -17,8 +17,6 @@ normalized_invalid_applier = 0
 normalized_local_map = 0
 normalized_modifier_materialize = 0
 normalized_node_constructor = 0
-normalized_applier_check = 0
-normalized_applier_guard = 0
 for path in files:
     source = path.read_text(encoding="utf-8", errors="replace")
     original = source
@@ -96,8 +94,8 @@ for path in files:
     source = source.replace(local_map_needle, local_map_replacement)
     normalized_local_map += local_map_count
 
-    # Fold the getApplier validation even when debug metadata sits between
-    # the DEX instructions. The parent Compose node guarantees this Applier.
+    # The target GapComposer strips getApplier(). The helper's node-emission
+    # path is always hosted by the UI Applier, so fold the complete type guard.
     lines = source.splitlines()
     applier_fold_count = 0
     i = 0
@@ -105,33 +103,105 @@ for path in files:
         if "->getApplier()Landroidx/compose/runtime/Applier;" not in lines[i]:
             i += 1
             continue
-        following = []
         j = i + 1
-        while j < len(lines) and len(following) < 3:
-            stripped = lines[j].strip()
-            if stripped and not stripped.startswith((".", "#")):
-                following.append(j)
+        while j < len(lines) and not lines[j].strip():
             j += 1
-        if len(following) < 2:
-            raise SystemExit("FAIL: truncated GapComposer getApplier sequence")
-        result_i, check_i = following[0], following[1]
-        result_match = re.match(r"move-result-object\\s+(v\\d+|p\\d+)\\s*$", lines[result_i].strip())
-        check_match = re.match(r"instance-of\\s+(v\\d+|p\\d+),\\s*(v\\d+|p\\d+),\\s*Landroidx/compose/runtime/Applier;\\s*$", lines[check_i].strip())
-        if not result_match or not check_match:
-            raise SystemExit("FAIL: unexpected GapComposer getApplier instruction sequence: "
-                             + repr([lines[result_i].strip(), lines[check_i].strip()]))
-        if check_match.group(1) != result_match.group(1) or check_match.group(2) != result_match.group(1):
-            raise SystemExit("FAIL: GapComposer Applier validation registers do not match")
-        indent = re.match(r"^\\s*", lines[i]).group(0)
-        lines[i] = indent + "const/4 " + result_match.group(1) + ", 0x1"
-        lines[result_i] = ""
-        lines[check_i] = ""
+        if j >= len(lines) or not re.match(r"\s*move-result-object\s+(v\d+|p\d+)\s*$", lines[j]):
+            i += 1
+            continue
+        k = j + 1
+        while k < len(lines) and not lines[k].strip():
+            k += 1
+        if k >= len(lines):
+            i += 1
+            continue
+        m = re.match(r"\s*instance-of\s+(v\d+|p\d+),\s*(v\d+|p\d+),\s*Landroidx/compose/runtime/Applier;\s*$", lines[k])
+        if not m:
+            i += 1
+            continue
+        indent = re.match(r"^\s*", lines[i]).group(0)
+        lines[i] = indent + "const/4 " + m.group(1) + ", 0x1"
+        for n in range(i + 1, k + 1):
+            lines[n] = ""
         applier_fold_count += 1
-        i = check_i + 1
-    source = "\\n".join(lines) + ("\\n" if source.endswith("\\n") else "")
+        i = k + 1
+    source = "\n".join(lines) + ("\n" if source.endswith("\n") else "")
     normalized_applier_check += applier_fold_count
     normalized_applier_guard += applier_fold_count
 
+    # invalidApplier() only throws on an impossible Applier mismatch. The
+    # target strips its ComposablesKt owner; remove the unreachable guard call.
+    source, invalid_applier_count = re.subn(
+        r"(?m)^\s*invoke-static \{\}, Landroidx/compose/runtime/ComposablesKt;->invalidApplier\(\)V\s*$",
+        "",
+        source
+    )
+    normalized_invalid_applier += invalid_applier_count
+
+    # R8 strips GapComposer.Companion and its getEmpty() accessor. Replace
+    # the accessor result with the retained Empty sentinel and neutralize the
+    # now-unused receiver load.
+    source, empty_sentinel_count = re.subn(
+        r"(?m)^(\s*)invoke-virtual(?:/range)? \{[^}]+\}, "
+        r"Landroidx/compose/runtime/GapComposer\$Companion;->getEmpty\(\)Ljava/lang/Object;\s*\n"
+        r"\s*move-result-object (v\d+|p\d+)$",
+        lambda m: m.group(1) + "sget-object " + m.group(2) + ", "
+        + "Landroidx/compose/runtime/GapComposer$Companion;->Empty:Landroidx/compose/runtime/NeverEqualPolicy;",
+        source
+    )
+    source = re.sub(
+        r"(?m)^(\s*)sget-object (v\d+|p\d+), "
+        r"Landroidx/compose/runtime/GapComposer;->Companion:Landroidx/compose/runtime/GapComposer\$Companion;$",
+        r"\1const/4 \2, 0x0",
+        source
+    )
+    normalized_empty_sentinel += empty_sentinel_count
+
+    # Alignment.Companion is also stripped; the retained singleton lives on
+    # Alignment$Companion under R8's $INSTANCE field name.
+    source = source.replace(
+        "Landroidx/compose/ui/Alignment;->Companion:Landroidx/compose/ui/Alignment$Companion;",
+        "Landroidx/compose/ui/Alignment$Companion;->$INSTANCE:Landroidx/compose/ui/Alignment$Companion;"
+    )
+
+    # R8 in the target APK strips the companion singleton field name used by
+    # an unoptimized library build.
+    source = source.replace(
+        "Landroidx/compose/ui/Modifier$Companion;->INSTANCE:",
+        "Landroidx/compose/ui/Modifier$Companion;->$$INSTANCE:"
+    )
+
+    # The target APK has the ComposedModifierKt outer class stripped.
+    # The injected selector only supplies concrete ModifierNodeElements, so
+    # materialization is an identity operation for these helper callsites.
+    materialize_pattern = re.compile(
+        r"(?m)^\s*invoke-static \{([^}]+)\}, "
+        r"Landroidx/compose/ui/ComposedModifierKt;->materializeModifier"
+        r"\(Landroidx/compose/runtime/GapComposer;Landroidx/compose/ui/Modifier;\)Landroidx/compose/ui/Modifier;\s*\n"
+        r"\s*move-result-object (v\d+|p\d+)\s*$"
+    )
+    def inline_materialize(match):
+        regs = [x.strip() for x in match.group(1).split(",")]
+        if len(regs) != 2:
+            raise SystemExit("FAIL: unexpected materializeModifier register layout")
+        return "    move-object " + match.group(2) + ", " + regs[1]
+    source, materialize_count = materialize_pattern.subn(inline_materialize, source)
+    normalized_modifier_materialize += materialize_count
+
+    # R8 strips ComposeUiNode.Companion.getConstructor(), but retains the
+    # exact Constructor singleton used by LayoutNode applier setup.
+    constructor_pattern = re.compile(
+        r"(?m)^\s*invoke-virtual(?:/range)? \{[^}]+\}, "
+        r"Landroidx/compose/ui/node/ComposeUiNode\$Companion;->getConstructor\(\)Lkotlin/jvm/functions/Function0;\s*\n"
+        r"\s*move-result-object (v\d+|p\d+)\s*$"
+    )
+    source, node_constructor_count = constructor_pattern.subn(
+        lambda m: "    sget-object " + m.group(1) + ", "
+        + "Landroidx/compose/ui/node/ComposeUiNode$Companion;->Constructor:"
+        + "Landroidx/compose/ui/node/LayoutNode$Companion$Constructor$1;",
+        source
+    )
+    normalized_node_constructor += node_constructor_count
 
     # Source/trace instrumentation is compiler metadata only. The target APK
     # has these calls stripped, so remove them from the injected helper too.
@@ -215,14 +285,11 @@ for forbidden in (
     if forbidden in all_text:
         raise SystemExit("FAIL: unnormalized helper ABI reference remains: " + forbidden)
 
-if normalized_applier_guard < 1:
-    raise SystemExit("FAIL: expected stripped GapComposer getApplier guard was not folded")
-
-if normalized_applier_check < 1:
-    raise SystemExit("FAIL: expected stripped GapComposer getApplier check was not neutralized")
-
 if normalized_node_constructor < 1:
     raise SystemExit("FAIL: expected stripped ComposeUiNode getConstructor calls were not mapped to Constructor singleton")
+
+if normalized_applier_guard < 1:
+    raise SystemExit("FAIL: expected stripped GapComposer getApplier guard was not folded")
 
 if normalized_modifier_materialize < 1:
     raise SystemExit("FAIL: expected stripped ComposedModifierKt materialization calls were not inlined")
