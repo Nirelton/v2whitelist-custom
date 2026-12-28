@@ -390,9 +390,15 @@ hit_actions = r""".class public final Lcom/vlessforu/vpn/ui/ModeSelectAction;
 .end method
 
 .method public bridge synthetic invoke()Ljava/lang/Object;
-    .locals 1
+    .locals 2
     iget v0, p0, Lcom/vlessforu/vpn/ui/ModeSelectAction;->index:I
     invoke-static {v0}, Lcom/vlessforu/vpn/data/ModeState;->applyMode(I)V
+    invoke-static {}, Lcom/vlessforu/vpn/data/ModeState;->getMode()I
+    move-result v0
+    invoke-static {v0}, Ljava/lang/Integer;->toString(I)Ljava/lang/String;
+    move-result-object v1
+    const-string v0, "VFU_MODE"
+    invoke-static {v0, v1}, Landroid/util/Log;->i(Ljava/lang/String;Ljava/lang/String;)I
     sget-object v0, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;
     return-object v0
 .end method
