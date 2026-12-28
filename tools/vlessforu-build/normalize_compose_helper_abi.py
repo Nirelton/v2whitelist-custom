@@ -460,11 +460,13 @@ all_text = "\n".join(p.read_text(encoding="utf-8", errors="replace") for p in fi
 for forbidden in (
     "Landroidx/compose/runtime/Composer;",
     "Modifier$Companion;->INSTANCE:",
-    "Modifier$Companion;->$INSTANCE:",
     "Dp;->constructor-impl(F)F",
 ):
     if forbidden in all_text:
         raise SystemExit("FAIL: unnormalized helper ABI reference remains: " + forbidden)
+
+if re.search(r"Modifier\\$Companion;->(?<!\\$)\\$INSTANCE:", all_text):
+    raise SystemExit("FAIL: invalid single-dollar Modifier companion singleton reference remains")
 
 if normalized_node_setters < 1:
     raise SystemExit("FAIL: expected stripped ComposeUiNode setter getters were not mapped to retained fields")
