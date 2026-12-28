@@ -100,6 +100,65 @@ jobs:
           apktool d -f input/vlessforu-original.apk -t android35 -o output/decoded
           java -jar output/baksmali.jar disassemble --api 35 -o output/decoded/smali output/helper-dex/classes.dex
           python3 tools/vlessforu-build/normalize_compose_helper_abi.py output/decoded/smali
+          # Normalize stripped ComposeUiNode companion getters in every decoded DEX,
+          # not only the injected helper. The upstream app has callsites too.
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          root = Path("output/decoded")
+          mapping = {
+              "getConstructor()Lkotlin/jvm/functions/Function0;": ("Constructor", "Landroidx/compose/ui/node/LayoutNode$Companion$Constructor$1;"),
+              "getVirtualConstructor()Lkotlin/jvm/functions/Function0;": ("VirtualConstructor", "Landroidx/compose/ui/node/LayoutNode$Companion$Constructor$1;"),
+              "getApplyOnDeactivatedNodeAssertion()Lkotlin/jvm/functions/Function1;": ("ApplyOnDeactivatedNodeAssertion", "Landroidx/compose/ui/node/OwnerSnapshotObserver$onCommitAffectingLayout$1;"),
+              "getSetModifier()Lkotlin/jvm/functions/Function2;": ("SetModifier", "Landroidx/compose/ui/node/ComposeUiNode$Companion$SetModifier$1;"),
+              "getSetMeasurePolicy()Lkotlin/jvm/functions/Function2;": ("SetMeasurePolicy", "Landroidx/compose/ui/node/ComposeUiNode$Companion$SetModifier$1;"),
+              "getSetCompositeKeyHash()Lkotlin/jvm/functions/Function2;": ("SetCompositeKeyHash", "Landroidx/compose/ui/node/ComposeUiNode$Companion$SetModifier$1;"),
+              "getSetResolvedCompositionLocals()Lkotlin/jvm/functions/Function2;": ("SetResolvedCompositionLocals", "Landroidx/compose/ui/node/ComposeUiNode$Companion$SetModifier$1;"),
+          }
+          total = 0
+          for path in root.glob("smali*/**/*.smali"):
+              lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+              changed = False
+              i = 0
+              while i < len(lines):
+                  selected = next(((name, typ) for sig, (name, typ) in mapping.items()
+                                   if "ComposeUiNode$Companion;->" + sig in lines[i]), None)
+                  if selected is None:
+                      i += 1
+                      continue
+                  field_name, field_type = selected
+                  regs = re.search(r"\{([^}]+)\}", lines[i])
+                  if not regs:
+                      raise SystemExit(f"FAIL: cannot parse ComposeUiNode getter registers in {path}:{i+1}")
+                  receiver = regs.group(1).split(",")[0].strip()
+                  j = i + 1
+                  while j < len(lines) and not lines[j].strip():
+                      j += 1
+                  if j >= len(lines):
+                      raise SystemExit(f"FAIL: missing result for ComposeUiNode getter in {path}:{i+1}")
+                  result = re.match(r"\s*move-result-object\s+(v\d+|p\d+)\s*$", lines[j])
+                  if not result:
+                      raise SystemExit(f"FAIL: unexpected ComposeUiNode getter result in {path}:{j+1}: {lines[j]}")
+                  dest = result.group(1)
+                  lines[i] = f"    sget-object {dest}, Landroidx/compose/ui/node/ComposeUiNode$Companion;->{field_name}:{field_type}"
+                  for k in range(i + 1, j + 1):
+                      lines[k] = ""
+                  total += 1
+                  changed = True
+                  i = j + 1
+              if changed:
+                  path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+          if total < 1:
+              raise SystemExit("FAIL: no stripped ComposeUiNode companion getters were normalized across decoded DEX files")
+          leftovers = []
+          for path in root.glob("smali*/**/*.smali"):
+              for number, line in enumerate(path.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
+                  if "ComposeUiNode$Companion;->get" in line:
+                      leftovers.append(f"{path}:{number}:{line.strip()}")
+          if leftovers:
+              raise SystemExit("FAIL: stripped ComposeUiNode getter references remain:\n" + "\n".join(leftovers[:30]))
+          print(f"PASS: normalized {total} ComposeUiNode companion getter callsites across all decoded DEX files.")
+          PY
           echo "===== INJECTED HELPER STRIPPED MODIFIER REFERENCES ====="
           echo "===== HELPER COMPOSABLE BODY AROUND FIRST BOX ====="
           nl -ba output/decoded/smali/com/vlessforu/vpn/ui/components/ModeSwitchHelperKt.smali | sed -n '400,520p'
