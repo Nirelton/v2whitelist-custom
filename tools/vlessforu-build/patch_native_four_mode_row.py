@@ -18,7 +18,14 @@ if helper_signature is None:
     found = [line.strip() for line in helper_text.splitlines()
              if "FourModeSwitchContent" in line and line.lstrip().startswith(".method")]
     raise SystemExit("FAIL: compiled Compose helper ABI is unsupported; found=" + repr(found))
-composer_type = "Landroidx/compose/runtime/GapComposer;" if "GapComposer;" in helper_signature else "Landroidx/compose/runtime/Composer;"
+
+# The stock app runtime uses GapComposer as a concrete class, not Composer.
+# Normalize the helper's generated parameter descriptors to the app ABI.
+helper_text = helper_text.replace("Landroidx/compose/runtime/Composer;", "Landroidx/compose/runtime/GapComposer;")
+helper.write_text(helper_text, encoding="utf-8")
+composer_type = "Landroidx/compose/runtime/GapComposer;"
+if "Landroidx/compose/runtime/Composer;" in helper_text:
+    raise SystemExit("FAIL: helper still references the incompatible Composer interface")
 card = smali / "com/vlessforu/vpn/ui/components/ServerCardKt.smali"
 source = card.read_text(encoding="utf-8")
 signature = ".method public static final ModeToggleSwitch(ZLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/GapComposer;I)V"
