@@ -357,7 +357,10 @@ jobs:
           state = (root / "smali/com/vlessforu/vpn/data/ModeState.smali").read_text(encoding="utf-8")
           callback = (root / "smali/com/vlessforu/vpn/ui/ModeSelectCallback.smali").read_text(encoding="utf-8")
           action = (root / "smali/com/vlessforu/vpn/ui/ModeSelectAction.smali").read_text(encoding="utf-8")
-          helper = (root / "smali_classes2/com/vlessforu/vpn/ui/components/ModeSwitchHelperKt.smali").read_text(encoding="utf-8")
+          helper_paths = list(root.glob("smali*/com/vlessforu/vpn/ui/components/ModeSwitchHelperKt.smali"))
+          if len(helper_paths) != 1:
+              raise SystemExit(f"Expected exactly one compiled Compose selector helper across DEX folders; found: {[str(p) for p in helper_paths]}")
+          helper = helper_paths[0].read_text(encoding="utf-8")
           card = (root / "smali/com/vlessforu/vpn/ui/components/ServerCardKt.smali").read_text(encoding="utf-8")
           content = (root / ("smali/androidx/compose/foundation/text/TextFieldScrollKt" + chr(36) * 2 + "ExternalSyntheticLambda0.smali")).read_text(encoding="utf-8")
           assert layout.count("ServerCardKt;->ModeToggleSwitch") == 2, "Original selector callsites changed"
