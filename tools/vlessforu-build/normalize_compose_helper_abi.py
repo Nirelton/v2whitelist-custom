@@ -20,6 +20,7 @@ normalized_node_constructor = 0
 normalized_applier_guard = 0
 normalized_inserting_field = 0
 normalized_updater_constructor = 0
+normalized_node_setters = 0
 normalized_updater_constructor = 0
 normalized_updater_constructor = 0
 normalized_applier_check = 0
@@ -339,6 +340,38 @@ for path in files:
     source = "\n".join(updater_lines) + ("\n" if source.endswith("\n") else "")
     normalized_updater_constructor += updater_constructor_count
 
+    # ComposeUiNode.Companion getter methods are stripped, but their
+    # singleton setter fields remain. Replace the accessor/result pairs with
+    # direct field loads using the retained optimized ABI.
+    setter_fields = {
+        "getSetMeasurePolicy()Lkotlin/jvm/functions/Function2;": ("SetMeasurePolicy", "Landroidx/compose/ui/node/ComposeUiNode$Companion$SetModifier$1;"),
+        "getSetCompositeKeyHash()Lkotlin/jvm/functions/Function2;": ("SetCompositeKeyHash", "Landroidx/compose/ui/node/ComposeUiNode$Companion$SetModifier$1;"),
+    }
+    setter_lines = source.splitlines()
+    setter_count = 0
+    i = 0
+    while i < len(setter_lines):
+        selected = next((value for key, value in setter_fields.items() if "ComposeUiNode$Companion;->" + key in setter_lines[i]), None)
+        if selected is None:
+            i += 1
+            continue
+        field_name, field_type = selected
+        j = i + 1
+        while j < len(setter_lines) and not setter_lines[j].strip():
+            j += 1
+        if j >= len(setter_lines):
+            raise SystemExit("FAIL: ComposeUiNode setter getter has no result")
+        result = re.match(r"\s*move-result-object\s+(v\d+|p\d+)\s*$", setter_lines[j])
+        if not result:
+            raise SystemExit("FAIL: unexpected ComposeUiNode setter getter result: " + setter_lines[j])
+        setter_lines[i] = "    sget-object " + result.group(1) + ", Landroidx/compose/ui/node/ComposeUiNode$Companion;->" + field_name + ":" + field_type
+        for k in range(i + 1, j + 1):
+            setter_lines[k] = ""
+        setter_count += 1
+        i = j + 1
+    source = "\n".join(setter_lines) + ("\n" if source.endswith("\n") else "")
+    normalized_node_setters += setter_count
+
     # Source/trace instrumentation is compiler metadata only. The target APK
     # has these calls stripped, so remove them from the injected helper too.
     source = re.sub(
@@ -420,6 +453,9 @@ for forbidden in (
 ):
     if forbidden in all_text:
         raise SystemExit("FAIL: unnormalized helper ABI reference remains: " + forbidden)
+
+if normalized_node_setters < 1:
+    raise SystemExit("FAIL: expected stripped ComposeUiNode setter getters were not mapped to retained fields")
 
 if normalized_updater_constructor < 1:
     raise SystemExit("FAIL: expected Updater constructor-impl identity conversion was not normalized")
