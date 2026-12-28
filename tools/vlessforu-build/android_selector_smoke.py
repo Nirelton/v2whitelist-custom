@@ -140,11 +140,18 @@ def assert_app_alive(stage):
 
 # The first-run screen requires the built-in subscription feed. Network access in
 # hosted emulators can be intermittent, so retry the feed before entering the app.
-root = dump_ui("vfu-onboarding-window.xml")
+# The pre-UI runtime smoke already captures the current window before
+# launching UiAutomator. Reuse it first: Android 15 occasionally fails the
+# first dump while Accessibility is still registering.
+pre_ui = out / "vfu-home-window.xml"
+if pre_ui.is_file():
+    root = ET.parse(pre_ui).getroot()
+else:
+    root = dump_ui("vfu-onboarding-window.xml")
 for attempt in range(5):
-    node, point = find_node(root, ["Continue without restarting"])
+    node, point = find_node(root, ["Continue without restarting", "Continue", "Get started"])
     if node is not None:
-        tap(point, "continue onboarding")
+        tap(point, "continue first-run screen")
         time.sleep(5)
         break
     retry_node, retry_point = find_node(root, ["Try again"])
