@@ -17,6 +17,7 @@ normalized_invalid_applier = 0
 normalized_local_map = 0
 normalized_modifier_materialize = 0
 normalized_node_constructor = 0
+normalized_applier_guard = 0
 for path in files:
     source = path.read_text(encoding="utf-8", errors="replace")
     original = source
@@ -168,6 +169,21 @@ for path in files:
     )
     normalized_node_constructor += node_constructor_count
 
+    # The Compose runtime compiler emits an Applier type guard before
+    # ReusableComposeNode. GapComposer's concrete target is always backed by
+    # the UI Applier; its optimized ABI strips getApplier(), so fold the guard
+    # to true while preserving the branch's expected boolean register.
+    applier_guard = re.compile(
+        r"(?m)^\\s*invoke-virtual \\{(v\\d+|p\\d+)\\}, "
+        r"Landroidx/compose/runtime/GapComposer;->getApplier\\(\\)Landroidx/compose/runtime/Applier;\\s*\\n"
+        r"\\s*move-result-object (v\\d+|p\\d+)\\s*\\n"
+        r"\\s*instance-of (v\\d+|p\\d+), \\2, Landroidx/compose/runtime/Applier;\\s*$"
+    )
+    source, applier_guard_count = applier_guard.subn(
+        lambda m: "    const/4 " + m.group(3) + ", 0x1", source
+    )
+    normalized_applier_guard += applier_guard_count
+
     # Source/trace instrumentation is compiler metadata only. The target APK
     # has these calls stripped, so remove them from the injected helper too.
     source = re.sub(
@@ -249,6 +265,9 @@ for forbidden in (
 ):
     if forbidden in all_text:
         raise SystemExit("FAIL: unnormalized helper ABI reference remains: " + forbidden)
+
+if normalized_applier_guard < 1:
+    raise SystemExit("FAIL: expected stripped GapComposer getApplier guard was not folded")
 
 if normalized_node_constructor < 1:
     raise SystemExit("FAIL: expected stripped ComposeUiNode getConstructor calls were not mapped to Constructor singleton")
