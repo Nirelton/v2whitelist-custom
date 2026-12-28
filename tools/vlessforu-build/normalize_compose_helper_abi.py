@@ -95,8 +95,7 @@ for path in files:
     source = source.replace(local_map_needle, local_map_replacement)
     normalized_local_map += local_map_count
 
-    # The target GapComposer strips getApplier(). The helper's node-emission
-    # path is always hosted by the UI Applier, so fold the complete type guard.
+    # Fold getApplier validation, tolerating debug directives between DEX ops.
     lines = source.splitlines()
     applier_fold_count = 0
     i = 0
@@ -104,30 +103,32 @@ for path in files:
         if "->getApplier()Landroidx/compose/runtime/Applier;" not in lines[i]:
             i += 1
             continue
+        following = []
         j = i + 1
-        while j < len(lines) and not lines[j].strip():
+        while j < len(lines) and len(following) < 3:
+            stripped = lines[j].strip()
+            if stripped and not stripped.startswith((".", "#")):
+                following.append(j)
             j += 1
-        if j >= len(lines) or not re.match(r"\s*move-result-object\s+(v\d+|p\d+)\s*$", lines[j]):
-            i += 1
-            continue
-        k = j + 1
-        while k < len(lines) and not lines[k].strip():
-            k += 1
-        if k >= len(lines):
-            i += 1
-            continue
-        m = re.match(r"\s*instance-of\s+(v\d+|p\d+),\s*(v\d+|p\d+),\s*Landroidx/compose/runtime/Applier;\s*$", lines[k])
-        if not m:
-            i += 1
-            continue
+        if len(following) < 2:
+            raise SystemExit("FAIL: truncated GapComposer getApplier sequence")
+        result_i, check_i = following[0], following[1]
+        result_match = re.match(r"move-result-object\s+(v\d+|p\d+)\s*$", lines[result_i].strip())
+        check_match = re.match(r"instance-of\s+(v\d+|p\d+),\s*(v\d+|p\d+),\s*Landroidx/compose/runtime/Applier;\s*$", lines[check_i].strip())
+        if not result_match or not check_match:
+            raise SystemExit("FAIL: unexpected GapComposer getApplier sequence: " + repr([lines[result_i].strip(), lines[check_i].strip()]))
+        if check_match.group(1) != result_match.group(1) or check_match.group(2) != result_match.group(1):
+            raise SystemExit("FAIL: GapComposer Applier validation registers do not match")
         indent = re.match(r"^\s*", lines[i]).group(0)
-        lines[i] = indent + "const/4 " + m.group(1) + ", 0x1"
-        for n in range(i + 1, k + 1):
-            lines[n] = ""
+        lines[i] = indent + "const/4 " + result_match.group(1) + ", 0x1"
+        lines[result_i] = ""
+        lines[check_i] = ""
         applier_fold_count += 1
-        i = k + 1
+        i = check_i + 1
     source = "\n".join(lines) + ("\n" if source.endswith("\n") else "")
+    normalized_applier_check += applier_fold_count
     normalized_applier_guard += applier_fold_count
+
 
     # invalidApplier() only throws on an impossible Applier mismatch. The
     # target strips its ComposablesKt owner; remove the unreachable guard call.
