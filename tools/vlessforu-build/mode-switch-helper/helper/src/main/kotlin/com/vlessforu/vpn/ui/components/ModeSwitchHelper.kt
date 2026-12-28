@@ -61,7 +61,7 @@ fun FourModeSwitchContent(
             ) {
                 Text(
                     text = label,
-                    color = if (enabled) labelColor else disabledColor,
+                    color = when {\n                        !enabled -> disabledColor\n                        modeIndex == index -> Color.White\n                        else -> labelColor\n                    },
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
                     textAlign = TextAlign.Center,
