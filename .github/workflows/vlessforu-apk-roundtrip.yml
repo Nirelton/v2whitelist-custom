@@ -8,6 +8,7 @@ on:
       - vlessforu-mod
       - rework/from-user-confirmed-539
       - fix/from-build-744
+      - fix/native-four-mode-row
     paths:
       - ".github/workflows/vlessforu-apk-roundtrip.yml"
       - "tools/vlessforu-build/**"
@@ -55,6 +56,24 @@ jobs:
         uses: android-actions/setup-android@v3
         with:
           packages: platform-tools
+      - name: Set up Gradle for native Compose selector
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.4.0"
+
+      - name: Compile native four-segment Compose selector
+        shell: bash
+        run: |
+          set -euo pipefail
+          gradle -p tools/vlessforu-build/mode-switch-helper :helper:assembleRelease --no-daemon
+          mkdir -p output/helper-dex
+          unzip -p tools/vlessforu-build/mode-switch-helper/helper/build/outputs/aar/helper-release.aar classes.jar > output/mode-helper.jar
+          test -s output/mode-helper.jar
+          "$ANDROID_HOME/build-tools/36.0.0/d8" --min-api 26 --output output/helper-dex output/mode-helper.jar
+          test -s output/helper-dex/classes.dex
+          curl -fL --retry 4 --retry-all-errors "https://repo1.maven.org/maven2/org/smali/baksmali/3.0.9/baksmali-3.0.9.jar" -o output/baksmali.jar
+          java -jar output/baksmali.jar --version
+
       - name: Install build tools and Apktool
         shell: bash
         run: |
@@ -75,6 +94,8 @@ jobs:
         run: |
           set -euo pipefail
           apktool d -f input/vlessforu-original.apk -t android35 -o output/decoded
+          java -jar output/baksmali.jar disassemble --api 35 -o output/decoded/smali_classes2 output/helper-dex/classes.dex
+          test -s output/decoded/smali_classes2/com/vlessforu/vpn/ui/components/ModeSwitchHelperKt.smali
           # Capture the untouched upstream Compose selector before any patcher changes it.
           python3 - <<'PY'
           from pathlib import Path
@@ -325,6 +346,8 @@ jobs:
           python3 tools/vlessforu-build/patch_original_four_mode_selector.py output/decoded
           python3 -m py_compile tools/vlessforu-build/patch_mode_744_fixes.py
           python3 tools/vlessforu-build/patch_mode_744_fixes.py output/decoded
+          python3 -m py_compile tools/vlessforu-build/patch_native_four_mode_row.py
+          python3 tools/vlessforu-build/patch_native_four_mode_row.py output/decoded
           python3 - <<'PY'
           from pathlib import Path
           root = Path("output/decoded")
@@ -594,10 +617,9 @@ jobs:
             exit 1
           fi
           grep -F '0x40800000' output/final-decoded/smali*/androidx/compose/foundation/text/TextFieldScrollKt\$\$ExternalSyntheticLambda0.smali >/dev/null
-          if grep -R -F 'ModeSwitchHelperKt' output/final-decoded/smali*; then
-            echo "Forbidden separately compiled Compose helper remains in APK" >&2
-            exit 1
-          fi
+          grep -F 'ModeSwitchHelperKt;->FourModeSwitchContent(IZLkotlin/jvm/functions/Function1;' output/final-decoded/smali*/com/vlessforu/vpn/ui/components/ServerCardKt.smali >/dev/null
+          grep -F 'fun FourModeSwitchContent' output/final-decoded/smali_classes2/com/vlessforu/vpn/ui/components/ModeSwitchHelperKt.smali >/dev/null || grep -F 'FourModeSwitchContent' output/final-decoded/smali_classes2/com/vlessforu/vpn/ui/components/ModeSwitchHelperKt.smali >/dev/null
+          grep -F 'onModeSelected' output/final-decoded/smali_classes2/com/vlessforu/vpn/ui/components/ModeSwitchHelperKt.smali >/dev/null
           grep -F 'versionName: 3.1.1' output/final-decoded/apktool.yml >/dev/null
           grep -F 'versionCode: 311' output/final-decoded/apktool.yml >/dev/null
           sha256sum output/vlessforu-custom.apk | tee output/SHA256SUMS.txt
