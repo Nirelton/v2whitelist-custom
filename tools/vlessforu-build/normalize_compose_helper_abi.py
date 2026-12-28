@@ -141,7 +141,7 @@ if "Landroidx/compose/runtime/GapComposer;->Companion:" in all_text:
         for line_index, line in enumerate(smali_lines):
             if "Landroidx/compose/runtime/GapComposer;->Companion:" in line:
                 print(f"UNNORMALIZED GapComposer companion at {smali_path}:{line_index + 1}")
-                for context_line in smali_lines[max(0, line_index - 2):line_index + 5]:
+                for context_line in smali_lines[max(0, line_index - 8):line_index + 28]:
                     print(context_line)
     raise SystemExit("FAIL: stripped GapComposer Companion field reference remains")
 
