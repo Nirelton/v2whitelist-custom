@@ -12,6 +12,8 @@ if not files:
 changed = 0
 normalized_should_execute = 0
 normalized_empty_sentinel = 0
+normalized_composite_hash = 0
+normalized_invalid_applier = 0
 for path in files:
     source = path.read_text(encoding="utf-8", errors="replace")
     original = source
@@ -79,6 +81,8 @@ for path in files:
         i += 1
     source = "\n".join(normalized_lines) + ("\n" if source.endswith("\n") else "")
 
+    normalized_composite_hash += composite_hash_count
+
     # invalidApplier() only throws on an impossible Applier mismatch. The
     # target strips its ComposablesKt owner; remove the unreachable guard call.
     source, invalid_applier_count = re.subn(
@@ -86,6 +90,7 @@ for path in files:
         "",
         source
     )
+    normalized_invalid_applier += invalid_applier_count
 
     # R8 strips GapComposer.Companion and its getEmpty() accessor. Replace
     # the accessor result with the retained Empty sentinel and neutralize the
@@ -192,7 +197,7 @@ if re.search(r"(?m)^\s*invoke-[^\n]*Landroidx/compose/runtime/ComposablesKt;->",
         if "ComposablesKt;->" in line and line.lstrip().startswith("invoke-"):
             print(f"COMPOSABLES_REMAINDER line {line_number}: {line}")
     raise SystemExit("FAIL: executable stripped ComposablesKt call remains in injected selector helper")
-if invalid_applier_count < 1:
+if normalized_invalid_applier < 1:
     raise SystemExit("FAIL: expected stripped ComposablesKt invalidApplier calls were not removed")
 
 all_text = "\n".join(p.read_text(encoding="utf-8", errors="replace") for p in files)
@@ -207,7 +212,7 @@ for forbidden in (
 if normalized_should_execute < 1:
     raise SystemExit("FAIL: expected shouldExecute ABI call was not normalized")
 
-if composite_hash_count < 1:
+if normalized_composite_hash < 1:
     raise SystemExit("FAIL: expected stripped ComposablesKt composite-key calls were not neutralized")
 
 if normalized_empty_sentinel < 1:
