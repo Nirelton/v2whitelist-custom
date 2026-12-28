@@ -259,7 +259,7 @@ jobs:
             echo "Invalid stripped Compose Modifier.Companion field reference detected" >&2
             exit 1
           fi
-          grep -F '.field public static final synthetic $INSTANCE:Landroidx/compose/ui/Modifier$Companion;' output/decoded/smali/androidx/compose/ui/Modifier\$Companion.smali >/dev/null
+          grep -F '.field public static final synthetic $$INSTANCE:Landroidx/compose/ui/Modifier$Companion;' output/decoded/smali/androidx/compose/ui/Modifier\$Companion.smali >/dev/null
           grep -R -F -- 'Modifier$Companion;->$$INSTANCE:' output/decoded/smali*/com/vlessforu/vpn/ui/components/ModeBarKt\$\$ExternalSyntheticLambda0.smali >/dev/null
           grep -R -F -- 'Обновить все подписки' output/decoded/smali*/com/vlessforu/vpn/ui/components/SubscriptionsSheetKt\$\$ExternalSyntheticLambda0.smali >/dev/null
           test -f output/decoded/smali/com/vlessforu/vpn/ui/RefreshAllSubscriptions.smali
