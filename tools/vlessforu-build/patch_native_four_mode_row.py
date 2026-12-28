@@ -5,7 +5,7 @@ import sys
 
 root = Path(sys.argv[1])
 smali = root / "smali"
-helper = root / "smali_classes2/com/vlessforu/vpn/ui/components/ModeSwitchHelperKt.smali"
+helper = root / "smali/com/vlessforu/vpn/ui/components/ModeSwitchHelperKt.smali"
 if not helper.is_file():
     raise SystemExit("FAIL: compiled native Compose selector helper is missing")
 helper_text = helper.read_text(encoding="utf-8")
