@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - vlessforu-mod
+      - test/selector-stock-click
     paths:
       - ".github/workflows/vlessforu-apk-roundtrip.yml"
       - "tools/vlessforu-build/**"
