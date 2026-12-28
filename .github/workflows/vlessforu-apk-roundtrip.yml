@@ -352,7 +352,7 @@ jobs:
           assert "clearManualOverride()V" in (root / "smali/com/vlessforu/vpn/net/NetworkProbe.smali").read_text(encoding="utf-8"), "AUTO override reset helper is missing"
           assert all(x in state for x in ('"warp"', '"blacklist"', '"whitelist"', '"auto"')), "Four mode mappings are incomplete"
           assert "getMode()Ljava/lang/String;" in (root / "smali/com/vlessforu/vpn/data/SubscriptionFilterStore.smali").read_text(encoding="utf-8"), "Persisted mode getter is missing"
-          assert "clickable-oSLSa3U$default" in hit_area, "Quarter hit areas are not clickable"
+          assert "clickable-O2vRcR0$default" in hit_area and "MutableInteractionSourceImpl" in hit_area, "Quarter hit areas do not use the stock Compose clickable ABI"
           assert "0x40800000" in content, "Indicator is not quarter-width"
           selector_branch = content.split(":pswitch_1", 1)[1].split(":pswitch_2", 1)[0]
           assert selector_branch.count("ModeHitArea;->show") == 4, "Expected four independent quarter hit areas"
