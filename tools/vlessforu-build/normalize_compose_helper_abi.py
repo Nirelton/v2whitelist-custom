@@ -136,6 +136,13 @@ if normalized_empty_sentinel < 1:
     raise SystemExit("FAIL: expected stripped GapComposer companion access was not normalized")
 
 if "Landroidx/compose/runtime/GapComposer;->Companion:" in all_text:
+    for smali_path in files:
+        smali_lines = smali_path.read_text(encoding="utf-8", errors="replace").splitlines()
+        for line_index, line in enumerate(smali_lines):
+            if "Landroidx/compose/runtime/GapComposer;->Companion:" in line:
+                print(f"UNNORMALIZED GapComposer companion at {smali_path}:{line_index + 1}")
+                for context_line in smali_lines[max(0, line_index - 2):line_index + 5]:
+                    print(context_line)
     raise SystemExit("FAIL: stripped GapComposer Companion field reference remains")
 
 if "Landroidx/compose/runtime/GapComposer$Companion;->getEmpty()Ljava/lang/Object;" in all_text:
