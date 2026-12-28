@@ -54,15 +54,30 @@ for path in files:
     normalized_should_execute += should_execute_count
 
     # The target APK strips the optional ComposablesKt composite-key helper.
-    # Its value is used only as a stable Compose node key/hash, not as state.
-    # Keep helper execution link-safe by using the neutral stable hash (0L).
-    source, composite_hash_count = re.subn(
-        r"(?m)^\s*invoke-static(?:/range)? \{[^}]+\}, "
-        r"Landroidx/compose/runtime/ComposablesKt;->getCurrentCompositeKeyHashCode\(Landroidx/compose/runtime/GapComposer;I\)J\s*\n"
-        r"\s*move-result-wide (v\d+|p\d+)\s*$",
-        lambda m: "    const-wide/16 " + m.group(1) + ", 0x0",
-        source
-    )
+    # Its value is metadata for Compose node identity, not application state.
+    # Replace the invoke/result pair with a deterministic zero hash.
+    helper_lines = source.splitlines()
+    normalized_lines = []
+    composite_hash_count = 0
+    i = 0
+    while i < len(helper_lines):
+        line = helper_lines[i]
+        if "Landroidx/compose/runtime/ComposablesKt;->getCurrentCompositeKeyHashCode" in line:
+            j = i + 1
+            while j < len(helper_lines) and not helper_lines[j].strip():
+                j += 1
+            if j >= len(helper_lines):
+                raise SystemExit("FAIL: composite-key call has no result instruction")
+            result = re.match(r"\\s*move-result-wide (v\\d+|p\\d+)\\s*$", helper_lines[j])
+            if not result:
+                raise SystemExit("FAIL: unexpected composite-key result instruction: " + helper_lines[j])
+            normalized_lines.append("    const-wide/16 " + result.group(1) + ", 0x0")
+            composite_hash_count += 1
+            i = j + 1
+            continue
+        normalized_lines.append(line)
+        i += 1
+    source = "\\n".join(normalized_lines) + ("\\n" if source.endswith("\\n") else "")
 
     # R8 strips GapComposer.Companion and its getEmpty() accessor. Replace
     # the accessor result with the retained Empty sentinel and neutralize the
