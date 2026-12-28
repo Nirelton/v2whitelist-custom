@@ -177,6 +177,8 @@ for token in (
     if token not in mode_check and token not in legacy:
         raise SystemExit("FAIL: mode transition invariant missing: " + token)
 _, _, legacy_check = region(s, ".method public static applyLegacyMode(Z)V")
-if "rebuildScanPool()V" not in legacy_check or "reconnectIfConnected()V" not in legacy_check:
-    raise SystemExit("FAIL: BLACK/WHITE transition does not rebuild and reconnect")
-print("PASS: Compose labels use a valid FontFamily argument; BLACK/WHITE callback is followed by pool rebuild and reconnect; AUTO/WARP rebuild and reconnect after state commit.")
+if "rebuildScanPool()V" not in legacy_check or "originalCallback" not in legacy_check or "reconnectIfConnected()V" in legacy_check:
+    raise SystemExit("FAIL: BLACK/WHITE must rebuild before the single native reconnect callback")
+if "ModeState;->reconnectIfConnected()V" not in mode_check:
+    raise SystemExit("FAIL: AUTO/WARP reconnect path missing")
+print("PASS: Compose labels and click arguments are valid; BLACK/WHITE rebuild before the native single-reconnect callback; AUTO/WARP rebuild and reconnect after state commit.")
