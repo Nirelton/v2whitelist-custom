@@ -9,11 +9,16 @@ helper = root / "smali_classes2/com/vlessforu/vpn/ui/components/ModeSwitchHelper
 if not helper.is_file():
     raise SystemExit("FAIL: compiled native Compose selector helper is missing")
 helper_text = helper.read_text(encoding="utf-8")
-helper_signature = ".method public static final FourModeSwitchContent(IZLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/GapComposer;I)V"
-if helper_signature not in helper_text:
+helper_signatures = [
+    ".method public static final FourModeSwitchContent(IZLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/GapComposer;I)V",
+    ".method public static final FourModeSwitchContent(IZLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;I)V",
+]
+helper_signature = next((sig for sig in helper_signatures if sig in helper_text), None)
+if helper_signature is None:
     found = [line.strip() for line in helper_text.splitlines()
              if "FourModeSwitchContent" in line and line.lstrip().startswith(".method")]
-    raise SystemExit("FAIL: compiled Compose helper ABI does not match the app's GapComposer ABI; found=" + repr(found))
+    raise SystemExit("FAIL: compiled Compose helper ABI is unsupported; found=" + repr(found))
+composer_type = "Landroidx/compose/runtime/GapComposer;" if "GapComposer;" in helper_signature else "Landroidx/compose/runtime/Composer;"
 card = smali / "com/vlessforu/vpn/ui/components/ServerCardKt.smali"
 source = card.read_text(encoding="utf-8")
 signature = ".method public static final ModeToggleSwitch(ZLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/GapComposer;I)V"
@@ -38,9 +43,10 @@ method = """.method public static final ModeToggleSwitch(ZLkotlin/jvm/functions/
     move-object/from16 v3, p2
     move-object/from16 v4, p3
     move/from16 v5, p4
-    invoke-static/range {v0 .. v5}, Lcom/vlessforu/vpn/ui/components/ModeSwitchHelperKt;->FourModeSwitchContent(IZLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/GapComposer;I)V
+    invoke-static/range {v0 .. v5}, Lcom/vlessforu/vpn/ui/components/ModeSwitchHelperKt;->FourModeSwitchContent(IZLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;{COMPOSER_TYPE}I)V
     return-void
 .end method"""
+method = method.replace("{COMPOSER_TYPE}", composer_type)
 source = source[:start] + method + source[end:]
 card.write_text(source, encoding="utf-8")
 
