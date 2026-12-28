@@ -608,6 +608,11 @@ jobs:
           grep -F 'clearManualOverride()V' output/final-decoded/smali*/com/vlessforu/vpn/net/NetworkProbe.smali >/dev/null
           grep -F 'TextKt;->Text-Nvy7gAk' output/final-decoded/smali*/com/vlessforu/vpn/ui/ModeHitArea.smali >/dev/null
           grep -F 'WarpProfile;->hasAny()Z' output/final-decoded/smali*/com/vlessforu/vpn/ui/ModeHitArea.smali >/dev/null
+          grep -F 'FourModeSwitchContent(IZLkotlin/jvm/functions/Function1;' output/final-decoded/smali*/com/vlessforu/vpn/ui/components/ServerCardKt.smali >/dev/null
+          grep -F 'WARP' output/final-decoded/smali_classes2/com/vlessforu/vpn/ui/components/ModeSwitchHelperKt.smali >/dev/null
+          grep -F 'BLACK' output/final-decoded/smali_classes2/com/vlessforu/vpn/ui/components/ModeSwitchHelperKt.smali >/dev/null
+          grep -F 'WHITE' output/final-decoded/smali_classes2/com/vlessforu/vpn/ui/components/ModeSwitchHelperKt.smali >/dev/null
+          grep -F 'AUTO' output/final-decoded/smali_classes2/com/vlessforu/vpn/ui/components/ModeSwitchHelperKt.smali >/dev/null
           grep -F 'MainViewModel;->reconnectIfConnected' output/final-decoded/smali*/com/vlessforu/vpn/data/ModeState.smali >/dev/null
           grep -F 'ServerRepository;->rebuildScanPool()V' output/final-decoded/smali*/com/vlessforu/vpn/data/ModeState.smali >/dev/null
           grep -F 'restorePreviousMode()V' output/final-decoded/smali*/com/vlessforu/vpn/data/SubscriptionFilterStore.smali >/dev/null
