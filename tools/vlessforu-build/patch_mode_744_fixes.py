@@ -52,8 +52,8 @@ if click_fixed not in s:
 # 1b) The original ModeBar hid the entire selector whenever the legacy
 # BLACK/WHITE boolean was false. Force the four-mode selector branch visible
 # in every mode; ModeState is now the source of truth for the selected segment.
-p, bar = read("com/vlessforu/vpn/ui/components/ModeBarKt$ExternalSyntheticLambda0.smali")
-legacy_gate = "iget-boolean v5, p0, Lcom/vlessforu/vpn/ui/components/ModeBarKt$ExternalSyntheticLambda0;->f$0:Z"
+p, bar = read("com/vlessforu/vpn/ui/components/ModeBarKt$$ExternalSyntheticLambda0.smali")
+legacy_gate = "iget-boolean v5, p0, Lcom/vlessforu/vpn/ui/components/ModeBarKt$$ExternalSyntheticLambda0;->f$0:Z"
 forced_gate = legacy_gate + "\n    const/4 v5, 0x1"
 if forced_gate not in bar:
     if bar.count(legacy_gate) != 1:
