@@ -65,15 +65,24 @@ changed_block = """    invoke-virtual {v7, v0}, Landroidx/compose/runtime/GapCom
     :mode_label_flags
     or-int v19, v19, v20
     const/16 v20, 0x0"""
-changed_fixed = changed_block.replace("v20", "v16")
+changed_fixed = (changed_block
+    .replace("move-result v20", "move-result v16")
+    .replace("if-eqz v20", "if-eqz v16")
+    .replace("const/16 v20, 0x4", "const/16 v16, 0x4")
+    .replace("const/16 v20, 0x2", "const/16 v16, 0x2")
+    .replace("or-int v19, v19, v20", "or-int v19, v19, v16")
+    .replace("    const/16 v20, 0x0", "    const/16 v16, 0x0\\n    const/16 v20, 0x0"))
 if changed_fixed not in s:
     if s.count(changed_block) != 1:
         raise SystemExit("FAIL: ModeHitArea changed-flag register block changed")
     s = s.replace(changed_block, changed_fixed, 1)
 if changed_block in s or "move-result v20" in s:
     raise SystemExit("FAIL: ModeHitArea still clobbers the Composer parameter")
-if "move-result v16" not in s or "move-object/from16 v18, p2" not in s:
-    raise SystemExit("FAIL: ModeHitArea Composer/changed registers are not preserved")
+if ("move-result v16" not in s or "move-object/from16 v18, p2" not in s
+        or "const/16 v16, 0x0" not in s or "const/16 v20, 0x0" not in s):
+    raise SystemExit("FAIL: ModeHitArea Composer/changed/default registers are not preserved")
+if s.index("move-object/from16 v18, p2") > s.index("const/16 v20, 0x0"):
+    raise SystemExit("FAIL: Composer is not copied before v20 is reused as an integer")
 write(p, s)
 
 # 1b) The original ModeBar hid the entire selector whenever the legacy
