@@ -596,6 +596,9 @@ jobs:
           zipalign -c -v 4 output/vlessforu-custom.apk | tee output/zipalign-verification.txt
           apksigner verify --verbose --print-certs output/vlessforu-custom.apk | tee output/final-signature-verification.txt
           aapt dump badging output/vlessforu-custom.apk | tee output/final-package-metadata.txt
+          aapt dump badging input/vlessforu-original.apk | tee output/original-package-metadata.txt
+          aapt dump xmltree output/vlessforu-custom.apk AndroidManifest.xml | tee output/final-manifest-xmltree.txt
+          sed -n '1,260p' output/final-decoded/AndroidManifest.xml | tee output/final-manifest-readable.txt
           grep -F "package: name='com.vlessforu.vpn.custom' versionCode='311' versionName='3.1.1'" output/final-package-metadata.txt
           grep -F "application-label:'VFU'" output/final-package-metadata.txt
           dex_count="$(unzip -Z1 output/vlessforu-custom.apk | grep -Ec '^classes([0-9]+)?[.]dex$')"
@@ -697,6 +700,10 @@ jobs:
             output/activity-refresh-diagnostics.txt
             output/signature-verification.txt
             output/package-metadata.txt
+            output/final-package-metadata.txt
+            output/original-package-metadata.txt
+            output/final-manifest-xmltree.txt
+            output/final-manifest-readable.txt
             output/SHA256SUMS.txt
             output/android-runtime-smoke.log
             output/emulator.log
