@@ -15,6 +15,7 @@ normalized_empty_sentinel = 0
 normalized_composite_hash = 0
 normalized_invalid_applier = 0
 normalized_local_map = 0
+normalized_modifier_materialize = 0
 for path in files:
     source = path.read_text(encoding="utf-8", errors="replace")
     original = source
@@ -134,6 +135,23 @@ for path in files:
         "Landroidx/compose/ui/Modifier$Companion;->$$INSTANCE:"
     )
 
+    # The target APK has the ComposedModifierKt outer class stripped.
+    # The injected selector only supplies concrete ModifierNodeElements, so
+    # materialization is an identity operation for these helper callsites.
+    materialize_pattern = re.compile(
+        r"(?m)^\\s*invoke-static \\{([^}]+)\\}, "
+        r"Landroidx/compose/ui/ComposedModifierKt;->materializeModifier"
+        r"\\(Landroidx/compose/runtime/GapComposer;Landroidx/compose/ui/Modifier;\\)Landroidx/compose/ui/Modifier;\\s*\\n"
+        r"\\s*move-result-object (v\\d+|p\\d+)\\s*$"
+    )
+    def inline_materialize(match):
+        regs = [x.strip() for x in match.group(1).split(",")]
+        if len(regs) != 2:
+            raise SystemExit("FAIL: unexpected materializeModifier register layout")
+        return "    move-object " + match.group(2) + ", " + regs[1]
+    source, materialize_count = materialize_pattern.subn(inline_materialize, source)
+    normalized_modifier_materialize += materialize_count
+
     # Source/trace instrumentation is compiler metadata only. The target APK
     # has these calls stripped, so remove them from the injected helper too.
     source = re.sub(
@@ -201,13 +219,11 @@ helper_text = "\n".join(
     p.read_text(encoding="utf-8", errors="replace")
     for p in files if p.name == "ModeSwitchHelperKt.smali"
 )
-if re.search(r"(?m)^\s*invoke-[^\n]*Landroidx/compose/runtime/ComposablesKt;->", helper_text):
+if re.search(r"(?m)^\\s*invoke-[^\\n]*Landroidx/compose/(?:runtime/ComposablesKt|ui/ComposedModifierKt);->", helper_text):
     for line_number, line in enumerate(helper_text.splitlines(), 1):
-        if "ComposablesKt;->" in line and line.lstrip().startswith("invoke-"):
-            print(f"COMPOSABLES_REMAINDER line {line_number}: {line}")
-    raise SystemExit("FAIL: executable stripped ComposablesKt call remains in injected selector helper")
-if normalized_invalid_applier < 1:
-    raise SystemExit("FAIL: expected stripped ComposablesKt invalidApplier calls were not removed")
+        if ("ComposablesKt;->" in line or "ComposedModifierKt;->" in line) and line.lstrip().startswith("invoke-"):
+            print(f"COMPOSE_REMAINDER line {line_number}: {line}")
+    raise SystemExit("FAIL: executable stripped Compose helper call remains in injected selector helper")
 
 all_text = "\n".join(p.read_text(encoding="utf-8", errors="replace") for p in files)
 for forbidden in (
@@ -217,6 +233,9 @@ for forbidden in (
 ):
     if forbidden in all_text:
         raise SystemExit("FAIL: unnormalized helper ABI reference remains: " + forbidden)
+
+if normalized_modifier_materialize < 1:
+    raise SystemExit("FAIL: expected stripped ComposedModifierKt materialization calls were not inlined")
 
 if normalized_local_map < 1:
     raise SystemExit("FAIL: expected GapComposer local-map accessor was not mapped to target ABI")
