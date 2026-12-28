@@ -178,6 +178,12 @@ for path in files:
         "Landroidx/compose/ui/Modifier$Companion;->$$INSTANCE:"
     )
 
+    # R8 strips Modifier.Companion; load its retained $INSTANCE singleton directly.
+    source = source.replace(
+        "Landroidx/compose/ui/Modifier;->Companion:Landroidx/compose/ui/Modifier$Companion;",
+        "Landroidx/compose/ui/Modifier$Companion;->$INSTANCE:Landroidx/compose/ui/Modifier$Companion;"
+    )
+
     # The target APK has the ComposedModifierKt outer class stripped.
     # The injected selector only supplies concrete ModifierNodeElements, so
     # materialization is an identity operation for these helper callsites.
