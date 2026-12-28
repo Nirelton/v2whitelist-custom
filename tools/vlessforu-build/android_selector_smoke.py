@@ -72,7 +72,7 @@ def assert_app_alive(stage):
 # the welcome/update interstitial if it is still visible.
 root = dump_ui("vfu-onboarding-window.xml")
 node, point = find_node(root, ["Continue without restarting", "Continue"])
-if node:
+if node is not None:
     tap(point, "continue onboarding")
     time.sleep(5)
 else:
@@ -80,7 +80,7 @@ else:
 
 root = dump_ui("vfu-main-window.xml")
 node, point = find_node(root, ["Automatic server choice", "Fastest:", "Choose server"])
-if node:
+if node is not None:
     tap(point, "open server selector")
 else:
     # The card is centered in the home content on the 1080x1920 Pixel 2 AVD.
@@ -100,7 +100,7 @@ if missing:
 points = {}
 for label in labels:
     node, point = find_node(root, [label])
-    if not node:
+    if node is None:
         raise SystemExit("FAIL: selector segment disappeared: " + label)
     points[label] = point
 
