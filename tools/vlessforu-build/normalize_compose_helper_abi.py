@@ -10,6 +10,7 @@ if not files:
     raise SystemExit("FAIL: helper smali directory is empty")
 
 changed = 0
+normalized_should_execute = 0
 for path in files:
     source = path.read_text(encoding="utf-8", errors="replace")
     original = source
@@ -49,6 +50,7 @@ for path in files:
         normalize_should_execute,
         source
     )
+    normalized_should_execute += should_execute_count
 
     # R8 in the target APK strips the companion singleton field name used by
     # an unoptimized library build.
@@ -103,6 +105,9 @@ for forbidden in (
 ):
     if forbidden in all_text:
         raise SystemExit("FAIL: unnormalized helper ABI reference remains: " + forbidden)
+
+if normalized_should_execute < 1:
+    raise SystemExit("FAIL: expected shouldExecute ABI call was not normalized")
 
 if "Landroidx/compose/runtime/GapComposer;->shouldExecute(ZI)Z" in all_text:
     raise SystemExit("FAIL: shouldExecute argument order does not match target GapComposer ABI")
