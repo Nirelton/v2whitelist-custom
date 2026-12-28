@@ -648,14 +648,21 @@ jobs:
           adb logcat -c
           adb shell monkey -p com.vlessforu.vpn.custom -c android.intent.category.LAUNCHER 1
           sleep 20
+          # Capture process state and logcat before UI automation can fail.
+          adb logcat -d -v threadtime > output/android-runtime-smoke-pre-ui.log || true
+          adb shell pidof com.vlessforu.vpn.custom > output/app-pid-before-ui.txt 2>&1 || true
           sleep 5
           # Capture the post-permission app screen and its accessibility tree.
           timeout 20s adb shell uiautomator dump /sdcard/vfu-home-window.xml >/dev/null 2>&1 || true
           timeout 10s adb pull /sdcard/vfu-home-window.xml output/vfu-home-window.xml >/dev/null 2>&1 || true
           timeout 10s adb exec-out screencap -p > output/vfu-home-screen.png || true
           python3 -m py_compile tools/vlessforu-build/android_selector_smoke.py
+          set +e
           python3 tools/vlessforu-build/android_selector_smoke.py output 2>&1 | tee output/selector-ui-smoke.txt
-          adb logcat -d -v threadtime > output/android-runtime-smoke.log
+          ui_status=${PIPESTATUS[0]}
+          set -e
+          adb logcat -d -v threadtime > output/android-runtime-smoke.log || true
+          if [ "$ui_status" -ne 0 ]; then exit "$ui_status"; fi
           if grep -Ei "VerifyError|FATAL EXCEPTION|Unable to start activity|Process: com\\.vlessforu\\.vpn\\.custom|NoSuchMethodError|NoSuchFieldError|NoClassDefFoundError|ClassNotFoundException|ExceptionInInitializerError|IllegalAccessError|IncompatibleClassChangeError|UnsatisfiedLinkError" output/android-runtime-smoke.log; then
             echo "Android runtime/linkage verification failed" >&2
             exit 1
@@ -702,6 +709,8 @@ jobs:
             output/vfu-after-white.png
             output/vfu-after-auto.png
             output/selector-ui-smoke.txt
+            output/android-runtime-smoke-pre-ui.log
+            output/app-pid-before-ui.txt
             output/apktool-build.log
             output/original-selector-diagnostics.txt
             output/original-selector-deep-diagnostics.txt
