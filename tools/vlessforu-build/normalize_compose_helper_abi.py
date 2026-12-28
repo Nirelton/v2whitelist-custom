@@ -251,7 +251,7 @@ for path in files:
         if "Landroidx/compose/runtime/GapComposer;->getInserting()Z" not in lines[i]:
             i += 1
             continue
-        invoke_regs = re.search(r"\\{([^}]+)\\}", lines[i])
+        invoke_regs = re.search(r"\{([^}]+)\}", lines[i])
         if not invoke_regs:
             raise SystemExit("FAIL: cannot parse GapComposer getInserting receiver")
         receiver = invoke_regs.group(1).split(",")[0].strip()
@@ -260,15 +260,15 @@ for path in files:
             j += 1
         if j >= len(lines):
             raise SystemExit("FAIL: getInserting call has no result instruction")
-        result = re.match(r"\\s*move-result\\s+(v\\d+|p\\d+)\\s*$", lines[j])
+        result = re.match(r"\s*move-result\s+(v\d+|p\d+)\s*$", lines[j])
         if not result:
             raise SystemExit("FAIL: unexpected getInserting result: " + lines[j])
-        indent = re.match(r"^\\s*", lines[i]).group(0)
+        indent = re.match(r"^\s*", lines[i]).group(0)
         lines[i] = indent + "iget-boolean " + result.group(1) + ", " + receiver + ", Landroidx/compose/runtime/GapComposer;->inserting:Z"
         lines[j] = ""
         inserting_count += 1
         i = j + 1
-    source = "\\n".join(lines) + ("\\n" if source.endswith("\\n") else "")
+    source = "\n".join(lines) + ("\n" if source.endswith("\n") else "")
     normalized_inserting_field += inserting_count
 
     # Source/trace instrumentation is compiler metadata only. The target APK
