@@ -82,7 +82,7 @@ for path in files:
     # invalidApplier() only throws on an impossible Applier mismatch. The
     # target strips its ComposablesKt owner; remove the unreachable guard call.
     source, invalid_applier_count = re.subn(
-        r"(?m)^\\s*invoke-static \\{\\}, Landroidx/compose/runtime/ComposablesKt;->invalidApplier\\(\\)V\\s*$",
+        r"(?m)^\s*invoke-static \{\}, Landroidx/compose/runtime/ComposablesKt;->invalidApplier\(\)V\s*$",
         "",
         source
     )
@@ -187,7 +187,7 @@ helper_text = "\n".join(
     p.read_text(encoding="utf-8", errors="replace")
     for p in files if p.name == "ModeSwitchHelperKt.smali"
 )
-if re.search(r"(?m)^\\s*invoke-[^\\n]*Landroidx/compose/runtime/ComposablesKt;->", helper_text):
+if re.search(r"(?m)^\s*invoke-[^\n]*Landroidx/compose/runtime/ComposablesKt;->", helper_text):
     for line_number, line in enumerate(helper_text.splitlines(), 1):
         if "ComposablesKt;->" in line and line.lstrip().startswith("invoke-"):
             print(f"COMPOSABLES_REMAINDER line {line_number}: {line}")
