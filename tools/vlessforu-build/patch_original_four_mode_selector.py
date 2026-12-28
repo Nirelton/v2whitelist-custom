@@ -32,7 +32,7 @@ mode_state = r""".class public final Lcom/vlessforu/vpn/data/ModeState;
 .field private static originalCallback:Lkotlin/jvm/functions/Function1;
 
 .method static constructor <clinit>()V
- .locals 2
+ .locals 3
  invoke-static {}, Lcom/vlessforu/vpn/data/ModeState;->readPersistedMode()I
  move-result v0
  invoke-static {v0}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
