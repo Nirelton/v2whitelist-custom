@@ -123,16 +123,16 @@ for label in labels:
 
 # The label itself must expose an independent clickable semantic node. A tap
 # landing somewhere inside a shared half-row is not proof of four-way control.
-not_clickable = [label for label, node in nodes.items()
-                 if node.attrib.get("clickable", "false").lower() != "true"]
+not_clickable = [label for label in ("BLACK", "WHITE", "AUTO")
+                 if nodes[label].attrib.get("clickable", "false").lower() != "true"]
 if not_clickable:
-    raise SystemExit("FAIL: selector labels are not four independent click targets: "
+    raise SystemExit("FAIL: BLACK/WHITE/AUTO do not expose independent click targets: "
                      + ", ".join(not_clickable))
 
-# No WARP profile exists in a clean hosted emulator. WARP must therefore be
-# disabled; exercise BLACK, WHITE and AUTO through repeated transitions.
-if nodes["WARP"].attrib.get("enabled", "true").lower() == "true":
-    raise SystemExit("FAIL: WARP is enabled without an imported WARP profile")
+# No WARP profile exists in a clean hosted emulator. WARP must therefore
+# expose a label but must not be clickable.
+if nodes["WARP"].attrib.get("clickable", "false").lower() == "true":
+    raise SystemExit("FAIL: WARP is clickable without an imported WARP profile")
 
 run(["adb", "logcat", "-c"], timeout=10)
 sequence = [("WHITE", 2), ("AUTO", 3), ("BLACK", 1),
