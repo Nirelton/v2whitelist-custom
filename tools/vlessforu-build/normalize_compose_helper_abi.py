@@ -53,6 +53,17 @@ for path in files:
     )
     normalized_should_execute += should_execute_count
 
+    # The target APK strips the optional ComposablesKt composite-key helper.
+    # Its value is used only as a stable Compose node key/hash, not as state.
+    # Keep helper execution link-safe by using the neutral stable hash (0L).
+    source, composite_hash_count = re.subn(
+        r"(?m)^\\s*invoke-static(?:/range)? \\{[^}]+\\}, "
+        r"Landroidx/compose/runtime/ComposablesKt;->getCurrentCompositeKeyHashCode\\(Landroidx/compose/runtime/GapComposer;I\\)J\\s*\\n"
+        r"\\s*move-result-wide (v\\d+|p\\d+)\\s*$",
+        lambda m: "    const-wide/16 " + m.group(1) + ", 0x0",
+        source
+    )
+
     # R8 strips GapComposer.Companion and its getEmpty() accessor. Replace
     # the accessor result with the retained Empty sentinel and neutralize the
     # now-unused receiver load.
@@ -154,12 +165,16 @@ for forbidden in (
     "Landroidx/compose/runtime/Composer;",
     "Modifier$Companion;->INSTANCE:",
     "Dp;->constructor-impl(F)F",
+    "Landroidx/compose/runtime/ComposablesKt;",
 ):
     if forbidden in all_text:
         raise SystemExit("FAIL: unnormalized helper ABI reference remains: " + forbidden)
 
 if normalized_should_execute < 1:
     raise SystemExit("FAIL: expected shouldExecute ABI call was not normalized")
+
+if composite_hash_count < 1:
+    raise SystemExit("FAIL: expected stripped ComposablesKt composite-key calls were not neutralized")
 
 if normalized_empty_sentinel < 1:
     raise SystemExit("FAIL: expected stripped GapComposer companion access was not normalized")
