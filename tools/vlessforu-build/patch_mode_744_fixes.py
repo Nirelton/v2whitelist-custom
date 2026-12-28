@@ -71,22 +71,25 @@ sig = ".method public static applyLegacyMode(Z)V"
 a, b, old = region(s, sig)
 legacy = """.method public static applyLegacyMode(Z)V
     .locals 3
+    # Rebuild the filtered pool before the original callback. The callback
+    # itself restarts VpnService when already connected; do not reconnect twice.
+    invoke-static {}, Lcom/vlessforu/vpn/data/ServerRepository;->rebuildScanPool()V
     sget-object v0, Lcom/vlessforu/vpn/data/ModeState;->originalCallback:Lkotlin/jvm/functions/Function1;
-    if-eqz v0, :legacy_rebuild
+    if-eqz v0, :legacy_done
     invoke-static {p0}, Ljava/lang/Boolean;->valueOf(Z)Ljava/lang/Boolean;
     move-result-object v1
     invoke-interface {v0, v1}, Lkotlin/jvm/functions/Function1;->invoke(Ljava/lang/Object;)Ljava/lang/Object;
-    :legacy_rebuild
-    invoke-static {}, Lcom/vlessforu/vpn/data/ServerRepository;->rebuildScanPool()V
-    invoke-static {}, Lcom/vlessforu/vpn/data/ModeState;->reconnectIfConnected()V
+    :legacy_done
     return-void
 .end method"""
 s = s[:a] + legacy + s[b:]
 write(p, s)
 if "invoke-static {}, Lcom/vlessforu/vpn/data/ServerRepository;->rebuildScanPool()V" not in legacy:
     raise SystemExit("FAIL: BLACK/WHITE pool rebuild missing")
-if "invoke-static {}, Lcom/vlessforu/vpn/data/ModeState;->reconnectIfConnected()V" not in legacy:
-    raise SystemExit("FAIL: BLACK/WHITE reconnect missing")
+if legacy.index("ServerRepository;->rebuildScanPool()V") > legacy.index("originalCallback"):
+    raise SystemExit("FAIL: BLACK/WHITE pool is rebuilt after the reconnect callback")
+if "ModeState;->reconnectIfConnected()V" in legacy:
+    raise SystemExit("FAIL: duplicate BLACK/WHITE reconnect remains")
 
 # 3) AUTO and WARP also rebuild after their mode stores have been updated.
 # BLACK/WHITE are handled by applyLegacyMode above, after the original callback.
