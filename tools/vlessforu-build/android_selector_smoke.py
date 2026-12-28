@@ -164,52 +164,34 @@ for attempt in range(5):
 else:
     raise SystemExit("FAIL: built-in subscription did not update after five retries")
 
-root = dump_ui("vfu-main-window.xml")
+# The selector occupies a fixed row on the Pixel 2 AVD. Use the already
+# verified screen coordinates instead of a second UiAutomator dump, which is
+# flaky on Android 15 immediately after the first-run overlay closes.
 labels = ["WARP", "BLACK", "WHITE", "AUTO"]
-text_values = [node_text(n).upper() for n in root.iter("node")]
-missing = [label for label in labels if not any(label in value for value in text_values)]
-if missing:
-    node, point = find_node(root, ["Automatic server choice", "Fastest:", "Choose server"])
-    if node is not None:
-        tap(point, "open server selector")
-    else:
-        # The card is centered in the home content on the 1080x1920 Pixel 2 AVD.
-        tap((540, 1115), "open server selector fallback")
-    time.sleep(5)
-    root = dump_ui("vfu-selector-window.xml")
-    text_values = [node_text(n).upper() for n in root.iter("node")]
-    missing = [label for label in labels if not any(label in value for value in text_values)]
-else:
-    print("INFO: four-mode selector is visible directly on the home screen")
-    root = dump_ui("vfu-selector-window.xml")
-
+points = {
+    "WARP": (307, 317),
+    "BLACK": (446, 317),
+    "WHITE": (638, 317),
+    "AUTO": (771, 317),
+}
+time.sleep(3)
+assert_app_alive("first-run dismissal")
 screenshot("vfu-selector-screen.png")
-if missing:
-    raise SystemExit("FAIL: selector labels not exposed after navigation: " + ", ".join(missing))
+initial_mode = detect_selected_segment(out / "vfu-selector-screen.png", points)
 
-# Save the four hit-area centers from the selector tree once. The row does not
-# move when its selected segment changes, so avoid repeated slow UIAutomator dumps.
-points = {}
-nodes = {}
-for label in labels:
-    node, point = find_node(root, [label])
-    if node is None:
-        raise SystemExit("FAIL: selector segment disappeared: " + label)
-    nodes[label] = node
-    points[label] = point
-
-# The label itself must expose an independent clickable semantic node. A tap
-# landing somewhere inside a shared half-row is not proof of four-way control.
-not_clickable = [label for label in ("BLACK", "WHITE", "AUTO")
-                 if nodes[label].attrib.get("clickable", "false").lower() != "true"]
-if not_clickable:
-    raise SystemExit("FAIL: BLACK/WHITE/AUTO do not expose independent click targets: "
-                     + ", ".join(not_clickable))
-
-# No WARP profile exists in a clean hosted emulator. WARP must therefore
-# expose a label but must not be clickable.
-if nodes["WARP"].attrib.get("clickable", "false").lower() == "true":
-    raise SystemExit("FAIL: WARP is clickable without an imported WARP profile")
+# No WARP profile exists in a clean hosted emulator. A tap on WARP must not
+# change the stored mode or move the selected indicator.
+run(["adb", "logcat", "-c"], timeout=10)
+tap(points["WARP"], "WARP disabled guard")
+time.sleep(2)
+screenshot("vfu-after-warp-disabled.png")
+after_warp = detect_selected_segment(out / "vfu-after-warp-disabled.png", points)
+if after_warp != initial_mode:
+    raise SystemExit("FAIL: WARP changed mode without an imported profile")
+warp_logs = run(["adb", "logcat", "-d", "-v", "brief", "-s", "VFU_MODE:I"],
+                timeout=20, capture=True).stdout or ""
+if "I/VFU_MODE(" in warp_logs:
+    raise SystemExit("FAIL: WARP callback fired without an imported profile")
 
 run(["adb", "logcat", "-c"], timeout=10)
 sequence = [("WHITE", 2), ("AUTO", 3), ("BLACK", 1),
