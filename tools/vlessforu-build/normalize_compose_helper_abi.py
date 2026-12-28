@@ -174,10 +174,10 @@ for path in files:
     # the UI Applier; its optimized ABI strips getApplier(), so fold the guard
     # to true while preserving the branch's expected boolean register.
     applier_guard = re.compile(
-        r"(?m)^\\s*invoke-virtual \\{(v\\d+|p\\d+)\\}, "
-        r"Landroidx/compose/runtime/GapComposer;->getApplier\\(\\)Landroidx/compose/runtime/Applier;\\s*\\n"
-        r"\\s*move-result-object (v\\d+|p\\d+)\\s*\\n"
-        r"\\s*instance-of (v\\d+|p\\d+), \\2, Landroidx/compose/runtime/Applier;\\s*$"
+        r"(?m)^\s*invoke-virtual \{(v\d+|p\d+)\}, "
+        r"Landroidx/compose/runtime/GapComposer;->getApplier\(\)Landroidx/compose/runtime/Applier;\s*\n"
+        r"\s*move-result-object (v\d+|p\d+)\s*\n"
+        r"\s*instance-of (v\d+|p\d+), \2, Landroidx/compose/runtime/Applier;\s*$"
     )
     source, applier_guard_count = applier_guard.subn(
         lambda m: "    const/4 " + m.group(3) + ", 0x1", source
