@@ -11,10 +11,50 @@ def read(rel):
     p = smali / rel
     if not p.is_file():
         matches = sorted(root.glob("smali*/" + rel))
-        if len(matches) != 1:
-            raise SystemExit("FAIL: required Smali file missing or ambiguous: " + rel
+        if len(matches) == 1:
+            p = matches[0]
+        elif len(matches) > 1:
+            raise SystemExit("FAIL: required Smali file is ambiguous: " + rel
                              + " (matches=" + str(len(matches)) + ")")
-        p = matches[0]
+        elif rel == "com/vlessforu/vpn/data/SubscriptionFilterStore.smali":
+            p.parent.mkdir(parents=True, exist_ok=True)
+            initial_store = r""".class public final Lcom/vlessforu/vpn/data/SubscriptionFilterStore;
+.super Ljava/lang/Object;
+
+.method public static setMode(Ljava/lang/String;)V
+    .locals 2
+    invoke-static {}, Lcom/vlessforu/vpn/data/Prefs;->getMmkv()Lcom/tencent/mmkv/MMKV;
+    move-result-object v0
+    const-string v1, "source_filter_mode"
+    invoke-virtual {v0, v1, p0}, Lcom/tencent/mmkv/MMKV;->encode(Ljava/lang/String;Ljava/lang/String;)Z
+    return-void
+.end method
+
+.method public static getManualMode()Ljava/lang/String;
+    .locals 3
+    invoke-static {}, Lcom/vlessforu/vpn/data/Prefs;->getMmkv()Lcom/tencent/mmkv/MMKV;
+    move-result-object v0
+    const-string v1, "manual_filter_mode"
+    const-string v2, "legacy"
+    invoke-virtual {v0, v1, v2}, Lcom/tencent/mmkv/MMKV;->decodeString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+    move-result-object v0
+    return-object v0
+.end method
+
+.method public static setManualMode(Ljava/lang/String;)V
+    .locals 2
+    invoke-static {}, Lcom/vlessforu/vpn/data/Prefs;->getMmkv()Lcom/tencent/mmkv/MMKV;
+    move-result-object v0
+    const-string v1, "manual_filter_mode"
+    invoke-virtual {v0, v1, p0}, Lcom/tencent/mmkv/MMKV;->encode(Ljava/lang/String;Ljava/lang/String;)Z
+    const-string v1, "source_filter_mode"
+    invoke-virtual {v0, v1, p0}, Lcom/tencent/mmkv/MMKV;->encode(Ljava/lang/String;Ljava/lang/String;)Z
+    return-void
+.end method
+"""
+            p.write_text(initial_store, encoding="utf-8")
+        else:
+            raise SystemExit("FAIL: required Smali file missing: " + rel)
     return p, p.read_text(encoding="utf-8")
 
 def write(path, data):
