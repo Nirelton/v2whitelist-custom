@@ -24,6 +24,14 @@ for path in files:
         "Landroidx/compose/runtime/GapComposer$Companion;"
     )
 
+    # In this APK GapComposer is a concrete class, while the helper compiler
+    # sees the upstream interface ABI. Calls must therefore dispatch virtually.
+    source = re.sub(
+        r"(?m)^(\\s*)invoke-interface(/range)? (\\{[^}]+\\}, Landroidx/compose/runtime/GapComposer;->)",
+        r"\\1invoke-virtual\\2 \\3",
+        source
+    )
+
     # R8 in the target APK strips the companion singleton field name used by
     # an unoptimized library build.
     source = source.replace(
@@ -78,5 +86,8 @@ for forbidden in (
 ):
     if forbidden in all_text:
         raise SystemExit("FAIL: unnormalized helper ABI reference remains: " + forbidden)
+
+if re.search(r"(?m)^\\s*invoke-interface(?:/range)? \\{[^}]+\\}, Landroidx/compose/runtime/GapComposer;->", all_text):
+    raise SystemExit("FAIL: GapComposer is a class in the target APK; interface dispatch remains")
 
 print(f"PASS: normalized Compose helper ABI in {changed} smali files.")
