@@ -39,6 +39,7 @@ checks = [
     ("all four labels are in the native helper", all(f'"{x}"' in helper for x in ("WARP", "BLACK", "WHITE", "AUTO"))),
     ("helper contains equal-width Row segments", "Row" in helper and "weight" in helper),
     ("helper segments are clickable", "clickable" in helper),
+    ("helper ABI uses the app GapComposer type", "Landroidx/compose/runtime/GapComposer;I)V" in helper and "Landroidx/compose/runtime/Composer;" not in helper),
     ("missing-WARP fallback is installed", "restorePreviousMode()V" in store),
     ("persisted mode getter is installed", "getMode()Ljava/lang/String;" in store),
     ("legacy action class remains callable", "ModeState;->applyMode(I)V" in action),
