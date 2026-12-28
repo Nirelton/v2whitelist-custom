@@ -57,9 +57,9 @@ for path in files:
     # Its value is used only as a stable Compose node key/hash, not as state.
     # Keep helper execution link-safe by using the neutral stable hash (0L).
     source, composite_hash_count = re.subn(
-        r"(?m)^\\s*invoke-static(?:/range)? \\{[^}]+\\}, "
-        r"Landroidx/compose/runtime/ComposablesKt;->getCurrentCompositeKeyHashCode\\(Landroidx/compose/runtime/GapComposer;I\\)J\\s*\\n"
-        r"\\s*move-result-wide (v\\d+|p\\d+)\\s*$",
+        r"(?m)^\s*invoke-static(?:/range)? \{[^}]+\}, "
+        r"Landroidx/compose/runtime/ComposablesKt;->getCurrentCompositeKeyHashCode\(Landroidx/compose/runtime/GapComposer;I\)J\s*\n"
+        r"\s*move-result-wide (v\d+|p\d+)\s*$",
         lambda m: "    const-wide/16 " + m.group(1) + ", 0x0",
         source
     )
