@@ -86,7 +86,8 @@ jobs:
           test -s output/mode-helper.jar
           "$ANDROID_HOME/build-tools/36.0.0/d8" --min-api 26 --output output/helper-dex output/mode-helper.jar
           test -s output/helper-dex/classes.dex
-          curl -fL --retry 4 --retry-all-errors "https://repo1.maven.org/maven2/org/smali/baksmali/3.0.9/baksmali-3.0.9.jar" -o output/baksmali.jar
+          curl -fL --retry 4 --retry-all-errors "https://github.com/baksmali/smali/releases/download/3.0.10/baksmali-3.0.10-fat-release.jar" -o output/baksmali.jar
+          echo "37ae4a41a8886e15c20b8362fa4250f96bbdb55e1a608199ad8b5dff068b588f  output/baksmali.jar" | sha256sum -c -
           java -jar output/baksmali.jar --version
 
 
