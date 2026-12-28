@@ -118,6 +118,12 @@ jobs:
           echo "===== GAPCOMPOSER ALL FIELDS ====="
           grep -n '^[.]field' output/decoded/smali/androidx/compose/runtime/GapComposer.smali | head -240 || true
           echo "===== GAPCOMPOSER DECLARED METHODS ====="
+          echo "===== GAPCOMPOSER INSERTING ABI ====="
+          grep -n -i -E 'inserting|insert|applier|field' output/decoded/smali/androidx/compose/runtime/GapComposer.smali | head -240 || true
+          echo "===== HELPER INSERTING CALLS ====="
+          grep -n -B5 -A8 'getInserting()Z' output/decoded/smali/com/vlessforu/vpn/ui/components/ModeSwitchHelperKt.smali || true
+          echo "===== RUNTIME INSERTING REFERENCES ====="
+          grep -R -n 'getInserting()Z' output/decoded/smali*/androidx/compose/runtime 2>/dev/null | head -100 || true
           echo "===== GAPCOMPOSER APPLIER ABI ====="
           grep -n -i -E 'applier|field .*Applier|field .*applier' output/decoded/smali/androidx/compose/runtime/GapComposer.smali | head -160 || true
           grep -R -n -E '->getApplier\\(|->getApplier[$]runtime|->getApplier' output/decoded/smali*/androidx/compose/runtime 2>/dev/null | head -120 || true
