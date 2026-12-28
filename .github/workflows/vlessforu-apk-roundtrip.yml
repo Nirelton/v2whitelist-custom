@@ -115,6 +115,8 @@ jobs:
           grep -n '^[.]method\|^[.]field' output/decoded/smali/androidx/compose/ui/node/ComposeUiNode\$Companion.smali | head -240 || true
           grep -R -n -E 'ComposeUiNode.*(Constructor|constructor)|getConstructor|Constructor:' output/decoded/smali*/androidx/compose/ui/node 2>/dev/null | head -160 || true
           grep -R -n -i -E 'compositionlocalmap|compositionlocal|current.*map|local.*map' output/decoded/smali*/androidx/compose/runtime 2>/dev/null | head -240 || true
+          echo "===== GAPCOMPOSER ALL FIELDS ====="
+          grep -n '^[.]field' output/decoded/smali/androidx/compose/runtime/GapComposer.smali | head -240 || true
           echo "===== GAPCOMPOSER DECLARED METHODS ====="
           grep -n '^[.]method' output/decoded/smali/androidx/compose/runtime/GapComposer.smali | head -260 || true
           grep -n -E '^[.]method|Composite|composite|Hash|hash|rememberedValue' output/decoded/smali/androidx/compose/runtime/GapComposer.smali | head -240 || true
