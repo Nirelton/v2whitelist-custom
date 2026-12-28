@@ -135,12 +135,12 @@ for path in files:
         return f"{indent}move/16 {register},{tail}"
 
     source, widened_const_count = re.subn(
-        r"(?m)^(\\s*)(const/4) (v\\d+|p\\d+),(.*)$",
+        r"(?m)^(\s*)(const/4) (v\d+|p\d+),(.*)$",
         widen_narrow_destination,
         source
     )
     source, widened_move_count = re.subn(
-        r"(?m)^(\\s*)(move/from16) (v\\d+|p\\d+),(.*)$",
+        r"(?m)^(\s*)(move/from16) (v\d+|p\d+),(.*)$",
         widen_narrow_destination,
         source
     )
