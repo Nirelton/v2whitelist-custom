@@ -7,6 +7,7 @@ on:
     branches:
       - vlessforu-mod
       - rework/from-user-confirmed-539
+      - fix/from-build-744
     paths:
       - ".github/workflows/vlessforu-apk-roundtrip.yml"
       - "tools/vlessforu-build/**"
@@ -191,7 +192,7 @@ jobs:
           grep -F 'refreshSubscription$default' output/decoded/smali*/com/vlessforu/vpn/ui/MainActivityKt*ExternalSyntheticLambda25.smali >/dev/null
           grep -F -A1 'check-cast v6, Ljava/lang/String;' output/decoded/smali*/com/vlessforu/vpn/ui/MainViewModel\$\$ExternalSyntheticLambda1.smali | grep -F 'const-string v7, "__refresh_all__"' >/dev/null
           # Validate WARP/VPN control order, unique pool IDs, WARP auto-select, and source-safe ping persistence.
-          python3 -m py_compile tools/vlessforu-build/patch_warp_mode.py tools/vlessforu-build/patch_scan_all.py tools/vlessforu-build/patch_scan_coordinator.py tools/vlessforu-build/patch_warp_ui_controls.py tools/vlessforu-build/patch_all_servers_semantics.py tools/vlessforu-build/patch_virtual_all_servers.py tools/vlessforu-build/patch_original_four_mode_selector.py
+          python3 -m py_compile tools/vlessforu-build/patch_warp_mode.py tools/vlessforu-build/patch_scan_all.py tools/vlessforu-build/patch_scan_coordinator.py tools/vlessforu-build/patch_warp_ui_controls.py tools/vlessforu-build/patch_all_servers_semantics.py tools/vlessforu-build/patch_virtual_all_servers.py tools/vlessforu-build/patch_original_four_mode_selector.py tools/vlessforu-build/patch_mode_744_fixes.py
           if grep -F 'WarpModeToggle;->Show' output/decoded/smali*/com/vlessforu/vpn/ui/components/ModeBarKt\$\$ExternalSyntheticLambda0.smali; then
             echo "WARP toggle is still inside the filter/+ row" >&2
             exit 1
@@ -322,6 +323,8 @@ jobs:
           # Apply the four-position selector and connect its four direct hit targets to the existing mode stores.
           python3 -m py_compile tools/vlessforu-build/patch_original_four_mode_selector.py
           python3 tools/vlessforu-build/patch_original_four_mode_selector.py output/decoded
+          python3 -m py_compile tools/vlessforu-build/patch_mode_744_fixes.py
+          python3 tools/vlessforu-build/patch_mode_744_fixes.py output/decoded
           python3 - <<'PY'
           from pathlib import Path
           root = Path("output/decoded")
