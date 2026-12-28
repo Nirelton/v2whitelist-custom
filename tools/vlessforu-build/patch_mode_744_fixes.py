@@ -59,7 +59,6 @@ if forced_gate not in bar:
     if bar.count(legacy_gate) != 1:
         raise SystemExit("FAIL: ModeBar visibility gate changed; refusing unsafe patch")
     bar = bar.replace(legacy_gate, forced_gate, 1)
-write(p, s)
 write(p, bar)
 if forced_gate not in bar:
     raise SystemExit("FAIL: four-mode selector is still gated by legacy WHITE state")
