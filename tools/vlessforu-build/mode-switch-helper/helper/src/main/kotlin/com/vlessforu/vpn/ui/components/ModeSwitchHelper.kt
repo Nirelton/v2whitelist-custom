@@ -2,74 +2,69 @@
 
 package com.vlessforu.vpn.ui.components
 
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.weight
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 private val selectorShape = RoundedCornerShape(14.dp)
+private val trackColor = Color(0xFFEDEDF4)
+private val selectedColor = Color(0xFF4F659D)
+private val labelColor = Color(0xFF171821)
+private val disabledColor = Color(0xFF9698A2)
 
+/**
+ * A single four-segment selector. The parent supplies the persisted mode and
+ * the callback; this composable owns no duplicate selection state.
+ */
 @Composable
 fun FourModeSwitchContent(
     modeIndex: Int,
+    warpEnabled: Boolean,
     onModeSelected: (Int) -> Unit,
-    modifier: Modifier
+    modifier: Modifier,
 ) {
-    var selectedIndex by remember { mutableStateOf(0) }
-    val trackColor = Color(0xFF24242D)
-    val indicatorColor = Color(0xFF6750A4)
-
-    Box(
+    val labels = listOf("WARP", "BLACK", "WHITE", "AUTO")
+    Row(
         modifier = modifier
-            .width(248.dp)
             .height(34.dp)
             .clip(selectorShape)
             .background(trackColor)
     ) {
-        BoxWithConstraints(Modifier.fillMaxSize()) {
-            val segmentWidth = maxWidth / 4f
-            val animatedIndex by animateFloatAsState(
-                targetValue = selectedIndex.toFloat(),
-                animationSpec = spring(dampingRatio = 0.75f, stiffness = 400f),
-                label = "mode_switch_slide"
-            )
-
+        labels.forEachIndexed { index, label ->
+            val enabled = index != 0 || warpEnabled
             Box(
                 modifier = Modifier
-                    .offset(x = segmentWidth * animatedIndex)
-                    .width(segmentWidth)
+                    .weight(1f)
                     .fillMaxHeight()
                     .clip(selectorShape)
-                    .background(indicatorColor)
-            )
-
-            Row(Modifier.fillMaxSize()) {
-                repeat(4) { index ->
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
-                            .clickable { selectedIndex = index }
-                    )
-                }
+                    .background(if (modeIndex == index) selectedColor else Color.Transparent)
+                    .clickable(enabled = enabled) { onModeSelected(index) },
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = label,
+                    color = if (enabled) labelColor else disabledColor,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                )
             }
         }
     }
