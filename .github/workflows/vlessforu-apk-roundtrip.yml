@@ -748,12 +748,41 @@ jobs:
           )
           adb shell input tap "$subscriptions_x" "$subscriptions_y"
           sleep 4
-          # Capture the subscription settings screen and its four-mode selector.
-          adb exec-out screencap -p > output/vfu-mode-screen.png
-          timeout 30s adb shell uiautomator dump /sdcard/vfu-mode-window.xml >/dev/null
-          timeout 15s adb pull /sdcard/vfu-mode-window.xml output/vfu-mode-window.xml >/dev/null
+          # The four-position ModeToggleSwitch belongs to the server-choice flow,
+          # not the subscription manager. Return to main and open "choose".
+          adb shell input keyevent 4
           sleep 3
-          # Capture the subscriptions/server screen and its actual selector labels.
+          timeout 30s adb shell uiautomator dump /sdcard/vfu-main-after-manager.xml >/dev/null
+          timeout 15s adb pull /sdcard/vfu-main-after-manager.xml output/vfu-main-after-manager.xml >/dev/null
+          python3 - <<'PY'
+          import re
+          import xml.etree.ElementTree as ET
+          root = ET.parse("output/vfu-main-after-manager.xml").getroot()
+          parents = {child: parent for parent in root.iter() for child in parent}
+          nodes = [n for n in root.iter("node") if n.attrib.get("text", "").strip().lower().startswith("choose")]
+          assert len(nodes) == 1, f"Could not uniquely locate main-screen choose action: {len(nodes)}"
+          target = nodes[0]
+          while target is not None and target.attrib.get("clickable") != "true":
+              target = parents.get(target)
+          assert target is not None, "Choose action has no clickable parent"
+          m = re.fullmatch(r"\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]", target.attrib.get("bounds", ""))
+          assert m, f"Invalid choose bounds: {target.attrib.get('bounds')}"
+          x1,y1,x2,y2 = map(int,m.groups())
+          print((x1+x2)//2, (y1+y2)//2)
+          PY
+          read -r choose_x choose_y < <(python3 - <<'PY'
+          import re, xml.etree.ElementTree as ET
+          root=ET.parse("output/vfu-main-after-manager.xml").getroot()
+          parents={child:parent for parent in root.iter() for child in parent}
+          target=next(n for n in root.iter("node") if n.attrib.get("text","").strip().lower().startswith("choose"))
+          while target is not None and target.attrib.get("clickable")!="true": target=parents.get(target)
+          m=re.fullmatch(r"\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]",target.attrib.get("bounds",""))
+          x1,y1,x2,y2=map(int,m.groups()); print((x1+x2)//2,(y1+y2)//2)
+          PY
+          )
+          adb shell input tap "$choose_x" "$choose_y"
+          sleep 4
+          # Capture the server-choice screen where ServerCardKt renders ModeToggleSwitch.
           adb exec-out screencap -p > output/vfu-mode-screen.png
           timeout 30s adb shell uiautomator dump /sdcard/vfu-mode-window.xml >/dev/null
           timeout 15s adb pull /sdcard/vfu-mode-window.xml output/vfu-mode-window.xml >/dev/null
