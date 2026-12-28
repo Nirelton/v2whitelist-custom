@@ -711,54 +711,43 @@ jobs:
           echo "Android 15/API 35 launch and process-stability checks passed; PID=$app_pid (after=$app_pid_after)"
           timeout 30s adb shell uiautomator dump /sdcard/vfu-main-window.xml >/dev/null
           timeout 15s adb pull /sdcard/vfu-main-window.xml output/vfu-main-window.xml >/dev/null
-          # Open Settings, which hosts the ModeBar and four-position selector.
+          # Open the actual subscription/server manager from the top-right
+          # Subscriptions action on the main screen. Settings > Subscriptions is
+          # a different page and only contains background-update preferences.
           python3 - <<'PY'
           import re
           import xml.etree.ElementTree as ET
           root = ET.parse("output/vfu-main-window.xml").getroot()
           parents = {child: parent for parent in root.iter() for child in parent}
-          targets = [n for n in root.iter("node") if n.attrib.get("text", "").strip() == "Settings"]
-          assert len(targets) == 1, f"Could not uniquely locate Settings button: {len(targets)}"
+          targets = [n for n in root.iter("node") if n.attrib.get("content-desc", "").strip() == "Subscriptions"]
+          assert len(targets) == 1, f"Could not uniquely locate main-screen Subscriptions action: {len(targets)}"
           target = targets[0]
           while target is not None and target.attrib.get("clickable") != "true":
               target = parents.get(target)
-          assert target is not None, "Settings button has no clickable parent"
-          m = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", target.attrib.get("bounds", ""))
-          assert m, f"Invalid Settings button bounds: {target.attrib.get('bounds')}"
+          assert target is not None, "Main-screen Subscriptions action has no clickable parent"
+          m = re.fullmatch(r"\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]", target.attrib.get("bounds", ""))
+          assert m, f"Invalid main-screen Subscriptions bounds: {target.attrib.get('bounds')}"
           x1,y1,x2,y2 = map(int,m.groups())
           x,y = (x1+x2)//2, (y1+y2)//2
-          with open("output/vfu-settings-tap.txt","w") as f:
-              f.write(f"{x} {y}\n")
-          print("Opening Settings at", (x,y))
+          print("Opening main-screen Subscriptions manager at", (x,y))
           PY
-          read -r settings_x settings_y < output/vfu-settings-tap.txt
-          adb shell input tap "$settings_x" "$settings_y"
-          sleep 3
-          # The selector is in Settings > Subscriptions, not the top-level sheet.
-          timeout 30s adb shell uiautomator dump /sdcard/vfu-settings-window.xml >/dev/null
-          timeout 15s adb pull /sdcard/vfu-settings-window.xml output/vfu-settings-window.xml >/dev/null
-          python3 - <<'PY'
+          # The action is the top-right plus button, not the similarly named
+          # Settings subpage row. Its clickable bounds are already in the XML.
+          read -r subscriptions_x subscriptions_y < <(python3 - <<'PY'
           import re
           import xml.etree.ElementTree as ET
-          root = ET.parse("output/vfu-settings-window.xml").getroot()
+          root = ET.parse("output/vfu-main-window.xml").getroot()
           parents = {child: parent for parent in root.iter() for child in parent}
-          targets = [n for n in root.iter("node") if n.attrib.get("text", "").strip() == "Subscriptions"]
-          assert len(targets) == 1, f"Could not uniquely locate Settings > Subscriptions: {len(targets)}"
-          target = targets[0]
+          target = next(n for n in root.iter("node") if n.attrib.get("content-desc", "").strip() == "Subscriptions")
           while target is not None and target.attrib.get("clickable") != "true":
               target = parents.get(target)
-          assert target is not None, "Settings > Subscriptions row has no clickable parent"
-          m = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", target.attrib.get("bounds", ""))
-          assert m, f"Invalid Settings > Subscriptions bounds: {target.attrib.get('bounds')}"
+          m = re.fullmatch(r"\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]", target.attrib.get("bounds", ""))
           x1,y1,x2,y2 = map(int,m.groups())
-          x,y = (x1+x2)//2, (y1+y2)//2
-          with open("output/vfu-settings-subscriptions-tap.txt","w") as f:
-              f.write(f"{x} {y}\n")
-          print("Opening Settings > Subscriptions at", (x,y))
+          print((x1+x2)//2, (y1+y2)//2)
           PY
-          read -r subscriptions_x subscriptions_y < output/vfu-settings-subscriptions-tap.txt
+          )
           adb shell input tap "$subscriptions_x" "$subscriptions_y"
-          sleep 3
+          sleep 4
           # Capture the subscription settings screen and its four-mode selector.
           adb exec-out screencap -p > output/vfu-mode-screen.png
           timeout 30s adb shell uiautomator dump /sdcard/vfu-mode-window.xml >/dev/null
