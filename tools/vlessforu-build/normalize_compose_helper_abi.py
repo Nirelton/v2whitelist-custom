@@ -53,17 +53,21 @@ for path in files:
     )
     normalized_should_execute += should_execute_count
 
-    # R8 strips GapComposer.Companion itself from the target class, but retains
-    # the Empty sentinel on the companion class. Replace the generated
-    # singleton/getEmpty sequence with a direct read of that retained sentinel.
+    # R8 strips GapComposer.Companion and its getEmpty() accessor. Replace
+    # the accessor result with the retained Empty sentinel and neutralize the
+    # now-unused receiver load.
     source, empty_sentinel_count = re.subn(
-        r"(?m)^\s*sget-object (v\d+|p\d+), "
-        r"Landroidx/compose/runtime/GapComposer;->Companion:Landroidx/compose/runtime/GapComposer\$Companion;\n"
-        r"\s*invoke-virtual(?:/range)? \{[^}]+\}, "
-        r"Landroidx/compose/runtime/GapComposer\$Companion;->getEmpty\(\)Ljava/lang/Object;\n"
+        r"(?m)^(\s*)invoke-virtual(?:/range)? \{[^}]+\}, "
+        r"Landroidx/compose/runtime/GapComposer\$Companion;->getEmpty\(\)Ljava/lang/Object;\s*\n"
         r"\s*move-result-object (v\d+|p\d+)$",
-        lambda m: "    sget-object " + m.group(1) + ", "
+        lambda m: m.group(1) + "sget-object " + m.group(2) + ", "
         + "Landroidx/compose/runtime/GapComposer$Companion;->Empty:Landroidx/compose/runtime/NeverEqualPolicy;",
+        source
+    )
+    source = re.sub(
+        r"(?m)^(\s*)sget-object (v\d+|p\d+), "
+        r"Landroidx/compose/runtime/GapComposer;->Companion:Landroidx/compose/runtime/GapComposer\$Companion;$",
+        r"\1const/4 \2, 0x0",
         source
     )
     normalized_empty_sentinel += empty_sentinel_count
