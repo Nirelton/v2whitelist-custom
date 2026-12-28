@@ -11,7 +11,9 @@ if not helper.is_file():
 helper_text = helper.read_text(encoding="utf-8")
 helper_signature = ".method public static final FourModeSwitchContent(IZLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/GapComposer;I)V"
 if helper_signature not in helper_text:
-    raise SystemExit("FAIL: compiled Compose helper ABI does not match the app's GapComposer ABI")
+    found = [line.strip() for line in helper_text.splitlines()
+             if "FourModeSwitchContent" in line and line.lstrip().startswith(".method")]
+    raise SystemExit("FAIL: compiled Compose helper ABI does not match the app's GapComposer ABI; found=" + repr(found))
 card = smali / "com/vlessforu/vpn/ui/components/ServerCardKt.smali"
 source = card.read_text(encoding="utf-8")
 signature = ".method public static final ModeToggleSwitch(ZLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/GapComposer;I)V"
