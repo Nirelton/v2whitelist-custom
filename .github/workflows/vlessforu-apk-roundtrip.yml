@@ -255,10 +255,11 @@ jobs:
           python3 tools/vlessforu-build/patch_all_servers_semantics.py output/decoded
           python3 tools/vlessforu-build/patch_virtual_all_servers.py output/decoded
           # Refuse to package a known-broken Compose field or missing refresh-all action.
-          if grep -R -F -- 'Modifier$Companion;->$INSTANCE:' output/decoded/smali*; then
-            echo "Invalid Compose Modifier.Companion field reference detected" >&2
+          if grep -R -F -- 'Landroidx/compose/ui/Modifier;->Companion:' output/decoded/smali*; then
+            echo "Invalid stripped Compose Modifier.Companion field reference detected" >&2
             exit 1
           fi
+          grep -F '.field public static final synthetic $INSTANCE:Landroidx/compose/ui/Modifier$Companion;' output/decoded/smali/androidx/compose/ui/Modifier\$Companion.smali >/dev/null
           grep -R -F -- 'Modifier$Companion;->$$INSTANCE:' output/decoded/smali*/com/vlessforu/vpn/ui/components/ModeBarKt\$\$ExternalSyntheticLambda0.smali >/dev/null
           grep -R -F -- 'Обновить все подписки' output/decoded/smali*/com/vlessforu/vpn/ui/components/SubscriptionsSheetKt\$\$ExternalSyntheticLambda0.smali >/dev/null
           test -f output/decoded/smali/com/vlessforu/vpn/ui/RefreshAllSubscriptions.smali
