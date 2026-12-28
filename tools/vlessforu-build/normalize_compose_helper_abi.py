@@ -344,6 +344,7 @@ for path in files:
     # singleton setter fields remain. Replace the accessor/result pairs with
     # direct field loads using the retained optimized ABI.
     setter_fields = {
+        "getApplyOnDeactivatedNodeAssertion()Lkotlin/jvm/functions/Function1;": ("ApplyOnDeactivatedNodeAssertion", "Landroidx/compose/ui/node/OwnerSnapshotObserver$onCommitAffectingLayout$1;"),
         "getSetMeasurePolicy()Lkotlin/jvm/functions/Function2;": ("SetMeasurePolicy", "Landroidx/compose/ui/node/ComposeUiNode$Companion$SetModifier$1;"),
         "getSetCompositeKeyHash()Lkotlin/jvm/functions/Function2;": ("SetCompositeKeyHash", "Landroidx/compose/ui/node/ComposeUiNode$Companion$SetModifier$1;"),
         "getSetResolvedCompositionLocals()Lkotlin/jvm/functions/Function2;": ("SetResolvedCompositionLocals", "Landroidx/compose/ui/node/ComposeUiNode$Companion$SetModifier$1;"),
