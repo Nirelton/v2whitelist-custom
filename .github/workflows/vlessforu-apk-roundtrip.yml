@@ -373,10 +373,10 @@ jobs:
           assert "MainViewModel;->reconnectIfConnected" in state and "MainViewModel;->resetServerChoice()V" in state, "Connected VPN is not reselected and reconnected after a mode change"
           assert "WarpProfile;->hasAny()Z" in hit_area, "WARP button is not gated by saved WARP configs"
           assert "TextKt;->Text-Nvy7gAk" in hit_area, "Mode buttons are missing their visible labels"
-          assert "restorePreviousMode()V" in (root / "smali/com/vlessforu/vpn/data/SubscriptionFilterStore.smali").read_text(encoding="utf-8"), "Missing-WARP fallback is not installed"
+          assert "restorePreviousMode()V" in next(root.glob("smali*/com/vlessforu/vpn/data/SubscriptionFilterStore.smali")).read_text(encoding="utf-8"), "Missing-WARP fallback is not installed"
           assert "clearManualOverride()V" in (root / "smali/com/vlessforu/vpn/net/NetworkProbe.smali").read_text(encoding="utf-8"), "AUTO override reset helper is missing"
           assert all(x in state for x in ('"warp"', '"blacklist"', '"whitelist"', '"auto"')), "Four mode mappings are incomplete"
-          assert "getMode()Ljava/lang/String;" in (root / "smali/com/vlessforu/vpn/data/SubscriptionFilterStore.smali").read_text(encoding="utf-8"), "Persisted mode getter is missing"
+          assert "getMode()Ljava/lang/String;" in next(root.glob("smali*/com/vlessforu/vpn/data/SubscriptionFilterStore.smali")).read_text(encoding="utf-8"), "Persisted mode getter is missing"
           assert "clickable-O2vRcR0$default" in hit_area and "MutableInteractionSourceImpl" in hit_area, "Quarter hit areas do not use the stock Compose clickable ABI"
           assert "0x40800000" in content, "Indicator is not quarter-width"
           selector_branch = content.split(":pswitch_1", 1)[1].split(":pswitch_2", 1)[0]
