@@ -74,6 +74,7 @@ if changed_block in s or "move-result v20" in s:
     raise SystemExit("FAIL: ModeHitArea still clobbers the Composer parameter")
 if "move-result v16" not in s or "move-object/from16 v18, p2" not in s:
     raise SystemExit("FAIL: ModeHitArea Composer/changed registers are not preserved")
+write(p, s)
 
 # 1b) The original ModeBar hid the entire selector whenever the legacy
 # BLACK/WHITE boolean was false. Force the four-mode selector branch visible
