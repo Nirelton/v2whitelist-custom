@@ -450,6 +450,9 @@ helper_text = "\n".join(
     p.read_text(encoding="utf-8", errors="replace")
     for p in files if p.name == "ModeSwitchHelperKt.smali"
 )
+if "Landroidx/compose/foundation/BackgroundKt;" in helper_text:
+    raise SystemExit("FAIL: injected selector depends on stripped Compose BackgroundKt")
+
 if re.search(r"(?m)^\\s*invoke-[^\\n]*Landroidx/compose/(?:runtime/ComposablesKt|ui/ComposedModifierKt);->", helper_text):
     for line_number, line in enumerate(helper_text.splitlines(), 1):
         if ("ComposablesKt;->" in line or "ComposedModifierKt;->" in line) and line.lstrip().startswith("invoke-"):
@@ -465,7 +468,7 @@ for forbidden in (
     if forbidden in all_text:
         raise SystemExit("FAIL: unnormalized helper ABI reference remains: " + forbidden)
 
-if re.search(r"Modifier\\$Companion;->(?<!\\$)\\$INSTANCE:", all_text):
+if re.search(r"Modifier\$Companion;->(?<!\$)\$INSTANCE:", all_text):
     raise SystemExit("FAIL: invalid single-dollar Modifier companion singleton reference remains")
 
 if normalized_node_setters < 1:
