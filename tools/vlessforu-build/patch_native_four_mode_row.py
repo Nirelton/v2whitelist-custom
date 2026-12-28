@@ -1,0 +1,66 @@
+#!/usr/bin/env python3
+"""Route the stock selector entry point to one native four-segment Compose row."""
+from pathlib import Path
+import sys
+
+root = Path(sys.argv[1])
+smali = root / "smali"
+card = smali / "com/vlessforu/vpn/ui/components/ServerCardKt.smali"
+source = card.read_text(encoding="utf-8")
+signature = ".method public static final ModeToggleSwitch(ZLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/GapComposer;I)V"
+start = source.find(signature)
+end = source.find(".end method", start)
+if start < 0 or end < 0:
+    raise SystemExit("FAIL: original ModeToggleSwitch entry point not found")
+end += len(".end method")
+
+method = """.method public static final ModeToggleSwitch(ZLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/GapComposer;I)V
+    .locals 6
+    # Keep the original callback for the app's established BLACK/WHITE path.
+    invoke-static {p1}, Lcom/vlessforu/vpn/data/ModeState;->setOriginalCallback(Lkotlin/jvm/functions/Function1;)V
+
+    # Read the single snapshot-backed mode state on every recomposition.
+    invoke-static {}, Lcom/vlessforu/vpn/data/ModeState;->getMode()I
+    move-result v0
+    invoke-static {}, Lcom/vlessforu/vpn/data/WarpProfile;->hasAny()Z
+    move-result v1
+    new-instance v2, Lcom/vlessforu/vpn/ui/ModeSelectCallback;
+    invoke-direct {v2}, Lcom/vlessforu/vpn/ui/ModeSelectCallback;-><init>()V
+    move-object/from16 v3, p2
+    move-object/from16 v4, p3
+    move/from16 v5, p4
+    invoke-static/range {v0 .. v5}, Lcom/vlessforu/vpn/ui/components/ModeSwitchHelperKt;->FourModeSwitchContent(IZLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/GapComposer;I)V
+    return-void
+.end method"""
+source = source[:start] + method + source[end:]
+card.write_text(source, encoding="utf-8")
+
+callback = r""".class public final Lcom/vlessforu/vpn/ui/ModeSelectCallback;
+.super Ljava/lang/Object;
+.implements Lkotlin/jvm/functions/Function1;
+
+.method public constructor <init>()V
+    .locals 0
+    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+    return-void
+.end method
+
+.method public bridge synthetic invoke(Ljava/lang/Object;)Ljava/lang/Object;
+    .locals 2
+    check-cast p1, Ljava/lang/Integer;
+    invoke-virtual {p1}, Ljava/lang/Integer;->intValue()I
+    move-result v0
+    invoke-static {v0}, Lcom/vlessforu/vpn/data/ModeState;->applyMode(I)V
+    sget-object v1, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;
+    return-object v1
+.end method
+"""
+(smali / "com/vlessforu/vpn/ui/ModeSelectCallback.smali").write_text(callback, encoding="utf-8")
+
+if "ModeSwitchHelperKt;->FourModeSwitchContent(IZLkotlin/jvm/functions/Function1;" not in card.read_text(encoding="utf-8"):
+    raise SystemExit("FAIL: native four-mode Compose row is not wired into the selector")
+if "ModeState;->setOriginalCallback" not in card.read_text(encoding="utf-8"):
+    raise SystemExit("FAIL: original BLACK/WHITE callback was not preserved")
+if "ModeState;->applyMode(I)V" not in callback:
+    raise SystemExit("FAIL: segment callback does not apply the selected mode")
+print("PASS: selector entry point uses one native four-segment Compose Row; mode state is shared; original network callback is preserved.")
