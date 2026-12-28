@@ -99,6 +99,7 @@ jobs:
           apktool d -f input/vlessforu-original.apk -t android35 -o output/decoded
           java -jar output/baksmali.jar disassemble --api 35 -o output/decoded/smali output/helper-dex/classes.dex
           python3 tools/vlessforu-build/normalize_compose_helper_abi.py output/decoded/smali
+          # Verify helper ABI before patching the upstream selector.
           test -s output/decoded/smali/com/vlessforu/vpn/ui/components/ModeSwitchHelperKt.smali
           # Capture the untouched upstream Compose selector before any patcher changes it.
           python3 - <<'PY'
