@@ -156,9 +156,9 @@ for path in files:
     # R8 strips ComposeUiNode.Companion.getConstructor(), but retains the
     # exact Constructor singleton used by LayoutNode applier setup.
     constructor_pattern = re.compile(
-        r"(?m)^\\s*invoke-virtual(?:/range)? \\{[^}]+\\}, "
-        r"Landroidx/compose/ui/node/ComposeUiNode\\$Companion;->getConstructor\\(\\)Lkotlin/jvm/functions/Function0;\\s*\\n"
-        r"\\s*move-result-object (v\\d+|p\\d+)\\s*$"
+        r"(?m)^\s*invoke-virtual(?:/range)? \{[^}]+\}, "
+        r"Landroidx/compose/ui/node/ComposeUiNode\$Companion;->getConstructor\(\)Lkotlin/jvm/functions/Function0;\s*\n"
+        r"\s*move-result-object (v\d+|p\d+)\s*$"
     )
     source, node_constructor_count = constructor_pattern.subn(
         lambda m: "    sget-object " + m.group(1) + ", "
