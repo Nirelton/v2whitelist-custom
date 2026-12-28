@@ -412,9 +412,9 @@ hit_area = r""".class public final Lcom/vlessforu/vpn/ui/ModeHitArea;
     const/high16 v1, 0x3f000000
     const/4 v2, 0x1
     invoke-direct {v0, v1, v2}, Landroidx/compose/foundation/layout/LayoutWeightElement;-><init>(FZ)V
-    move-object/from16 v3, p1
-    invoke-interface {v0, v3}, Landroidx/compose/ui/Modifier;->then(Landroidx/compose/ui/Modifier;)Landroidx/compose/ui/Modifier;
-    move-result-object v0
+    # Do not inherit the stock half-row modifier: it carries the original
+    # parent click/semantics and merges the two quarter children into one
+    # clickable half. Each quarter must own its own clickable modifier.
     sget-object v1, Landroidx/compose/foundation/layout/SizeKt;->FillWholeMaxHeight:Landroidx/compose/foundation/layout/FillElement;
     invoke-interface {v0, v1}, Landroidx/compose/ui/Modifier;->then(Landroidx/compose/ui/Modifier;)Landroidx/compose/ui/Modifier;
     move-result-object v0
