@@ -19,6 +19,7 @@ normalized_modifier_materialize = 0
 normalized_node_constructor = 0
 normalized_applier_guard = 0
 normalized_applier_check = 0
+normalized_inserting_field = 0
 for path in files:
     source = path.read_text(encoding="utf-8", errors="replace")
     original = source
@@ -214,6 +215,33 @@ for path in files:
     source = "\n".join(constructor_lines) + ("\n" if source.endswith("\n") else "")
     normalized_node_constructor += node_constructor_count
 
+    # GapComposer.getInserting() is stripped, while its backing boolean
+    # field remains public in the target APK. Read the field directly.
+    inserting_lines = source.splitlines()
+    inserting_count = 0
+    i = 0
+    while i < len(inserting_lines):
+        match = re.search(r"invoke-virtual(?:/range)? \{([^}]+)\}, Landroidx/compose/runtime/GapComposer;->getInserting\(\)Z", inserting_lines[i])
+        if not match:
+            i += 1
+            continue
+        receiver = match.group(1).strip().split(",")[0].strip()
+        j = i + 1
+        while j < len(inserting_lines) and not inserting_lines[j].strip():
+            j += 1
+        if j >= len(inserting_lines):
+            raise SystemExit("FAIL: GapComposer getInserting call has no result")
+        result = re.match(r"\s*move-result\s+(v\d+|p\d+)\s*$", inserting_lines[j])
+        if not result:
+            raise SystemExit("FAIL: unexpected GapComposer getInserting result: " + inserting_lines[j])
+        inserting_lines[i] = "    iget-boolean " + result.group(1) + ", " + receiver + ", Landroidx/compose/runtime/GapComposer;->inserting:Z"
+        for k in range(i + 1, j + 1):
+            inserting_lines[k] = ""
+        inserting_count += 1
+        i = j + 1
+    source = "\n".join(inserting_lines) + ("\n" if source.endswith("\n") else "")
+    normalized_inserting_field += inserting_count
+
     # Source/trace instrumentation is compiler metadata only. The target APK
     # has these calls stripped, so remove them from the injected helper too.
     source = re.sub(
@@ -295,6 +323,9 @@ for forbidden in (
 ):
     if forbidden in all_text:
         raise SystemExit("FAIL: unnormalized helper ABI reference remains: " + forbidden)
+
+if normalized_inserting_field < 1:
+    raise SystemExit("FAIL: expected stripped GapComposer getInserting accessor was not mapped to its retained field")
 
 if normalized_node_constructor < 1:
     raise SystemExit("FAIL: expected stripped ComposeUiNode getConstructor calls were not mapped to Constructor singleton")
