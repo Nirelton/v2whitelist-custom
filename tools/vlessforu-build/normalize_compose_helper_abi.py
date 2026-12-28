@@ -344,6 +344,7 @@ for path in files:
     # singleton setter fields remain. Replace the accessor/result pairs with
     # direct field loads using the retained optimized ABI.
     setter_fields = {
+        "getVirtualConstructor()Lkotlin/jvm/functions/Function0;": ("VirtualConstructor", "Landroidx/compose/ui/node/LayoutNode$Companion$Constructor$1;"),
         "getApplyOnDeactivatedNodeAssertion()Lkotlin/jvm/functions/Function1;": ("ApplyOnDeactivatedNodeAssertion", "Landroidx/compose/ui/node/OwnerSnapshotObserver$onCommitAffectingLayout$1;"),
         "getSetModifier()Lkotlin/jvm/functions/Function2;": ("SetModifier", "Landroidx/compose/ui/node/ComposeUiNode$Companion$SetModifier$1;"),
         "getSetMeasurePolicy()Lkotlin/jvm/functions/Function2;": ("SetMeasurePolicy", "Landroidx/compose/ui/node/ComposeUiNode$Companion$SetModifier$1;"),
