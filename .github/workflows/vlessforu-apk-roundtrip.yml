@@ -61,19 +61,6 @@ jobs:
         with:
           gradle-version: "9.4.0"
 
-      - name: Compile native four-segment Compose selector
-        shell: bash
-        run: |
-          set -euo pipefail
-          gradle -p tools/vlessforu-build/mode-switch-helper :helper:assembleRelease --no-daemon
-          mkdir -p output/helper-dex
-          unzip -p tools/vlessforu-build/mode-switch-helper/helper/build/outputs/aar/helper-release.aar classes.jar > output/mode-helper.jar
-          test -s output/mode-helper.jar
-          "$ANDROID_HOME/build-tools/36.0.0/d8" --min-api 26 --output output/helper-dex output/mode-helper.jar
-          test -s output/helper-dex/classes.dex
-          curl -fL --retry 4 --retry-all-errors "https://repo1.maven.org/maven2/org/smali/baksmali/3.0.9/baksmali-3.0.9.jar" -o output/baksmali.jar
-          java -jar output/baksmali.jar --version
-
       - name: Install build tools and Apktool
         shell: bash
         run: |
@@ -88,6 +75,19 @@ jobs:
           apktool --version
           apktool if "$ANDROID_HOME/platforms/android-35/android.jar" -t android35
           echo "$ANDROID_HOME/build-tools/35.0.0" >> "$GITHUB_PATH"
+\n      - name: Compile native four-segment Compose selector
+        shell: bash
+        run: |
+          set -euo pipefail
+          gradle -p tools/vlessforu-build/mode-switch-helper :helper:assembleRelease --no-daemon
+          mkdir -p output/helper-dex
+          unzip -p tools/vlessforu-build/mode-switch-helper/helper/build/outputs/aar/helper-release.aar classes.jar > output/mode-helper.jar
+          test -s output/mode-helper.jar
+          "$ANDROID_HOME/build-tools/36.0.0/d8" --min-api 26 --output output/helper-dex output/mode-helper.jar
+          test -s output/helper-dex/classes.dex
+          curl -fL --retry 4 --retry-all-errors "https://repo1.maven.org/maven2/org/smali/baksmali/3.0.9/baksmali-3.0.9.jar" -o output/baksmali.jar
+          java -jar output/baksmali.jar --version
+
 
       - name: Decode and apply custom stability patch
         shell: bash
