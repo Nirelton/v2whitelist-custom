@@ -575,6 +575,27 @@ pe = invoke_body.find(":pswitch_2", ps)
 if ps < 0 or pe < 0:
     raise SystemExit("FAIL: stock selector content lambda branch not found")
 branch = invoke_body[ps:pe]
+
+# The stock two-position SegmentedButton installs one clickable parent per
+# half. Those parents swallow/merge the four child hit targets. Remove only
+# those two parent click modifiers; the four ModeHitArea children own clicks.
+parent_click_patterns = [
+    (r"(?m)^\\s*invoke-static/range \\{v16 \.\\. v22\\}, "
+     r"Landroidx/compose/foundation/ImageKt;->clickable-O2vRcR0\\$default\\([^\\n]*\\)\\n"
+     r"(?:\\s*\\.line \\d+\\n)*\\s*move-result-object v7",
+     "    move-object/from16 v7, v16"),
+    (r"(?m)^\\s*invoke-static/range \\{v15 \.\\. v21\\}, "
+     r"Landroidx/compose/foundation/ImageKt;->clickable-O2vRcR0\\$default\\([^\\n]*\\)\\n"
+     r"(?:\\s*\\.line \\d+\\n)*\\s*move-result-object v8",
+     "    move-object/from16 v8, v15"),
+]
+for pattern, replacement in parent_click_patterns:
+    branch, count = re.subn(pattern, replacement, branch)
+    if count != 1:
+        raise SystemExit(f"FAIL: expected one stock half-button parent click to remove; found {count}")
+if "clickable-O2vRcR0$default" in branch:
+    raise SystemExit("FAIL: stock two-half click semantics remain in selector content")
+
 old_width = "    const/high16 v7, 0x40000000    # 2.0f"
 new_width = "    const/high16 v7, 0x40800000    # 4.0f"
 if branch.count(old_width) != 1:
