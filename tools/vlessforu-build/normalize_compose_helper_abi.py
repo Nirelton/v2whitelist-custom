@@ -68,7 +68,7 @@ for path in files:
                 j += 1
             if j >= len(helper_lines):
                 raise SystemExit("FAIL: composite-key call has no result instruction")
-            result = re.match(r"\\s*move-result-wide (v\\d+|p\\d+)\\s*$", helper_lines[j])
+            result = re.match(r"\s*move-result-wide (v\d+|p\d+)\s*$", helper_lines[j])
             if not result:
                 raise SystemExit("FAIL: unexpected composite-key result instruction: " + helper_lines[j])
             normalized_lines.append("    const-wide/16 " + result.group(1) + ", 0x0")
@@ -77,7 +77,7 @@ for path in files:
             continue
         normalized_lines.append(line)
         i += 1
-    source = "\\n".join(normalized_lines) + ("\\n" if source.endswith("\\n") else "")
+    source = "\n".join(normalized_lines) + ("\n" if source.endswith("\n") else "")
 
     # R8 strips GapComposer.Companion and its getEmpty() accessor. Replace
     # the accessor result with the retained Empty sentinel and neutralize the
