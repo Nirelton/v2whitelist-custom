@@ -579,19 +579,31 @@ branch = invoke_body[ps:pe]
 # The stock two-position SegmentedButton installs one clickable parent per
 # half. Those parents swallow/merge the four child hit targets. Remove only
 # those two parent click modifiers; the four ModeHitArea children own clicks.
-parent_click_patterns = [
-    (r"(?m)^ *invoke-static/range \{v16 \.\. v22\},[^\n]*clickable-O2vRcR0\$default[^\n]*[\s\S]{0,300}?^ *move-result-object v7",
-     "    move-object/from16 v7, v16"),
-    (r"(?m)^ *invoke-static/range \{v15 \.\. v21\},[^\n]*clickable-O2vRcR0\$default[^\n]*[\s\S]{0,300}?^ *move-result-object v8",
-     "    move-object/from16 v8, v15"),
-]
-for pattern, replacement in parent_click_patterns:
-    branch, count = re.subn(pattern, replacement, branch)
-    if count != 1:
-        raise SystemExit(f"FAIL: expected one stock half-button parent click to remove; found {count}")
+parent_click_calls = list(re.finditer(
+    r"(?m)^\s*invoke-static/range \{([^}]*)\},[^\n]*clickable-O2vRcR0\$default",
+    branch
+))
+if len(parent_click_calls) != 2:
+    raise SystemExit("FAIL: expected two stock half-button parent click calls; found "
+                     + str(len(parent_click_calls)))
+for match in reversed(parent_click_calls):
+    registers = match.group(1).split("..")
+    if len(registers) != 2:
+        raise SystemExit("FAIL: unexpected stock parent click register range")
+    modifier_register = registers[0].strip()
+    result_start = branch.find("move-result-object", match.end())
+    if result_start < 0:
+        raise SystemExit("FAIL: stock parent click has no result register")
+    result_end = branch.find("\n", result_start)
+    result_line = branch[result_start:result_end if result_end >= 0 else len(branch)]
+    result_match = re.search(r"move-result-object\s+(v\d+)", result_line)
+    if not result_match:
+        raise SystemExit("FAIL: cannot identify stock parent click result register")
+    destination = result_match.group(1)
+    replacement = "move-object/from16 " + destination + ", " + modifier_register
+    branch = branch[:match.start()] + replacement + branch[result_end if result_end >= 0 else len(branch):]
 if "clickable-O2vRcR0$default" in branch:
     raise SystemExit("FAIL: stock two-half click semantics remain in selector content")
-
 old_width = "    const/high16 v7, 0x40000000    # 2.0f"
 new_width = "    const/high16 v7, 0x40800000    # 4.0f"
 if branch.count(old_width) != 1:
