@@ -68,15 +68,24 @@ def assert_app_alive(stage):
         raise SystemExit("FAIL: VFU process died after " + stage)
     return p.stdout.strip()
 
-# First-run notification dialog is dismissed by the parent workflow. Continue past
-# the welcome/update interstitial if it is still visible.
+# The first-run screen requires the built-in subscription feed. Network access in
+# hosted emulators can be intermittent, so retry the feed before entering the app.
 root = dump_ui("vfu-onboarding-window.xml")
-node, point = find_node(root, ["Continue without restarting", "Continue"])
-if node is not None:
-    tap(point, "continue onboarding")
-    time.sleep(5)
+for attempt in range(5):
+    node, point = find_node(root, ["Continue without restarting"])
+    if node is not None:
+        tap(point, "continue onboarding")
+        time.sleep(5)
+        break
+    retry_node, retry_point = find_node(root, ["Try again"])
+    if retry_node is None:
+        print("INFO: no first-run gate or retry control present")
+        break
+    tap(retry_point, "retry built-in subscription " + str(attempt + 1))
+    time.sleep(8)
+    root = dump_ui("vfu-onboarding-window.xml")
 else:
-    print("INFO: onboarding continue control not present")
+    raise SystemExit("FAIL: built-in subscription did not update after five retries")
 
 root = dump_ui("vfu-main-window.xml")
 node, point = find_node(root, ["Automatic server choice", "Fastest:", "Choose server"])
