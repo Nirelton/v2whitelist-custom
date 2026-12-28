@@ -725,7 +725,7 @@ jobs:
           while target is not None and target.attrib.get("clickable") != "true":
               target = parents.get(target)
           assert target is not None, "Main-screen Subscriptions action has no clickable parent"
-          m = re.fullmatch(r"\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]", target.attrib.get("bounds", ""))
+          m = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", target.attrib.get("bounds", ""))
           assert m, f"Invalid main-screen Subscriptions bounds: {target.attrib.get('bounds')}"
           x1,y1,x2,y2 = map(int,m.groups())
           x,y = (x1+x2)//2, (y1+y2)//2
@@ -741,7 +741,7 @@ jobs:
           target = next(n for n in root.iter("node") if n.attrib.get("content-desc", "").strip() == "Subscriptions")
           while target is not None and target.attrib.get("clickable") != "true":
               target = parents.get(target)
-          m = re.fullmatch(r"\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]", target.attrib.get("bounds", ""))
+          m = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", target.attrib.get("bounds", ""))
           x1,y1,x2,y2 = map(int,m.groups())
           print((x1+x2)//2, (y1+y2)//2)
           PY
