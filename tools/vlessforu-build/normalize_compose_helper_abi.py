@@ -44,8 +44,8 @@ for path in files:
                 + regs[1] + "}, Landroidx/compose/runtime/GapComposer;"
                 + "->shouldExecute(IZ)Z")
     source, should_execute_count = re.subn(
-        r"(?m)^(\\s*)invoke-virtual \\{([^}]+)\\}, "
-        r"Landroidx/compose/runtime/GapComposer;->shouldExecute\\(ZI\\)Z$",
+        r"(?m)^(\s*)invoke-virtual \{([^}]+)\}, "
+        r"Landroidx/compose/runtime/GapComposer;->shouldExecute\(ZI\)Z$",
         normalize_should_execute,
         source
     )
