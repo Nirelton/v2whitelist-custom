@@ -711,77 +711,26 @@ jobs:
           echo "Android 15/API 35 launch and process-stability checks passed; PID=$app_pid (after=$app_pid_after)"
           timeout 30s adb shell uiautomator dump /sdcard/vfu-main-window.xml >/dev/null
           timeout 15s adb pull /sdcard/vfu-main-window.xml output/vfu-main-window.xml >/dev/null
-          # Open the actual subscription/server manager from the top-right
-          # Subscriptions action on the main screen. Settings > Subscriptions is
-          # a different page and only contains background-update preferences.
+          # Open server choice directly from the main screen. The current UI
+          # exposes this as the large "Automatic server choice" card; there is
+          # no separate textual "choose" action in the accessibility tree.
           python3 - <<'PY'
           import re
           import xml.etree.ElementTree as ET
           root = ET.parse("output/vfu-main-window.xml").getroot()
-          parents = {child: parent for parent in root.iter() for child in parent}
-          targets = [n for n in root.iter("node") if n.attrib.get("content-desc", "").strip() == "Subscriptions"]
-          assert len(targets) == 1, f"Could not uniquely locate main-screen Subscriptions action: {len(targets)}"
-          target = targets[0]
-          while target is not None and target.attrib.get("clickable") != "true":
-              target = parents.get(target)
-          assert target is not None, "Main-screen Subscriptions action has no clickable parent"
-          m = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", target.attrib.get("bounds", ""))
-          assert m, f"Invalid main-screen Subscriptions bounds: {target.attrib.get('bounds')}"
+          nodes = [n for n in root.iter("node") if n.attrib.get("text", "").strip() == "Automatic server choice"]
+          assert len(nodes) == 1, f"Could not uniquely locate Automatic server choice card: {len(nodes)}"
+          m = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", nodes[0].attrib.get("bounds", ""))
+          assert m, f"Invalid server-choice card bounds: {nodes[0].attrib.get('bounds')}"
           x1,y1,x2,y2 = map(int,m.groups())
           x,y = (x1+x2)//2, (y1+y2)//2
-          print("Opening main-screen Subscriptions manager at", (x,y))
+          print("Opening server-choice card at", x, y)
+          with open("output/server-choice-tap.txt","w") as f:
+              f.write(f"{x} {y}\n")
           PY
-          # The action is the top-right plus button, not the similarly named
-          # Settings subpage row. Its clickable bounds are already in the XML.
-          read -r subscriptions_x subscriptions_y < <(python3 - <<'PY'
-          import re
-          import xml.etree.ElementTree as ET
-          root = ET.parse("output/vfu-main-window.xml").getroot()
-          parents = {child: parent for parent in root.iter() for child in parent}
-          target = next(n for n in root.iter("node") if n.attrib.get("content-desc", "").strip() == "Subscriptions")
-          while target is not None and target.attrib.get("clickable") != "true":
-              target = parents.get(target)
-          m = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", target.attrib.get("bounds", ""))
-          x1,y1,x2,y2 = map(int,m.groups())
-          print((x1+x2)//2, (y1+y2)//2)
-          PY
-          )
-          adb shell input tap "$subscriptions_x" "$subscriptions_y"
-          sleep 4
-          # The four-position ModeToggleSwitch belongs to the server-choice flow,
-          # not the subscription manager. Return to main and open "choose".
-          adb shell input keyevent 4
-          sleep 3
-          timeout 30s adb shell uiautomator dump /sdcard/vfu-main-after-manager.xml >/dev/null
-          timeout 15s adb pull /sdcard/vfu-main-after-manager.xml output/vfu-main-after-manager.xml >/dev/null
-          python3 - <<'PY'
-          import re
-          import xml.etree.ElementTree as ET
-          root = ET.parse("output/vfu-main-after-manager.xml").getroot()
-          parents = {child: parent for parent in root.iter() for child in parent}
-          nodes = [n for n in root.iter("node") if n.attrib.get("text", "").strip().lower().startswith("choose")]
-          assert len(nodes) == 1, f"Could not uniquely locate main-screen choose action: {len(nodes)}"
-          target = nodes[0]
-          while target is not None and target.attrib.get("clickable") != "true":
-              target = parents.get(target)
-          assert target is not None, "Choose action has no clickable parent"
-          m = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", target.attrib.get("bounds", ""))
-          assert m, f"Invalid choose bounds: {target.attrib.get('bounds')}"
-          x1,y1,x2,y2 = map(int,m.groups())
-          print((x1+x2)//2, (y1+y2)//2)
-          PY
-          read -r choose_x choose_y < <(python3 - <<'PY'
-          import re, xml.etree.ElementTree as ET
-          root=ET.parse("output/vfu-main-after-manager.xml").getroot()
-          parents={child:parent for parent in root.iter() for child in parent}
-          target=next(n for n in root.iter("node") if n.attrib.get("text","").strip().lower().startswith("choose"))
-          while target is not None and target.attrib.get("clickable")!="true": target=parents.get(target)
-          m=re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]",target.attrib.get("bounds",""))
-          x1,y1,x2,y2=map(int,m.groups()); print((x1+x2)//2,(y1+y2)//2)
-          PY
-          )
+          read -r choose_x choose_y < output/server-choice-tap.txt
           adb shell input tap "$choose_x" "$choose_y"
-          sleep 4
+          sleep 5
           # Capture the server-choice screen where ServerCardKt renders ModeToggleSwitch.
           adb exec-out screencap -p > output/vfu-mode-screen.png
           timeout 30s adb shell uiautomator dump /sdcard/vfu-mode-window.xml >/dev/null
