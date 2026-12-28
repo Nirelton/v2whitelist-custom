@@ -425,39 +425,36 @@ hit_area = r""".class public final Lcom/vlessforu/vpn/ui/ModeHitArea;
     invoke-interface {v0, v1}, Landroidx/compose/ui/Modifier;->then(Landroidx/compose/ui/Modifier;)Landroidx/compose/ui/Modifier;
     move-result-object v0
 
-    move/from16 v3, p0
-    move v6, v3
-    const/4 v1, 0x1
-    if-nez v3, :mode_hit_enabled_ready
+    move/from16 v15, p0
+    const/4 v3, 0x1
+    if-nez v15, :mode_hit_enabled_ready
     invoke-static {}, Lcom/vlessforu/vpn/data/WarpProfile;->hasAny()Z
-    move-result v1
+    move-result v3
     :mode_hit_enabled_ready
     new-instance v2, Lcom/vlessforu/vpn/ui/ModeSelectAction;
-    invoke-direct {v2, v3}, Lcom/vlessforu/vpn/ui/ModeSelectAction;-><init>(I)V
-    const/4 v3, 0x0
-    move-object v4, v2
-    const/16 v5, 0xf
-    if-eqz v1, :mode_hit_disabled
-    goto :mode_hit_click
-    :mode_hit_disabled
-    const/16 v5, 0xe
-    :mode_hit_click
-    invoke-static/range {v0 .. v5}, Landroidx/compose/foundation/ImageKt;->clickable-oSLSa3U$default(Landroidx/compose/ui/Modifier;ZLjava/lang/String;Landroidx/compose/ui/semantics/Role;Lkotlin/jvm/functions/Function0;I)Landroidx/compose/ui/Modifier;
+    invoke-direct {v2, v15}, Lcom/vlessforu/vpn/ui/ModeSelectAction;-><init>(I)V
+    move-object v5, v2
+    new-instance v1, Landroidx/compose/foundation/interaction/MutableInteractionSourceImpl;
+    invoke-direct {v1}, Landroidx/compose/foundation/interaction/MutableInteractionSourceImpl;-><init>()V
+    const/4 v2, 0x0
+    const/4 v4, 0x0
+    const/16 v6, 0x18
+    invoke-static/range {v0 .. v6}, Landroidx/compose/foundation/ImageKt;->clickable-O2vRcR0$default(Landroidx/compose/ui/Modifier;Landroidx/compose/foundation/interaction/MutableInteractionSourceImpl;Landroidx/compose/material3/RippleNodeFactory;ZLandroidx/compose/ui/semantics/Role;Lkotlin/jvm/functions/Function0;I)Landroidx/compose/ui/Modifier;
     move-result-object v0
     move-object v1, v0
 
     # Text label for the selected quarter.
-    if-nez v6, :mode_label_not_warp
+    if-nez v15, :mode_label_not_warp
     const-string v0, "WARP"
     goto :mode_label_ready
     :mode_label_not_warp
     const/4 v2, 0x1
-    if-ne v6, v2, :mode_label_not_black
+    if-ne v15, v2, :mode_label_not_black
     const-string v0, "BLACK"
     goto :mode_label_ready
     :mode_label_not_black
     const/4 v2, 0x2
-    if-ne v6, v2, :mode_label_auto
+    if-ne v15, v2, :mode_label_auto
     const-string v0, "WHITE"
     goto :mode_label_ready
     :mode_label_auto
