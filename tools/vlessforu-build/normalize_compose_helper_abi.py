@@ -86,11 +86,10 @@ for path in files:
 
     # The target GapComposer exposes its current locals through
     # currentCompositionLocalScope(), returning the concrete map subtype.
-    source, local_map_count = re.subn(
-        r"Landroidx/compose/runtime/GapComposer;->getCurrentCompositionLocalMap\\(\\)Landroidx/compose/runtime/CompositionLocalMap;",
-        "Landroidx/compose/runtime/GapComposer;->currentCompositionLocalScope()Landroidx/compose/runtime/internal/PersistentCompositionLocalHashMap;",
-        source
-    )
+    local_map_needle = "Landroidx/compose/runtime/GapComposer;->getCurrentCompositionLocalMap()Landroidx/compose/runtime/CompositionLocalMap;"
+    local_map_replacement = "Landroidx/compose/runtime/GapComposer;->currentCompositionLocalScope()Landroidx/compose/runtime/internal/PersistentCompositionLocalHashMap;"
+    local_map_count = source.count(local_map_needle)
+    source = source.replace(local_map_needle, local_map_replacement)
     normalized_local_map += local_map_count
 
     # invalidApplier() only throws on an impossible Applier mismatch. The
