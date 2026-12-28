@@ -119,6 +119,10 @@ jobs:
           echo "===== GAPCOMPOSER ALL FIELDS ====="
           grep -n '^[.]field' output/decoded/smali/androidx/compose/runtime/GapComposer.smali | head -240 || true
           echo "===== GAPCOMPOSER DECLARED METHODS ====="
+          echo "===== UPDATER ABI ====="
+          grep -n -E '^[.]method|^[.]field|constructor-impl|constructorImpl|Updater' output/decoded/smali/androidx/compose/runtime/Updater.smali | head -240 || true
+          echo "===== HELPER UPDATER CONSTRUCTOR CALLS ====="
+          grep -n -B6 -A10 'Updater;->constructor-impl' output/decoded/smali/com/vlessforu/vpn/ui/components/ModeSwitchHelperKt.smali || true
           echo "===== GAPCOMPOSER INSERTING ABI ====="
           grep -n -i -E 'inserting|insert|applier|field' output/decoded/smali/androidx/compose/runtime/GapComposer.smali | head -240 || true
           echo "===== HELPER INSERTING CALLS ====="
