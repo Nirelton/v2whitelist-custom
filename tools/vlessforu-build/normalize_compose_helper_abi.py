@@ -79,6 +79,14 @@ for path in files:
         i += 1
     source = "\n".join(normalized_lines) + ("\n" if source.endswith("\n") else "")
 
+    # invalidApplier() only throws on an impossible Applier mismatch. The
+    # target strips its ComposablesKt owner; remove the unreachable guard call.
+    source, invalid_applier_count = re.subn(
+        r"(?m)^\\s*invoke-static \\{\\}, Landroidx/compose/runtime/ComposablesKt;->invalidApplier\\(\\)V\\s*$",
+        "",
+        source
+    )
+
     # R8 strips GapComposer.Companion and its getEmpty() accessor. Replace
     # the accessor result with the retained Empty sentinel and neutralize the
     # now-unused receiver load.
@@ -179,11 +187,13 @@ helper_text = "\n".join(
     p.read_text(encoding="utf-8", errors="replace")
     for p in files if p.name == "ModeSwitchHelperKt.smali"
 )
-if "Landroidx/compose/runtime/ComposablesKt;" in helper_text:
+if re.search(r"(?m)^\\s*invoke-[^\\n]*Landroidx/compose/runtime/ComposablesKt;->", helper_text):
     for line_number, line in enumerate(helper_text.splitlines(), 1):
-        if "ComposablesKt" in line:
+        if "ComposablesKt;->" in line and line.lstrip().startswith("invoke-"):
             print(f"COMPOSABLES_REMAINDER line {line_number}: {line}")
-    raise SystemExit("FAIL: stripped ComposablesKt reference remains in injected selector helper")
+    raise SystemExit("FAIL: executable stripped ComposablesKt call remains in injected selector helper")
+if invalid_applier_count < 1:
+    raise SystemExit("FAIL: expected stripped ComposablesKt invalidApplier calls were not removed")
 
 all_text = "\n".join(p.read_text(encoding="utf-8", errors="replace") for p in files)
 for forbidden in (
