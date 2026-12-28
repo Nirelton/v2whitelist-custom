@@ -288,7 +288,7 @@ for path in files:
         else:
             receiver = regs[0]
         receiver = receiver.strip("{} ").split(" .. ")[0].strip()
-        return "    move-object " + match.group(2) + ", " + receiver
+        return "    move-object/from16 " + match.group(2) + ", " + receiver
     source, updater_count = updater_pattern.subn(inline_updater_constructor, source)
     normalized_updater_constructor += updater_count
 
