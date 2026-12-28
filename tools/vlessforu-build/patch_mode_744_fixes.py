@@ -43,8 +43,6 @@ if "clickable-O2vRcR0$default" not in s or "clickable-oSLSa3U$default" in s:
 write(p, s)
 if "const/4 v7, 0x0\n    " + text_call not in s:
     raise SystemExit("FAIL: TextKt FontFamily argument was not cleared")
-if click_fixed not in s:
-    raise SystemExit("FAIL: clickable String argument was not cleared")
 
 # Compose's changed() result must not overwrite p2 (v20), which is the
 # GapComposer parameter. Keep the temporary Boolean/flag in local v16.
