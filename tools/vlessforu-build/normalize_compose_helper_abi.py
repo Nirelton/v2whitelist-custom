@@ -17,6 +17,7 @@ normalized_invalid_applier = 0
 normalized_local_map = 0
 normalized_modifier_materialize = 0
 normalized_node_constructor = 0
+normalized_applier_guard = 0
 for path in files:
     source = path.read_text(encoding="utf-8", errors="replace")
     original = source
@@ -126,7 +127,6 @@ for path in files:
         applier_fold_count += 1
         i = k + 1
     source = "\n".join(lines) + ("\n" if source.endswith("\n") else "")
-    normalized_applier_check += applier_fold_count
     normalized_applier_guard += applier_fold_count
 
     # invalidApplier() only throws on an impossible Applier mismatch. The
