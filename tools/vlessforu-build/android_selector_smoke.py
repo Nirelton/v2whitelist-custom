@@ -66,9 +66,6 @@ def assert_app_alive(stage):
     p = run(["adb", "shell", "pidof", APP], timeout=10, capture=True)
     if p.returncode != 0 or not p.stdout.strip():
         raise SystemExit("FAIL: VFU process died after " + stage)
-    logs = run(["adb", "logcat", "-d", "-v", "brief", "-s", "AndroidRuntime:E"], timeout=20, capture=True).stdout or ""
-    if re.search(r"FATAL EXCEPTION|VerifyError|NoClassDefFoundError|NoSuchMethodError|NoSuchFieldError", logs):
-        raise SystemExit("FAIL: Android runtime exception after " + stage)
     return p.stdout.strip()
 
 # First-run notification dialog is dismissed by the parent workflow. Continue past
@@ -98,15 +95,22 @@ missing = [label for label in labels if not any(label in value for value in text
 if missing:
     raise SystemExit("FAIL: selector labels not exposed after navigation: " + ", ".join(missing))
 
-# Exercise each segment independently. Re-read bounds after every recomposition.
+# Save the four hit-area centers from the selector tree once. The row does not
+# move when its selected segment changes, so avoid repeated slow UIAutomator dumps.
+points = {}
 for label in labels:
-    root = dump_ui("vfu-selector-window.xml")
     node, point = find_node(root, [label])
     if not node:
         raise SystemExit("FAIL: selector segment disappeared: " + label)
-    tap(point, label)
+    points[label] = point
+
+for label in labels:
+    tap(points[label], label)
     time.sleep(1)
     assert_app_alive(label)
     screenshot("vfu-after-" + label.lower() + ".png")
 
+logs = run(["adb", "logcat", "-d", "-v", "brief", "-s", "AndroidRuntime:E"], timeout=20, capture=True).stdout or ""
+if re.search(r"FATAL EXCEPTION|VerifyError|NoClassDefFoundError|NoSuchMethodError|NoSuchFieldError", logs):
+    raise SystemExit("FAIL: Android runtime exception while exercising selector modes")
 print("PASS: all four selector labels are present; each segment accepted a tap; VFU stayed alive.")
