@@ -139,10 +139,10 @@ for path in files:
     # The injected selector only supplies concrete ModifierNodeElements, so
     # materialization is an identity operation for these helper callsites.
     materialize_pattern = re.compile(
-        r"(?m)^\\s*invoke-static \\{([^}]+)\\}, "
+        r"(?m)^\s*invoke-static \{([^}]+)\}, "
         r"Landroidx/compose/ui/ComposedModifierKt;->materializeModifier"
-        r"\\(Landroidx/compose/runtime/GapComposer;Landroidx/compose/ui/Modifier;\\)Landroidx/compose/ui/Modifier;\\s*\\n"
-        r"\\s*move-result-object (v\\d+|p\\d+)\\s*$"
+        r"\(Landroidx/compose/runtime/GapComposer;Landroidx/compose/ui/Modifier;\)Landroidx/compose/ui/Modifier;\s*\n"
+        r"\s*move-result-object (v\d+|p\d+)\s*$"
     )
     def inline_materialize(match):
         regs = [x.strip() for x in match.group(1).split(",")]
