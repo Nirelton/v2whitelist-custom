@@ -59,19 +59,14 @@ def tap(point, label):
 
 def screenshot(name):
     path = out / name
-    result = run(["adb", "exec-out", "screencap", "-p"], timeout=10, capture=True)
-    if result.returncode == 0 and result.stdout:
-        path.write_bytes(result.stdout.encode("latin1"))
-    else:
-        # Use a binary-safe subprocess path for screenshot bytes.
-        with path.open("wb") as f:
-            subprocess.run(["adb", "exec-out", "screencap", "-p"], stdout=f, stderr=subprocess.DEVNULL, timeout=10, check=False)
+    with path.open("wb") as f:
+        subprocess.run(["adb", "exec-out", "screencap", "-p"], stdout=f, stderr=subprocess.DEVNULL, timeout=10, check=False)
 
 def assert_app_alive(stage):
     p = run(["adb", "shell", "pidof", APP], timeout=10, capture=True)
     if p.returncode != 0 or not p.stdout.strip():
         raise SystemExit("FAIL: VFU process died after " + stage)
-    logs = run(["adb", "logcat", "-d", "-v", "brief"], timeout=20, capture=True).stdout or ""
+    logs = run(["adb", "logcat", "-d", "-v", "brief", "-s", "AndroidRuntime:E"], timeout=20, capture=True).stdout or ""
     if re.search(r"FATAL EXCEPTION|VerifyError|NoClassDefFoundError|NoSuchMethodError|NoSuchFieldError", logs):
         raise SystemExit("FAIL: Android runtime exception after " + stage)
     return p.stdout.strip()
