@@ -27,8 +27,8 @@ for path in files:
     # In this APK GapComposer is a concrete class, while the helper compiler
     # sees the upstream interface ABI. Calls must therefore dispatch virtually.
     source = re.sub(
-        r"(?m)^(\\s*)invoke-interface(/range)? (\\{[^}]+\\}, Landroidx/compose/runtime/GapComposer;->)",
-        r"\\1invoke-virtual\\2 \\3",
+        r"(?m)^(\s*)invoke-interface(/range)? (\{[^}]+\}, Landroidx/compose/runtime/GapComposer;->)",
+        r"\1invoke-virtual\2 \3",
         source
     )
 
@@ -86,10 +86,10 @@ for forbidden in (
     if forbidden in all_text:
         raise SystemExit("FAIL: unnormalized helper ABI reference remains: " + forbidden)
 
-if re.search(r"(?m)^\\s*invoke-interface(?:/range)? \\{[^}]+\\}, Landroidx/compose/runtime/GapComposer;->", all_text):
+if re.search(r"(?m)^\s*invoke-interface(?:/range)? \{[^}]+\}, Landroidx/compose/runtime/GapComposer;->", all_text):
     raise SystemExit("FAIL: GapComposer is a class in the target APK; interface dispatch remains")
 
-if re.search(r"(?m)^\\s*invoke-static(?:/range)? \\{[^}]*\\}, Landroidx/compose/runtime/ComposerKt;->(?:sourceInformation|sourceInformationMarkerStart|sourceInformationMarkerEnd|traceEventStart|traceEventEnd)\\(", all_text):
+if re.search(r"(?m)^\s*invoke-static(?:/range)? \{[^}]*\}, Landroidx/compose/runtime/ComposerKt;->(?:sourceInformation|sourceInformationMarkerStart|sourceInformationMarkerEnd|traceEventStart|traceEventEnd)\(", all_text):
     raise SystemExit("FAIL: stripped Compose source/trace invocation remains")
 
 print(f"PASS: normalized Compose helper ABI in {changed} smali files.")
