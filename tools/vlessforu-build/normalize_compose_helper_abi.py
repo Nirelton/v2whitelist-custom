@@ -250,7 +250,11 @@ for path in files:
         result = re.match(r"\s*move-result\s+(v\d+|p\d+)\s*$", inserting_lines[j])
         if not result:
             raise SystemExit("FAIL: unexpected GapComposer getInserting result: " + inserting_lines[j])
-        inserting_lines[i] = "    iget-boolean " + result.group(1) + ", " + receiver + ", Landroidx/compose/runtime/GapComposer;->inserting:Z"
+        inserting_lines[i] = (
+            "    invoke-static/range {" + receiver + " .. " + receiver + "}, "
+            "Lcom/vlessforu/vpn/ui/components/ModeSwitchHelperAbi;->"
+            "getInserting(Landroidx/compose/runtime/GapComposer;)Z"
+        )
         for k in range(i + 1, j + 1):
             inserting_lines[k] = ""
         inserting_count += 1
@@ -453,6 +457,24 @@ for path in files:
     if source != original:
         path.write_text(source, encoding="utf-8")
         changed += 1
+
+# Keep the narrow iget instruction inside a tiny accessor method whose
+# receiver/destination live in v0/v1. The generated Compose function itself
+# uses high registers, and iget-boolean only encodes 4-bit register operands.
+abi_dir = root / "com/vlessforu/vpn/ui/components"
+abi_dir.mkdir(parents=True, exist_ok=True)
+abi_accessor = abi_dir / "ModeSwitchHelperAbi.smali"
+abi_accessor.write_text(
+    ".class public final Lcom/vlessforu/vpn/ui/components/ModeSwitchHelperAbi;\n"
+    ".super Ljava/lang/Object;\n"
+    ".source \"ModeSwitchHelper.kt\"\n"
+    ".method public static getInserting(Landroidx/compose/runtime/GapComposer;)Z\n"
+    "    .registers 2\n"
+    "    iget-boolean v0, p0, Landroidx/compose/runtime/GapComposer;->inserting:Z\n"
+    "    return v0\n"
+    ".end method\n",
+    encoding="utf-8"
+)
 
 helper_text = "\n".join(
     p.read_text(encoding="utf-8", errors="replace")
