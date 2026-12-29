@@ -39,7 +39,7 @@ checks = [
     ("connected VPN is reselected and reconnected", "MainViewModel;->reconnectIfConnected" in state and "MainViewModel;->resetServerChoice()V" in state),
     ("all four labels are in the native helper", all(f'"{x}"' in helper for x in ("WARP", "BLACK", "WHITE", "AUTO"))),
     ("helper contains equal-width Layout segments", "Layout(" in helper_source and "baseWidth = width / selectorLabels.size" in helper_source and "placeable.place(baseWidth * index, 0)" in helper_source),
-    ("helper segments have independent pointer tap handlers", "pointerInput" in helper and "detectTapGestures" in helper),
+    ("helper uses target PointerInputEventHandler overload", "pointerInput" in helper and "detectTapGestures" in helper and "PointerInputEventHandler" in helper_source and "Landroidx/compose/ui/input/pointer/PointerInputEventHandler;" in helper),
     ("helper does not depend on stripped Dp inline constructor", "Dp;->constructor-impl" not in helper),
     ("helper does not depend on stripped TextUnit inline constructor", "TextUnit;->constructor-impl" not in helper),
     ("helper ABI uses the app GapComposer type", "Landroidx/compose/runtime/GapComposer;I)V" in helper and "Landroidx/compose/runtime/Composer;" not in helper),
