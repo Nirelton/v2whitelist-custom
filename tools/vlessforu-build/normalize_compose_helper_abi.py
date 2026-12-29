@@ -501,8 +501,8 @@ if normalized_modifier_materialize < 1:
 if normalized_local_map < 1:
     raise SystemExit("FAIL: expected GapComposer local-map accessor was not mapped to target ABI")
 
-if normalized_should_execute < 1:
-    raise SystemExit("FAIL: expected shouldExecute ABI call was not normalized")
+if normalized_should_execute < 1 and "Landroidx/compose/runtime/GapComposer;->shouldExecute(IZ)Z" not in all_text:
+    raise SystemExit("FAIL: no target-compatible GapComposer shouldExecute(IZ)Z call was found")
 
 if normalized_composite_hash < 1:
     raise SystemExit("FAIL: expected stripped ComposablesKt composite-key calls were not neutralized")
