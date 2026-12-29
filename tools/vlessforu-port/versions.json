@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "upstream": {
+    "2.1.1": {
+      "url": "https://github.com/bobrinaw/vlessforu/releases/download/Client/v2.1.1.apk",
+      "sha256": "9df55d5cffb640c78e2d80e2d13c302426daa0593df4cf08b330bf3e97174f7d",
+      "size_bytes": 44422114,
+      "package": "com.vlessforu.vpn.debug",
+      "version_code": 211,
+      "version_name": "2.1.1",
+      "min_sdk": 26,
+      "target_sdk": 35,
+      "compile_sdk": 37
+    },
+    "2.2.0": {
+      "url": "https://github.com/bobrinaw/vlessforu/releases/download/Client/v2.2.0.apk",
+      "sha256": "0b57c690a36dcfde6d130c2931063e6c6f4cf8d6397f85115d9dab74e0ec927f",
+      "size_bytes": 44645590,
+      "package": "com.vlessforu.vpn.debug",
+      "version_code": 221,
+      "version_name": "2.2.0",
+      "min_sdk": 26,
+      "target_sdk": 35,
+      "compile_sdk": 37
+    }
+  },
+  "custom_identity": {
+    "package": "com.vlessforu.vpn.custom",
+    "label": "VFU",
+    "ui_version": "3.1.c",
+    "version_name": "3.1.1",
+    "version_code": 311
+  }
+}
