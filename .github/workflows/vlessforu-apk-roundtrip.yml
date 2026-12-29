@@ -341,7 +341,7 @@ jobs:
           assert "ModeState;->setOriginalCallback" in card and "invoke-static/range {p1 .. p1}" in card, "Original ViewModel callback is not retained safely"
           assert "ModeState;->setMode(I)V" in state and "SubscriptionFilterStore;->setMode(Ljava/lang/String;)V" in state, "Mode selection is not persisted"
           assert "WarpMode;->setEnabled(Z)V" in state, "WARP mode is not connected to the existing WARP engine"
-          assert "WarpProfile;->hasAny()Z" in hit_area, "WARP is not disabled when no config exists"
+          assert "WarpProfile;->hasAny()Z" in action, "WARP is not disabled when no config exists"
           assert all(x in state for x in ('"warp"', '"blacklist"', '"whitelist"', '"auto"')), "Four mode mappings are incomplete"
           assert "getMode()Ljava/lang/String;" in (root / "smali/com/vlessforu/vpn/data/SubscriptionFilterStore.smali").read_text(encoding="utf-8"), "Persisted mode getter is missing"
           assert "clickable-oSLSa3U$default" in hit_area, "Quarter hit areas are not clickable"
