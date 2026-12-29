@@ -676,6 +676,7 @@ jobs:
             output/vfu-home-window.xml
             output/vfu-home-screen.png
             output/vfu-onboarding-window.xml
+            output/vfu-selector-window.xml
             output/vfu-selector-screen.png
             output/vfu-after-*.png
             output/apktool-build.log
