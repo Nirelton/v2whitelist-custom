@@ -40,8 +40,8 @@ fun FourModeSwitchContent(
             Box(
                 modifier = Modifier.pointerInput(
                     index * 2 + if (enabled) 1 else 0,
-                    PointerInputEventHandler { pointerScope ->
-                        pointerScope.detectTapGestures { if (enabled) onModeSelected(index) }
+                    PointerInputEventHandler {
+                        detectTapGestures { if (enabled) onModeSelected(index) }
                     },
                 ),
                 contentAlignment = BiasAlignment(0f, 0f),
