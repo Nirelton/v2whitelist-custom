@@ -11,7 +11,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.PointerInputEventHandler
-import androidx.compose.ui.text.style.TextAlign
 
 private val selectorLabels = listOf("WARP", "BLACK", "WHITE", "AUTO")
 
@@ -50,7 +49,6 @@ fun FourModeSwitchContent(
                     else -> idleText
                 },
                 maxLines = 1,
-                textAlign = TextAlign(0),
             )
             }
         },
@@ -62,7 +60,7 @@ fun FourModeSwitchContent(
             val childWidth = if (index == selectorLabels.lastIndex) width - baseWidth * index else baseWidth
             measurable.measure(
                 Constraints(
-                    minWidth = childWidth,
+                    minWidth = 0,
                     maxWidth = childWidth,
                     minHeight = 0,
                     maxHeight = height,
@@ -71,7 +69,8 @@ fun FourModeSwitchContent(
         }
         layout(width, height) {
             placeables.forEachIndexed { index, placeable ->
-                placeable.place(baseWidth * index, (height - placeable.height) / 2)
+                val cellWidth = if (index == selectorLabels.lastIndex) width - baseWidth * index else baseWidth
+                placeable.place(baseWidth * index + (cellWidth - placeable.width) / 2, (height - placeable.height) / 2)
             }
         }
     }
