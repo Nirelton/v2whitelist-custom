@@ -53,6 +53,16 @@ def find_node(root, phrases):
                 return node, center
     return None, None
 
+def find_node_exact(root, phrases):
+    phrases = {p.casefold() for p in phrases}
+    for node in root.iter("node"):
+        value = node_text(node).casefold()
+        if value in phrases:
+            center = bounds_center(node)
+            if center:
+                return node, center
+    return None, None
+
 def tap(point, label):
     if not point:
         raise SystemExit("FAIL: no tap coordinates for " + label)
@@ -148,7 +158,7 @@ else:
 retry_count = 0
 ready = False
 for attempt in range(20):
-    restart_node, restart_point = find_node(root, ["Restart the app", "Restart"])
+    restart_node, restart_point = find_node_exact(root, ["Restart the app"])
     if restart_node is not None:
         tap(restart_point, "restart to apply updated subscription")
         # Android may briefly terminate and relaunch the app.
@@ -160,14 +170,14 @@ for attempt in range(20):
         root = dump_ui("vfu-selector-window.xml")
         ready = True
         break
-    node, point = find_node(root, ["Continue without restarting", "Continue", "Get started"])
+    node, point = find_node_exact(root, ["Continue without restarting", "Continue", "Get started"])
     if node is not None:
         tap(point, "continue first-run screen")
         time.sleep(5)
         root = dump_ui("vfu-selector-window.xml")
         ready = True
         break
-    retry_node, retry_point = find_node(root, ["Try again"])
+    retry_node, retry_point = find_node_exact(root, ["Try again"])
     if retry_node is not None:
         retry_count += 1
         if retry_count > 5:
