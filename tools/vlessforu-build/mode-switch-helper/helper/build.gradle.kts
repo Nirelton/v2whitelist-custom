@@ -8,6 +8,10 @@ android {
     namespace = "com.vlessforu.modehelper"
     compileSdk = 36
     buildToolsVersion = "36.0.0"
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
     buildFeatures { compose = true }
     defaultConfig {
         minSdk = 26
