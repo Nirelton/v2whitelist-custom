@@ -573,7 +573,7 @@ jobs:
           grep -F 'WarpMode;->setEnabled(Z)V' output/final-decoded/smali*/com/vlessforu/vpn/data/ModeState.smali >/dev/null
           grep -F 'ModeState;->setOriginalCallback' output/final-decoded/smali*/com/vlessforu/vpn/ui/components/ServerCardKt.smali >/dev/null
           grep -F 'ModeHitArea;->show' output/final-decoded/smali*/androidx/compose/foundation/text/TextFieldScrollKt\$\$ExternalSyntheticLambda0.smali >/dev/null
-          for label in WARP BLACK WHITE AUTO; do grep -F "\\"$label\\"" output/final-decoded/smali*/com/vlessforu/vpn/ui/ModeHitArea.smali >/dev/null; done
+          for label in WARP BLACK WHITE AUTO; do grep -F "\"$label\"" output/final-decoded/smali*/com/vlessforu/vpn/ui/ModeHitArea.smali >/dev/null; done
           grep -F 'TextKt;->Text-Nvy7gAk' output/final-decoded/smali*/com/vlessforu/vpn/ui/ModeHitArea.smali >/dev/null
           if grep -F 'ModeState;->nextMode()V' output/final-decoded/smali*/com/vlessforu/vpn/ui/ModeSelectCallback.smali; then
             echo "Legacy cyclic selector callback remains active" >&2
