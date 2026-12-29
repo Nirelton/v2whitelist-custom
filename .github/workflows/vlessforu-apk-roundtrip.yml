@@ -628,9 +628,15 @@ jobs:
           done
           [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1" ] || { cat output/emulator.log; exit 1; }
           adb install -r output/vlessforu-custom.apk
+          adb shell pm grant com.vlessforu.vpn.custom android.permission.POST_NOTIFICATIONS || true
           adb logcat -c
           adb shell monkey -p com.vlessforu.vpn.custom -c android.intent.category.LAUNCHER 1
           sleep 20
+          timeout 20s adb shell uiautomator dump /sdcard/vfu-home-window.xml >/dev/null 2>&1 || true
+          timeout 10s adb pull /sdcard/vfu-home-window.xml output/vfu-home-window.xml >/dev/null 2>&1 || true
+          timeout 10s adb exec-out screencap -p > output/vfu-home-screen.png || true
+          python3 -m py_compile tools/vlessforu-build/android_selector_smoke.py
+          python3 tools/vlessforu-build/android_selector_smoke.py output 2>&1 | tee output/selector-ui-smoke.txt
           adb logcat -d -v threadtime > output/android-runtime-smoke.log
           if grep -Ei "VerifyError|FATAL EXCEPTION|Unable to start activity|Process: com\\.vlessforu\\.vpn\\.custom|NoSuchMethodError|NoSuchFieldError|NoClassDefFoundError|ClassNotFoundException|ExceptionInInitializerError|IllegalAccessError|IncompatibleClassChangeError|UnsatisfiedLinkError" output/android-runtime-smoke.log; then
             echo "Android runtime/linkage verification failed" >&2
@@ -666,6 +672,17 @@ jobs:
             output/SHA256SUMS.txt
             output/android-runtime-smoke.log
             output/emulator.log
+            output/selector-ui-smoke.txt
+            output/vfu-home-window.xml
+            output/vfu-home-screen.png
+            output/vfu-onboarding-window.xml
+            output/vfu-selector-screen.png
+            output/vfu-after-warp-disabled.png
+            output/vfu-after-white-2.png
+            output/vfu-after-auto-3.png
+            output/vfu-after-black-1.png
+            output/vfu-after-white-2.png
+            output/vfu-after-auto-3.png
             output/apktool-build.log
             output/original-selector-diagnostics.txt
             output/original-selector-deep-diagnostics.txt
