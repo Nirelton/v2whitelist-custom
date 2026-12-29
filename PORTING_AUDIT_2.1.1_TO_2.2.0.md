@@ -18,6 +18,7 @@ JADX inventory: 210 project Java source files in 2.1.1, 260 in 2.2.0 (approximat
 Confirmed in the release notes and visible in the decompiled package:
 
 - Built-in Cloudflare WARP enrollment/generation, configuration synchronization and background setup (`warp/WarpGenerator`, `WarpSync`, `WarpSetupWorker`).
+- `WarpConfig` builds an AmneziaWG-style WARP config and recognises WireGuard/AmneziaWG protocol profiles for WARP identity matching. This is not yet proof that arbitrary external `.conf` files can be imported as general AmneziaWG tunnels.
 - Refresh-all subscriptions action.
 - Own-server priority independent of ping, with subscription servers available as fallback / Google-Gemini route.
 - Reworked server measurement and selection; new `ServerRace` and Google region verification.
@@ -104,6 +105,17 @@ Status meanings:
 - 2.2.0 adds a complete `warp` package; old custom WARP storage/selector assumptions overlap with native code.
 - New route/DNS/Google-region logic is present.
 - The Compose/runtime ABI and synthetic class mapping must be re-read from 2.2.0 itself. Never copy old smali register numbers or generated class names blindly.
+
+## Known failure modes from the 2.1.1 selector experiments
+
+Do not carry over the injected Compose helper or its ABI normalizer as a generic solution. The 2.1.1/host Compose runtime mismatch produced:
+- `NoSuchFieldError` for stripped `Modifier.Companion` singleton fields.
+- `NoClassDefFoundError` for `androidx.compose.foundation.BackgroundKt`.
+- `VerifyError` in the injected `ModeHitArea` callback.
+- `NoSuchFieldError` for `TextAlign.Companion` during `FourModeSwitchContent`.
+- Multiple Apktool/Smali failures from invalid register encodings, invoke ranges and malformed generated instructions.
+
+Some later CI failures were in emulator navigation/onboarding automation rather than the APK build itself. A green build or successful launch did not prove that the selector's taps selected the correct mode. The user ultimately reported the current buttons as non-working. On 2.2.0, start from stock Compose code and only add the minimum approved UI change after checking the new runtime's exact DEX ABI.
 
 ## Safe next-step boundary
 
