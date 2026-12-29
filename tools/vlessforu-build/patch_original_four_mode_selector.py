@@ -250,11 +250,13 @@ hit_area = r""".class public final Lcom/vlessforu/vpn/ui/ModeHitArea;
 
 .method public static final show(ILandroidx/compose/ui/Modifier;Landroidx/compose/runtime/GapComposer;I)V
     .locals 18
+    move/from16 v15, p0
+    move-object/from16 v3, p1
     new-instance v0, Landroidx/compose/foundation/layout/LayoutWeightElement;
     const/high16 v1, 0x3f000000    # 0.5f
     const/4 v2, 0x1
     invoke-direct {v0, v1, v2}, Landroidx/compose/foundation/layout/LayoutWeightElement;-><init>(FZ)V
-    invoke-interface {v0, p1}, Landroidx/compose/ui/Modifier;->then(Landroidx/compose/ui/Modifier;)Landroidx/compose/ui/Modifier;
+    invoke-interface {v0, v3}, Landroidx/compose/ui/Modifier;->then(Landroidx/compose/ui/Modifier;)Landroidx/compose/ui/Modifier;
     move-result-object v0
     sget-object v1, Landroidx/compose/foundation/layout/SizeKt;->FillWholeMaxHeight:Landroidx/compose/foundation/layout/FillElement;
     invoke-interface {v0, v1}, Landroidx/compose/ui/Modifier;->then(Landroidx/compose/ui/Modifier;)Landroidx/compose/ui/Modifier;
@@ -262,7 +264,7 @@ hit_area = r""".class public final Lcom/vlessforu/vpn/ui/ModeHitArea;
 
     # Preserve the exact clickable overload and callback register from working #539.
     new-instance v1, Lcom/vlessforu/vpn/ui/ModeSelectAction;
-    invoke-direct {v1, p0}, Lcom/vlessforu/vpn/ui/ModeSelectAction;-><init>(I)V
+    invoke-direct {v1, v15}, Lcom/vlessforu/vpn/ui/ModeSelectAction;-><init>(I)V
     const/4 v2, 0x0
     const/4 v3, 0x0
     move-object v4, v1
@@ -273,17 +275,17 @@ hit_area = r""".class public final Lcom/vlessforu/vpn/ui/ModeHitArea;
     move-object v1, v0
 
     # Text label is drawn inside the same already-clickable quarter.
-    if-nez p0, :mode_label_not_warp
+    if-nez v15, :mode_label_not_warp
     const-string v0, "WARP"
     goto :mode_label_ready
     :mode_label_not_warp
     const/4 v2, 0x1
-    if-ne p0, v2, :mode_label_not_black
+    if-ne v15, v2, :mode_label_not_black
     const-string v0, "BLACK"
     goto :mode_label_ready
     :mode_label_not_black
     const/4 v2, 0x2
-    if-ne p0, v2, :mode_label_auto
+    if-ne v15, v2, :mode_label_auto
     const-string v0, "WHITE"
     goto :mode_label_ready
     :mode_label_auto
