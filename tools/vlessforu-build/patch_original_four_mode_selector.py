@@ -226,9 +226,16 @@ hit_actions = r""".class public final Lcom/vlessforu/vpn/ui/ModeSelectAction;
 .end method
 
 .method public bridge synthetic invoke()Ljava/lang/Object;
-    .locals 1
+    .locals 2
     iget v0, p0, Lcom/vlessforu/vpn/ui/ModeSelectAction;->index:I
+    # WARP is a no-op until at least one separate WARP profile exists.
+    if-nez v0, :mode_action_apply
+    invoke-static {}, Lcom/vlessforu/vpn/data/WarpProfile;->hasAny()Z
+    move-result v1
+    if-eqz v1, :mode_action_done
+    :mode_action_apply
     invoke-static {v0}, Lcom/vlessforu/vpn/data/ModeState;->applyMode(I)V
+    :mode_action_done
     sget-object v0, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;
     return-object v0
 .end method
@@ -453,7 +460,9 @@ if "WarpModeToggle;->Show" in layout or "AutoModeToggle;->Show" in layout:
 
 # Fail closed on the exact visual-only four-position implementation.
 assert "ModeState;->getMode()I" in server_path.read_text(encoding="utf-8")
-assert "ModeState;->applyMode(I)V" in (smali / "com/vlessforu/vpn/ui/ModeSelectAction.smali").read_text(encoding="utf-8")
+action_text = (smali / "com/vlessforu/vpn/ui/ModeSelectAction.smali").read_text(encoding="utf-8")
+assert "ModeState;->applyMode(I)V" in action_text
+assert "WarpProfile;->hasAny()Z" in action_text
 assert content_path.read_text(encoding="utf-8").count("ModeHitArea;->show") == 4
 hit_text = (smali / "com/vlessforu/vpn/ui/ModeHitArea.smali").read_text(encoding="utf-8")
 assert "clickable-oSLSa3U$default" in hit_text
