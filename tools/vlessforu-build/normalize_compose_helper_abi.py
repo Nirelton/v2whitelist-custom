@@ -94,6 +94,32 @@ for path in files:
 
     normalized_composite_hash += composite_hash_count
 
+    # The target APK strips the ComposablesKt currentCompositeKeyHash facade.
+    # This value is tooling/group metadata for the injected selector, not
+    # persisted app state. Preserve the call result register with a zero hash.
+    key_hash_lines = source.splitlines()
+    composite_key_hash_count = 0
+    i = 0
+    while i < len(key_hash_lines):
+        if "Landroidx/compose/runtime/ComposablesKt;->getCurrentCompositeKeyHash(Landroidx/compose/runtime/GapComposer;I)I" not in key_hash_lines[i]:
+            i += 1
+            continue
+        j = i + 1
+        while j < len(key_hash_lines) and not key_hash_lines[j].strip():
+            j += 1
+        if j >= len(key_hash_lines):
+            raise SystemExit("FAIL: currentCompositeKeyHash call has no result")
+        result = re.match(r"\\s*move-result\\s+(v\\d+|p\\d+)\\s*$", key_hash_lines[j])
+        if not result:
+            raise SystemExit("FAIL: unexpected currentCompositeKeyHash result: " + key_hash_lines[j])
+        key_hash_lines[i] = "    const/16 " + result.group(1) + ", 0x0"
+        for k in range(i + 1, j + 1):
+            key_hash_lines[k] = ""
+        composite_key_hash_count += 1
+        i = j + 1
+    source = "\\n".join(key_hash_lines) + ("\\n" if source.endswith("\\n") else "")
+    normalized_composite_hash += composite_key_hash_count
+
     # The target GapComposer exposes its current locals through
     # currentCompositionLocalScope(), returning the concrete map subtype.
     local_map_needle = "Landroidx/compose/runtime/GapComposer;->getCurrentCompositionLocalMap()Landroidx/compose/runtime/CompositionLocalMap;"
