@@ -129,8 +129,7 @@ def detect_selected_segment(path, points):
     luminance = [(r * 299 + g * 587 + b * 114) // 1000 for r, g, b in colors]
     ranked = sorted(range(4), key=lambda index: luminance[index])
     if luminance[ranked[1]] - luminance[ranked[0]] < 35:
-        raise SystemExit("FAIL: selected indicator is not visually distinguishable: "
-                         + repr(colors))
+        return None
     return ranked[0]
 
 def assert_app_alive(stage):
@@ -183,16 +182,28 @@ points = {
     "WHITE": (638, 317),
     "AUTO": (771, 317),
 }
+# Continue may dismiss the first-run gate before the main screen has
+# finished its initial composition. Wait for the four-segment selector itself.
 time.sleep(3)
 assert_app_alive("first-run dismissal")
-screenshot("vfu-selector-screen.png")
-initial_mode = detect_selected_segment(out / "vfu-selector-screen.png", points)
+initial_mode = None
+for attempt in range(15):
+    screenshot("vfu-selector-screen.png")
+    initial_mode = detect_selected_segment(out / "vfu-selector-screen.png", points)
+    if initial_mode is not None:
+        break
+    time.sleep(2)
+    assert_app_alive("waiting for four-mode selector")
+if initial_mode is None:
+    raise SystemExit("FAIL: four-mode selector did not appear after first-run dismissal")
 
 # No WARP profile exists in a clean hosted emulator.
 tap(points["WARP"], "WARP disabled guard")
 time.sleep(2)
 screenshot("vfu-after-warp-disabled.png")
 after_warp = detect_selected_segment(out / "vfu-after-warp-disabled.png", points)
+if after_warp is None:
+    raise SystemExit("FAIL: selector disappeared after WARP tap")
 if after_warp != initial_mode:
     raise SystemExit("FAIL: WARP changed mode without an imported profile")
 
