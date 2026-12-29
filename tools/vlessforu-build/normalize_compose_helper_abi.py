@@ -257,6 +257,8 @@ for path in files:
         )
         for k in range(i + 1, j + 1):
             inserting_lines[k] = ""
+        # The static accessor returns the boolean, so retain its result move.
+        inserting_lines[j] = "    move-result " + result.group(1)
         inserting_count += 1
         i = j + 1
     source = "\n".join(inserting_lines) + ("\n" if source.endswith("\n") else "")
