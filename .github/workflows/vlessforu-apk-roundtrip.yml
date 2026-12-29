@@ -664,6 +664,8 @@ jobs:
                   for n in range(max(0, i-3), min(len(lines), i+4)):
                       print(f"{n+1}: {lines[n]}")
           PY
+          echo "===== HELPER INVALID REGISTER CONTEXTS ====="
+          nl -ba output/decoded/smali/com/vlessforu/vpn/ui/components/ModeSwitchHelperKt.smali | sed -n '526,538p;1096,1108p'
           set +e
           export JAVA_OPTS="-Xmx2g"
           apktool b --verbose --jobs 1 --aapt "$RUNNER_TEMP/aapt2" output/decoded -o output/vlessforu-custom-unsigned.apk > output/apktool-build.log 2>&1
