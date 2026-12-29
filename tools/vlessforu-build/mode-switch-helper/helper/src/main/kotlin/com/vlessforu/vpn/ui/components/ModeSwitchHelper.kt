@@ -50,7 +50,7 @@ fun FourModeSwitchContent(
                     else -> idleText
                 },
                 maxLines = 1,
-                textAlign = TextAlign.Center,
+                textAlign = TextAlign(0),
             )
             }
         },
