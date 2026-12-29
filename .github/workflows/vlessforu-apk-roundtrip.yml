@@ -488,7 +488,7 @@ jobs:
           assert "MainViewModel;->reconnectIfConnected" in state and "MainViewModel;->resetServerChoice()V" in state, "Connected VPN is not reselected and reconnected after a mode change"
           assert "FourModeSwitchContent" in helper and all(x in helper for x in ('"WARP"', '"BLACK"', '"WHITE"', '"AUTO"')), "Native selector labels are incomplete"
           helper_source = Path("tools/vlessforu-build/mode-switch-helper/helper/src/main/kotlin/com/vlessforu/vpn/ui/components/ModeSwitchHelper.kt").read_text(encoding="utf-8")
-          assert "pointerInput" in helper_source and "detectTapGestures" in helper_source and "Layout(" in helper_source and "baseWidth = width / selectorLabels.size" in helper_source and "placeable.place(baseWidth * index, 0)" in helper_source, "Native selector is missing independent equal-width pointer-tap segments"
+          assert "pointerInput" in helper_source and "PointerInputEventHandler" in helper_source and "detectTapGestures" in helper_source and "Layout(" in helper_source and "baseWidth = width / selectorLabels.size" in helper_source and "placeable.place(baseWidth * index, 0)" in helper_source, "Native selector is missing independent equal-width PointerInputEventHandler segments"
           assert "Dp;->constructor-impl" not in helper, "Helper calls a Dp inline constructor that R8 strips from the target APK"
           assert "TextUnit;->constructor-impl" not in helper, "Helper calls a TextUnit inline constructor that R8 may strip from the target APK"
           store = next(root.glob("smali*/com/vlessforu/vpn/data/SubscriptionFilterStore.smali")).read_text(encoding="utf-8")
