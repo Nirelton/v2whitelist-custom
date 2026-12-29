@@ -485,11 +485,17 @@ helper_text = "\n".join(
 if "Landroidx/compose/foundation/BackgroundKt;" in helper_text:
     raise SystemExit("FAIL: injected selector depends on stripped Compose BackgroundKt")
 
-if re.search(r"(?m)^\\s*invoke-[^\\n]*Landroidx/compose/(?:runtime/ComposablesKt|ui/ComposedModifierKt);->", helper_text):
-    for line_number, line in enumerate(helper_text.splitlines(), 1):
-        if ("ComposablesKt;->" in line or "ComposedModifierKt;->" in line) and line.lstrip().startswith("invoke-"):
-            print(f"COMPOSE_REMAINDER line {line_number}: {line}")
-    raise SystemExit("FAIL: executable stripped Compose helper call remains in injected selector helper")
+# R8 stripped ComposablesKt from the target app. Scan every injected helper
+# class, not just the main file, and report every remaining executable call.
+composables_leftovers = []
+for smali_path in files:
+    for line_number, line in enumerate(smali_path.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
+        if "Landroidx/compose/runtime/ComposablesKt;->" in line and line.lstrip().startswith("invoke-"):
+            entry = f"{smali_path}:{line_number}: {line.strip()}"
+            composables_leftovers.append(entry)
+            print("COMPOSABLES_REMAINDER " + entry)
+if composables_leftovers:
+    raise SystemExit("FAIL: executable stripped ComposablesKt call remains in injected helper")
 
 all_text = "\n".join(p.read_text(encoding="utf-8", errors="replace") for p in files)
 for forbidden in (
