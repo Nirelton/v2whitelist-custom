@@ -3,16 +3,15 @@
 package com.vlessforu.vpn.ui.components
 
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.PointerInputEventHandler
+import androidx.compose.ui.text.style.TextAlign
 
 private val selectorLabels = listOf("WARP", "BLACK", "WHITE", "AUTO")
 
@@ -37,25 +36,22 @@ fun FourModeSwitchContent(
             selectorLabels.forEachIndexed { index, label ->
             val enabled = index != 0 || warpEnabled
             val selected = modeIndex == index
-            Box(
+            Text(
+                text = label,
                 modifier = Modifier.pointerInput(
                     index * 2 + if (enabled) 1 else 0,
                     PointerInputEventHandler {
                         detectTapGestures { if (enabled) onModeSelected(index) }
                     },
                 ),
-                contentAlignment = BiasAlignment(0f, 0f),
-            ) {
-                Text(
-                    text = label,
-                    color = when {
-                        !enabled -> disabledText
-                        selected -> selectedText
-                        else -> idleText
-                    },
-                    maxLines = 1,
-                )
-            }
+                color = when {
+                    !enabled -> disabledText
+                    selected -> selectedText
+                    else -> idleText
+                },
+                maxLines = 1,
+                textAlign = TextAlign.Center,
+            )
             }
         },
     ) { measurables, constraints ->
@@ -64,11 +60,18 @@ fun FourModeSwitchContent(
         val baseWidth = width / selectorLabels.size
         val placeables = measurables.mapIndexed { index, measurable ->
             val childWidth = if (index == selectorLabels.lastIndex) width - baseWidth * index else baseWidth
-            measurable.measure(Constraints.fixed(childWidth, height))
+            measurable.measure(
+                Constraints(
+                    minWidth = childWidth,
+                    maxWidth = childWidth,
+                    minHeight = 0,
+                    maxHeight = height,
+                )
+            )
         }
         layout(width, height) {
             placeables.forEachIndexed { index, placeable ->
-                placeable.place(baseWidth * index, 0)
+                placeable.place(baseWidth * index, (height - placeable.height) / 2)
             }
         }
     }
