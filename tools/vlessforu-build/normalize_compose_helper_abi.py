@@ -497,6 +497,15 @@ for smali_path in files:
 if composables_leftovers:
     raise SystemExit("FAIL: executable stripped ComposablesKt call remains in injected helper")
 
+# Also expose non-invocation references (method descriptors, annotations,
+# class literals). ART can fail to resolve a missing class before reaching
+# an explicit invoke instruction.
+for smali_path in files:
+    smali_lines = smali_path.read_text(encoding="utf-8", errors="replace").splitlines()
+    for line_number, line in enumerate(smali_lines, 1):
+        if "ComposablesKt" in line:
+            print(f"COMPOSABLES_CLASS_REFERENCE {smali_path}:{line_number}: {line.strip()}")
+
 all_text = "\n".join(p.read_text(encoding="utf-8", errors="replace") for p in files)
 for forbidden in (
     "Landroidx/compose/runtime/Composer;",
