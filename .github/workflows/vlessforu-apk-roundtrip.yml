@@ -8,6 +8,7 @@ on:
       - vlessforu-mod
       - rework/from-user-confirmed-539
       - fix/from-build-744
+      - rework/clean-four-mode-744
     paths:
       - ".github/workflows/vlessforu-apk-roundtrip.yml"
       - "tools/vlessforu-build/**"
