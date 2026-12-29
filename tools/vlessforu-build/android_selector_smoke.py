@@ -148,6 +148,18 @@ else:
 retry_count = 0
 ready = False
 for attempt in range(20):
+    restart_node, restart_point = find_node(root, ["Restart the app", "Restart"])
+    if restart_node is not None:
+        tap(restart_point, "restart to apply updated subscription")
+        # Android may briefly terminate and relaunch the app.
+        for _ in range(15):
+            if run(["adb", "shell", "pidof", APP], timeout=10, capture=True).stdout.strip():
+                break
+            time.sleep(2)
+        time.sleep(5)
+        root = dump_ui("vfu-selector-window.xml")
+        ready = True
+        break
     node, point = find_node(root, ["Continue without restarting", "Continue", "Get started"])
     if node is not None:
         tap(point, "continue first-run screen")
