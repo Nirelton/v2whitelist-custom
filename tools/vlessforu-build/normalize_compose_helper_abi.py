@@ -109,7 +109,7 @@ for path in files:
             j += 1
         if j >= len(key_hash_lines):
             raise SystemExit("FAIL: currentCompositeKeyHash call has no result")
-        result = re.match(r"\\s*move-result\\s+(v\\d+|p\\d+)\\s*$", key_hash_lines[j])
+        result = re.match(r"\s*move-result\s+(v\d+|p\d+)\s*$", key_hash_lines[j])
         if not result:
             raise SystemExit("FAIL: unexpected currentCompositeKeyHash result: " + key_hash_lines[j])
         key_hash_lines[i] = "    const/16 " + result.group(1) + ", 0x0"
@@ -117,7 +117,7 @@ for path in files:
             key_hash_lines[k] = ""
         composite_key_hash_count += 1
         i = j + 1
-    source = "\\n".join(key_hash_lines) + ("\\n" if source.endswith("\\n") else "")
+    source = "\n".join(key_hash_lines) + ("\n" if source.endswith("\n") else "")
     normalized_composite_hash += composite_key_hash_count
 
     # The target GapComposer exposes its current locals through
