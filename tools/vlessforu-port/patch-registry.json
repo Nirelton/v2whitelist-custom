@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "policy": "No historical patch is ported by default. Require explicit feature approval and a 2.2.0-specific adapter.",
+  "items": [
+    {
+      "id": "custom-app-identity",
+      "scope": "manifest/resources/update metadata",
+      "status": "candidate",
+      "evidence": "2.1.1 CI build/signature/runtime launch; no known user-visible regression",
+      "port_to_2_2_0": "yes-after-preflight",
+      "notes": "Preserve com.vlessforu.vpn.custom, VFU, UI 3.1.c, Android 3.1.1, versionCode 311. Recheck providers, authorities and native specialUse declaration."
+    },
+    {
+      "id": "stock-mode-button-labels-and-four-mode-selector",
+      "scope": "Compose UI and mode callbacks",
+      "status": "deferred",
+      "evidence": "User observed blank clickable targets but reported mode mapping drift; later labelled variants were non-responsive",
+      "port_to_2_2_0": "no",
+      "notes": "Explicitly defer four-position selector. Preserve only as historical reference."
+    },
+    {
+      "id": "refresh-all-subscriptions",
+      "scope": "subscription refresh",
+      "status": "superseded",
+      "evidence": "2.1.1 patch existed; 2.2.0 upstream release already refreshes all subscriptions from the main update action",
+      "port_to_2_2_0": "no",
+      "notes": "Test upstream behaviour first; do not duplicate it."
+    },
+    {
+      "id": "yandex-translation-captcha-fallback",
+      "scope": "subscription networking",
+      "status": "unverified",
+      "evidence": "CI patch/build checks only; real URL/network fallback not confirmed",
+      "port_to_2_2_0": "approval-and-network-test-required",
+      "notes": "Do not port automatically."
+    },
+    {
+      "id": "builtin-feed-url-and-first-run-refresh",
+      "scope": "subscription networking/onboarding",
+      "status": "unverified",
+      "evidence": "Static checks only; upstream 2.2.0 changed first-run flow and refresh behaviour",
+      "port_to_2_2_0": "approval-and-diff-required",
+      "notes": "Re-evaluate against native 2.2.0 implementation."
+    },
+    {
+      "id": "all-subscriptions-scan-pool-and-per-source-switches",
+      "scope": "scanner/repository/subscription state",
+      "status": "excluded",
+      "evidence": "Static assertions only; no reliable user-device end-to-end confirmation",
+      "port_to_2_2_0": "no",
+      "notes": "Scanner logic is out of scope; preserve upstream 2.2.0 scanner."
+    },
+    {
+      "id": "custom-warp-store-and-warp-mode",
+      "scope": "WARP profile storage/selection/UI",
+      "status": "superseded-or-unverified",
+      "evidence": "Historical custom implementation not established as user-tested; 2.2.0 has native WarpGenerator/WarpSync",
+      "port_to_2_2_0": "no-as-is",
+      "notes": "Inspect native WARP flow first; only add a missing capability if explicitly requested."
+    },
+    {
+      "id": "local-tunnel-delete-ui",
+      "scope": "subscription/profile UI",
+      "status": "CI-only",
+      "evidence": "Static/compile/emulator checks; no user-device confirmation",
+      "port_to_2_2_0": "approval-required",
+      "notes": "Re-map against 2.2.0 list-row composables before any change."
+    },
+    {
+      "id": "reconnect-watchdog-backoff-changes",
+      "scope": "VPN service/network recovery",
+      "status": "unverified",
+      "evidence": "Structural checks only; no sustained real-network validation",
+      "port_to_2_2_0": "no-as-is",
+      "notes": "Only address a reproduced 2.2.0 defect with a narrow version-specific patch."
+    },
+    {
+      "id": "telegram-promo-ui-removal",
+      "scope": "UI",
+      "status": "CI-only",
+      "evidence": "Static patch checks; not confirmed as a requested/verified feature",
+      "port_to_2_2_0": "approval-required",
+      "notes": "Optional cosmetic change only."
+    }
+  ]
+}
