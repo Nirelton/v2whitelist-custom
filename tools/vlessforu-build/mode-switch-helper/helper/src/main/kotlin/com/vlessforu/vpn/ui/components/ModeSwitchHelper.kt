@@ -12,6 +12,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.PointerInputEventHandler
 
 private val selectorLabels = listOf("WARP", "BLACK", "WHITE", "AUTO")
 
@@ -37,9 +38,12 @@ fun FourModeSwitchContent(
             val enabled = index != 0 || warpEnabled
             val selected = modeIndex == index
             Box(
-                modifier = Modifier.pointerInput(index * 2 + if (enabled) 1 else 0) {
-                    detectTapGestures { if (enabled) onModeSelected(index) }
-                },
+                modifier = Modifier.pointerInput(
+                    index * 2 + if (enabled) 1 else 0,
+                    PointerInputEventHandler { pointerScope ->
+                        pointerScope.detectTapGestures { if (enabled) onModeSelected(index) }
+                    },
+                ),
                 contentAlignment = BiasAlignment(0f, 0f),
             ) {
                 Text(
