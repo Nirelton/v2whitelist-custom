@@ -37,7 +37,7 @@ def node_text(node):
     return (node.attrib.get("text", "") + " " + node.attrib.get("content-desc", "")).strip()
 
 def bounds_center(node):
-    m = re.fullmatch(r"\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]", node.attrib.get("bounds", ""))
+    m = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", node.attrib.get("bounds", ""))
     if not m:
         return None
     x1, y1, x2, y2 = map(int, m.groups())
