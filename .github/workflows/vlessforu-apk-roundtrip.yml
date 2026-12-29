@@ -651,7 +651,7 @@ jobs:
           cp "$ANDROID_HOME/build-tools/35.0.0/aapt2" "$RUNNER_TEMP/aapt2"
           chmod +x "$RUNNER_TEMP/aapt2"
           echo "===== HELPER SMALI AROUND HIGH-REGISTER ASSEMBLER FAILURES ====="
-          nl -ba output/decoded/smali/com/vlessforu/vpn/ui/components/ModeSwitchHelperKt.smali | sed -n '526,538p;1096,1108p'
+          nl -ba output/decoded/smali/com/vlessforu/vpn/ui/components/ModeSwitchHelperKt.smali | sed -n '470,545p;1055,1120p'
           echo "===== ServerRepository.smali around generated assembler diagnostics ====="
           nl -ba output/decoded/smali/com/vlessforu/vpn/data/ServerRepository.smali | sed -n '3615,3690p'
           echo "===== ServerRepository exception region inventory ====="
