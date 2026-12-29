@@ -236,7 +236,12 @@ for path in files:
         if not match:
             i += 1
             continue
-        receiver = match.group(1).strip().split(",")[0].strip()
+        receiver_match = re.match(r"(v\d+|p\d+)", match.group(1).strip())
+        if not receiver_match:
+            raise SystemExit("FAIL: cannot parse GapComposer getInserting receiver register")
+        # A one-argument invoke-virtual/range is encoded as {vN .. vN};
+        # the field load needs the single receiver register, not the range text.
+        receiver = receiver_match.group(1)
         j = i + 1
         while j < len(inserting_lines) and not inserting_lines[j].strip():
             j += 1
@@ -264,7 +269,10 @@ for path in files:
         invoke_regs = re.search(r"\{([^}]+)\}", lines[i])
         if not invoke_regs:
             raise SystemExit("FAIL: cannot parse GapComposer getInserting receiver")
-        receiver = invoke_regs.group(1).split(",")[0].strip()
+        receiver_match = re.match(r"(v\d+|p\d+)", invoke_regs.group(1).strip())
+        if not receiver_match:
+            raise SystemExit("FAIL: cannot parse GapComposer getInserting receiver register")
+        receiver = receiver_match.group(1)
         j = i + 1
         while j < len(lines) and (not lines[j].strip() or lines[j].strip().startswith(".")):
             j += 1
