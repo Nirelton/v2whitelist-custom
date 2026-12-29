@@ -81,7 +81,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          gradle -p tools/vlessforu-build/mode-switch-helper :helper:assembleRelease --no-daemon
+          gradle -p tools/vlessforu-build/mode-switch-helper :helper:assembleRelease --no-daemon -Pandroid.useAndroidX=true
           mkdir -p output/helper-dex
           unzip -p tools/vlessforu-build/mode-switch-helper/helper/build/outputs/aar/helper-release.aar classes.jar > output/mode-helper.jar
           test -s output/mode-helper.jar
