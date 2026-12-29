@@ -138,28 +138,44 @@ def assert_app_alive(stage):
     if p.returncode != 0 or not p.stdout.strip():
         raise SystemExit("FAIL: VFU process died after " + stage)
 
-# First-run onboarding may need the bundled feed retry before the main screen appears.
+# First-run onboarding waits for the bundled subscription. The network may
+# initially be slow, so keep polling until the Continue/Retry control appears
+# or the four-mode selector itself becomes visible.
 pre_ui = out / "vfu-home-window.xml"
 if pre_ui.is_file():
     root = ET.parse(pre_ui).getroot()
 else:
     root = dump_ui("vfu-onboarding-window.xml")
-for attempt in range(5):
+retry_count = 0
+ready = False
+for attempt in range(20):
     node, point = find_node(root, ["Continue without restarting", "Continue", "Get started"])
     if node is not None:
         tap(point, "continue first-run screen")
         time.sleep(5)
+        root = dump_ui("vfu-selector-window.xml")
+        ready = True
         break
     retry_node, retry_point = find_node(root, ["Try again"])
-    if retry_node is None:
-        print("INFO: no first-run gate or retry control present")
+    if retry_node is not None:
+        retry_count += 1
+        if retry_count > 5:
+            raise SystemExit("FAIL: built-in subscription did not update after five retries")
+        tap(retry_point, "retry built-in subscription " + str(retry_count))
+        time.sleep(8)
+        root = dump_ui("vfu-onboarding-window.xml")
+        continue
+    all_text = " ".join(node_text(n) for n in root.iter("node")).casefold()
+    if "loading servers" in all_text or "fetching the configuration" in all_text:
+        time.sleep(5)
+        root = dump_ui("vfu-onboarding-window.xml")
+        continue
+    if all(label.casefold() in all_text for label in ("WARP", "BLACK", "WHITE", "AUTO")):
+        ready = True
         break
-    tap(retry_point, "retry built-in subscription " + str(attempt + 1))
-    time.sleep(8)
-    root = dump_ui("vfu-onboarding-window.xml")
-else:
-    raise SystemExit("FAIL: built-in subscription did not update after five retries")
-
+    raise SystemExit("FAIL: neither onboarding controls nor the four-mode selector are visible")
+if not ready:
+    raise SystemExit("FAIL: first-run subscription screen stayed in loading state")
 # Pixel 2 AVD is 1080x1920; these are centers of the four visible quarters.
 points = {
     "WARP": (307, 317),
