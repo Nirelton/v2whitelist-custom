@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - vlessforu-mod
+      - analysis/v2.2.0
     paths:
       - ".github/workflows/vlessforu-apk-analysis.yml"
       - "tools/vlessforu-analysis/**"
@@ -25,9 +26,9 @@ jobs:
           set -euo pipefail
           mkdir -p input reports
           curl -fL --retry 3 \
-            "https://github.com/bobrinaw/vlessforu/releases/download/Client/v2.1.1.apk" \
-            -o input/vlessforu-v2.1.1.apk
-          echo "9df55d5cffb640c78e2d80e2d13c302426daa0593df4cf08b330bf3e97174f7d  input/vlessforu-v2.1.1.apk" | sha256sum -c -
+            "https://github.com/bobrinaw/vlessforu/releases/download/Client/v2.2.0.apk" \
+            -o input/vlessforu-v2.2.0.apk
+          echo "0b57c690a36dcfde6d130c2931063e6c6f4cf8d6397f85115d9dab74e0ec927f  input/vlessforu-v2.2.0.apk" | sha256sum -c -
 
       - name: Set up Java
         uses: actions/setup-java@v4
@@ -55,14 +56,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          APK=input/vlessforu-v2.1.1.apk
+          APK=input/vlessforu-v2.2.0.apk
           chmod +x tools/jadx/bin/jadx
           tools/jadx/bin/jadx --show-bad-code --deobf -d reports/jadx "$APK" 2>&1 | tee reports/jadx.log || true
           java -jar tools/apktool.jar d -f "$APK" -o reports/apktool 2>&1 | tee reports/apktool.log
           unzip -l "$APK" > reports/apk-contents.txt
           sha256sum "$APK" > reports/SHA256SUMS.txt
           {
-            echo "# VlessForU 2.1.1 package inspection"
+            echo "# VlessForU 2.2.0 package inspection"
             echo
             echo "## APK file"
             echo "- Size: $(stat -c%s "$APK") bytes"
@@ -80,7 +81,7 @@ jobs:
       - name: Upload analysis artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: vlessforu-2.1.1-analysis
+          name: vlessforu-2.2.0-analysis
           path: reports/
           compression-level: 6
           retention-days: 14
