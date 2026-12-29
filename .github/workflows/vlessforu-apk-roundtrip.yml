@@ -193,7 +193,7 @@ jobs:
           grep -F 'refreshSubscription$default' output/decoded/smali*/com/vlessforu/vpn/ui/MainActivityKt*ExternalSyntheticLambda25.smali >/dev/null
           grep -F -A1 'check-cast v6, Ljava/lang/String;' output/decoded/smali*/com/vlessforu/vpn/ui/MainViewModel\$\$ExternalSyntheticLambda1.smali | grep -F 'const-string v7, "__refresh_all__"' >/dev/null
           # Validate WARP/VPN control order, unique pool IDs, WARP auto-select, and source-safe ping persistence.
-          python3 -m py_compile tools/vlessforu-build/patch_warp_mode.py tools/vlessforu-build/patch_scan_all.py tools/vlessforu-build/patch_scan_coordinator.py tools/vlessforu-build/patch_warp_ui_controls.py tools/vlessforu-build/patch_all_servers_semantics.py tools/vlessforu-build/patch_virtual_all_servers.py tools/vlessforu-build/patch_original_four_mode_selector.py tools/vlessforu-build/patch_mode_744_fixes.py
+          python3 -m py_compile tools/vlessforu-build/patch_warp_mode.py tools/vlessforu-build/patch_scan_all.py tools/vlessforu-build/patch_scan_coordinator.py tools/vlessforu-build/patch_warp_ui_controls.py tools/vlessforu-build/patch_all_servers_semantics.py tools/vlessforu-build/patch_virtual_all_servers.py tools/vlessforu-build/patch_original_four_mode_selector.py
           if grep -F 'WarpModeToggle;->Show' output/decoded/smali*/com/vlessforu/vpn/ui/components/ModeBarKt\$\$ExternalSyntheticLambda0.smali; then
             echo "WARP toggle is still inside the filter/+ row" >&2
             exit 1
@@ -324,8 +324,6 @@ jobs:
           # Apply the four-position selector and connect its four direct hit targets to the existing mode stores.
           python3 -m py_compile tools/vlessforu-build/patch_original_four_mode_selector.py
           python3 tools/vlessforu-build/patch_original_four_mode_selector.py output/decoded
-          python3 -m py_compile tools/vlessforu-build/patch_mode_744_fixes.py
-          python3 tools/vlessforu-build/patch_mode_744_fixes.py output/decoded
           python3 - <<'PY'
           from pathlib import Path
           root = Path("output/decoded")
@@ -343,10 +341,6 @@ jobs:
           assert "ModeState;->setOriginalCallback" in card and "invoke-static/range {p1 .. p1}" in card, "Original ViewModel callback is not retained safely"
           assert "ModeState;->setMode(I)V" in state and "SubscriptionFilterStore;->setMode(Ljava/lang/String;)V" in state, "Mode selection is not persisted"
           assert "WarpMode;->setEnabled(Z)V" in state, "WARP mode is not connected to the existing WARP engine"
-          assert "SubscriptionFilterStore;->setManualMode(Ljava/lang/String;)V" in state, "BLACK/WHITE do not set explicit manual mode"
-          assert "ServerRepository;->rebuildScanPool()V" in state, "Mode changes do not rebuild the filtered server pool"
-          assert "NetworkProbe;->clearManualOverride()V" in state, "AUTO does not clear the manual network override"
-          assert "ModeState;->reconnectIfConnected()V" in state, "AUTO/WARP reconnect path is missing"
           assert "WarpProfile;->hasAny()Z" in hit_area, "WARP is not disabled when no config exists"
           assert all(x in state for x in ('"warp"', '"blacklist"', '"whitelist"', '"auto"')), "Four mode mappings are incomplete"
           assert "getMode()Ljava/lang/String;" in (root / "smali/com/vlessforu/vpn/data/SubscriptionFilterStore.smali").read_text(encoding="utf-8"), "Persisted mode getter is missing"
