@@ -677,12 +677,7 @@ jobs:
             output/vfu-home-screen.png
             output/vfu-onboarding-window.xml
             output/vfu-selector-screen.png
-            output/vfu-after-warp-disabled.png
-            output/vfu-after-white-2.png
-            output/vfu-after-auto-3.png
-            output/vfu-after-black-1.png
-            output/vfu-after-white-2.png
-            output/vfu-after-auto-3.png
+            output/vfu-after-*.png
             output/apktool-build.log
             output/original-selector-diagnostics.txt
             output/original-selector-deep-diagnostics.txt
