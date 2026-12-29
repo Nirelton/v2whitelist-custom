@@ -100,6 +100,27 @@ jobs:
           apktool d -f input/vlessforu-original.apk -t android35 -o output/decoded
           java -jar output/baksmali.jar disassemble --api 35 -o output/decoded/smali output/helper-dex/classes.dex
           python3 tools/vlessforu-build/normalize_compose_helper_abi.py output/decoded/smali
+          # D8/baksmali may emit a range register list while retaining a non-range invoke opcode.
+          # Apktool's assembler rejects that syntax; canonicalize only those malformed invoke lines.
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          root = Path("output/decoded/smali")
+          fixed = 0
+          pattern = re.compile(r"^(\\s*)(invoke-(?:static|virtual|direct|interface|super))(?!/range)(\\s+)\\{([^}]*\\.\\.\\s*[^}]+)\\}(,.*)$")
+          for path in root.rglob("*.smali"):
+              lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+              changed = False
+              for i, line in enumerate(lines):
+                  m = pattern.match(line)
+                  if m:
+                      lines[i] = m.group(1) + m.group(2) + "/range" + m.group(3) + "{" + m.group(4) + "}" + m.group(5)
+                      fixed += 1
+                      changed = True
+              if changed:
+                  path.write_text("\\n".join(lines) + "\\n", encoding="utf-8")
+          print(f"Canonicalized {fixed} malformed invoke register ranges")
+          PY
           # Normalize stripped ComposeUiNode companion getters in every decoded DEX,
           # not only the injected helper. The upstream app has callsites too.
           python3 - <<'PY'
