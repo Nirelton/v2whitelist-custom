@@ -242,27 +242,91 @@ hit_area = r""".class public final Lcom/vlessforu/vpn/ui/ModeHitArea;
 .super Ljava/lang/Object;
 
 .method public static final show(ILandroidx/compose/ui/Modifier;Landroidx/compose/runtime/GapComposer;I)V
-    .locals 6
+    .locals 18
+    # Native Compose Text call: no separately compiled helper or runtime Companion lookup.
     new-instance v0, Landroidx/compose/foundation/layout/LayoutWeightElement;
-    const/high16 v1, 0x3f000000    # 0.5f
+    const/high16 v1, 0x3f000000
     const/4 v2, 0x1
     invoke-direct {v0, v1, v2}, Landroidx/compose/foundation/layout/LayoutWeightElement;-><init>(FZ)V
-    invoke-interface {v0, p1}, Landroidx/compose/ui/Modifier;->then(Landroidx/compose/ui/Modifier;)Landroidx/compose/ui/Modifier;
+    move-object/from16 v3, p1
+    invoke-interface {v0, v3}, Landroidx/compose/ui/Modifier;->then(Landroidx/compose/ui/Modifier;)Landroidx/compose/ui/Modifier;
     move-result-object v0
     sget-object v1, Landroidx/compose/foundation/layout/SizeKt;->FillWholeMaxHeight:Landroidx/compose/foundation/layout/FillElement;
     invoke-interface {v0, v1}, Landroidx/compose/ui/Modifier;->then(Landroidx/compose/ui/Modifier;)Landroidx/compose/ui/Modifier;
     move-result-object v0
-    new-instance v1, Lcom/vlessforu/vpn/ui/ModeSelectAction;
-    invoke-direct {v1, p0}, Lcom/vlessforu/vpn/ui/ModeSelectAction;-><init>(I)V
-    const/4 v2, 0x0
+
+    move/from16 v3, p0
+    move v6, v3
+    const/4 v1, 0x1
+    if-nez v3, :mode_hit_enabled_ready
+    invoke-static {}, Lcom/vlessforu/vpn/data/WarpProfile;->hasAny()Z
+    move-result v1
+    :mode_hit_enabled_ready
+    new-instance v2, Lcom/vlessforu/vpn/ui/ModeSelectAction;
+    invoke-direct {v2, v3}, Lcom/vlessforu/vpn/ui/ModeSelectAction;-><init>(I)V
     const/4 v3, 0x0
-    move-object v4, v1
-    const/4 v1, 0x0
+    move-object v4, v2
     const/16 v5, 0xf
+    if-eqz v1, :mode_hit_disabled
+    goto :mode_hit_click
+    :mode_hit_disabled
+    const/16 v5, 0xe
+    :mode_hit_click
     invoke-static/range {v0 .. v5}, Landroidx/compose/foundation/ImageKt;->clickable-oSLSa3U$default(Landroidx/compose/ui/Modifier;ZLjava/lang/String;Landroidx/compose/ui/semantics/Role;Lkotlin/jvm/functions/Function0;I)Landroidx/compose/ui/Modifier;
     move-result-object v0
-    move-object v1, p2
-    invoke-static {v1, v0}, Landroidx/compose/foundation/layout/OffsetKt;->Spacer(Landroidx/compose/runtime/GapComposer;Landroidx/compose/ui/Modifier;)V
+    move-object v1, v0
+
+    if-nez v6, :mode_label_not_warp
+    const-string v0, "WARP"
+    goto :mode_label_ready
+    :mode_label_not_warp
+    const/4 v2, 0x1
+    if-ne v6, v2, :mode_label_not_black
+    const-string v0, "BLACK"
+    goto :mode_label_ready
+    :mode_label_not_black
+    const/4 v2, 0x2
+    if-ne v6, v2, :mode_label_auto
+    const-string v0, "WHITE"
+    goto :mode_label_ready
+    :mode_label_auto
+    const-string v0, "AUTO"
+    :mode_label_ready
+    const-wide/16 v2, 0x0
+    const-wide/16 v4, 0x0
+    sget-object v6, Landroidx/compose/ui/text/font/FontWeight;->SemiBold:Landroidx/compose/ui/text/font/FontWeight;
+    move-object/from16 v7, p2
+    const-wide/16 v8, 0x0
+    new-instance v10, Landroidx/compose/ui/text/style/TextAlign;
+    const/4 v11, 0x3
+    invoke-direct {v10, v11}, Landroidx/compose/ui/text/style/TextAlign;-><init>(I)V
+    const-wide/16 v11, 0x0
+    const/4 v13, 0x0
+    const/4 v14, 0x0
+    const/4 v15, 0x0
+    const/16 v16, 0x0
+    sget-object v13, Landroidx/compose/material3/TypographyKt;->LocalTypography:Landroidx/compose/runtime/StaticProvidableCompositionLocal;
+    invoke-virtual {v7, v13}, Landroidx/compose/runtime/GapComposer;->consume(Landroidx/compose/runtime/ProvidableCompositionLocal;)Ljava/lang/Object;
+    move-result-object v13
+    check-cast v13, Landroidx/compose/material3/Typography;
+    iget-object v13, v13, Landroidx/compose/material3/Typography;->titleMedium:Landroidx/compose/ui/text/TextStyle;
+    move-object/from16 v17, v13
+    invoke-virtual {v7, v0}, Landroidx/compose/runtime/GapComposer;->changed(Ljava/lang/Object;)Z
+    move-result v20
+    const/4 v7, 0x0
+    const/4 v13, 0x0
+    move-object/from16 v18, p2
+    const v19, 0x180000
+    if-eqz v20, :mode_label_unchanged
+    const/16 v20, 0x4
+    goto :mode_label_flags
+    :mode_label_unchanged
+    const/16 v20, 0x2
+    :mode_label_flags
+    or-int v19, v19, v20
+    const/16 v20, 0x0
+    const v21, 0x1ffbe
+    invoke-static/range {v0 .. v21}, Landroidx/compose/material3/TextKt;->Text-Nvy7gAk(Ljava/lang/String;Landroidx/compose/ui/Modifier;JJLandroidx/compose/ui/text/font/FontWeight;Landroidx/compose/ui/text/font/SystemFontFamily;JLandroidx/compose/ui/text/style/TextAlign;JIZIILandroidx/compose/ui/text/TextStyle;Landroidx/compose/runtime/GapComposer;III)V
     return-void
 .end method
 """
@@ -401,6 +465,10 @@ if "WarpModeToggle;->Show" in layout or "AutoModeToggle;->Show" in layout:
 assert "ModeState;->getMode()I" in server_path.read_text(encoding="utf-8")
 assert "ModeState;->applyMode(I)V" in (smali / "com/vlessforu/vpn/ui/ModeSelectAction.smali").read_text(encoding="utf-8")
 assert content_path.read_text(encoding="utf-8").count("ModeHitArea;->show") == 4
+hit_text = (smali / "com/vlessforu/vpn/ui/ModeHitArea.smali").read_text(encoding="utf-8")
+assert "TextKt;->Text-Nvy7gAk" in hit_text
+assert all(f'"{label}"' in hit_text for label in ("WARP", "BLACK", "WHITE", "AUTO"))
+assert "WarpProfile;->hasAny()Z" in hit_text
 assert "0x40800000    # 4.0f" in content_path.read_text(encoding="utf-8")
 assert "ModeSwitchHelperKt" not in server_path.read_text(encoding="utf-8")
 print(f"PASS: four blank quarter hit areas installed; direct index selection; 1/4-width animated indicator; standalone WARP/Auto rows removed (WARP={warp_count}, Auto={auto_count}).")
