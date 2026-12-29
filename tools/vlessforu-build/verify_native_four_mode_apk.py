@@ -39,6 +39,7 @@ checks = [
     ("connected VPN is reselected and reconnected", "MainViewModel;->reconnectIfConnected" in state and "MainViewModel;->resetServerChoice()V" in state),
     ("all four labels are in the native helper", all(f'"{x}"' in helper for x in ("WARP", "BLACK", "WHITE", "AUTO"))),
     ("helper contains equal-width centered Layout segments", "Layout(" in helper_source and "baseWidth = width / selectorLabels.size" in helper_source and "placeable.place(baseWidth * index, (height - placeable.height) / 2)" in helper_source and "TextAlign.Center" in helper_source and "Box(" not in helper_source),
+    ("helper uses target Material3 Text ABI", "TextKt;->Text-Nvy7gAk" in helper),
     ("helper uses target PointerInputEventHandler overload", "pointerInput" in helper and "detectTapGestures" in helper and "PointerInputEventHandler" in helper_source and "Landroidx/compose/ui/input/pointer/PointerInputEventHandler;" in helper),
     ("helper does not depend on stripped Dp inline constructor", "Dp;->constructor-impl" not in helper),
     ("helper does not depend on stripped TextUnit inline constructor", "TextUnit;->constructor-impl" not in helper),
