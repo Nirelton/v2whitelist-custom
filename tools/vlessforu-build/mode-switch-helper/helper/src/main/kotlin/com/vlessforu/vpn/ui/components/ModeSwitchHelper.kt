@@ -2,7 +2,7 @@
 
 package com.vlessforu.vpn.ui.components
 
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -11,7 +11,6 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.pointer.pointerInput
 
 private val selectorLabels = listOf("WARP", "BLACK", "WHITE", "AUTO")
 
@@ -37,9 +36,7 @@ fun FourModeSwitchContent(
             val enabled = index != 0 || warpEnabled
             val selected = modeIndex == index
             Box(
-                modifier = Modifier.pointerInput(index, enabled) {
-                        detectTapGestures { if (enabled) onModeSelected(index) }
-                    },
+                modifier = Modifier.clickable(enabled = enabled) { onModeSelected(index) },
                 contentAlignment = BiasAlignment(0f, 0f),
             ) {
                 Text(
