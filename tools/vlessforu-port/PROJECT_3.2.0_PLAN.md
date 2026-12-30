@@ -32,7 +32,7 @@ Keep native tunnel/direct refresh routes. Add Yandex Translate as the final rout
 ### Stage 3 — conservative scan/reconnect optimization (in progress)
 - Stage 3A (BUILT): reduced the native failover backoff tiers from 0/5/15/30/60 seconds to 0/5/15 seconds. The retry coroutine, TUN lifecycle, selector and scanner architecture were not changed. APK is signed with the retained Stage 2 key; phone validation pending.
 - Stage 3B (STATIC AUDIT COMPLETE, NO PATCH): inspected the exact connect coroutine, startCoreLocked/stopCoreLocked, ensureTunnel and teardownLocked. The native implementation already preserves the existing TUN descriptor during server probing/switching when TunSpec is unchanged and HEV is running; ensureTunnel explicitly logs "Reusing existing TUN (server switch only)". Candidate core replacement is serialized under tunnelLock and the old core is stopped before starting the candidate core. Removing that stop would risk overlapping Xray controllers and local-port conflicts, so no Stage 3B code change is justified.
-- Stage 3C (inspection in progress): inspect ServerRace, per-candidate probe timeouts, gather/verify windows and retry scheduling. Only change a proven redundant delay or duplicate retry path; preserve single-flight generation guards and the current TUN reuse logic.
+- Stage 3C (BUILT CANDIDATE PENDING): source audit found the shared native DNS/Google probe semaphore was fixed at 6 permits. Raised it conservatively to 8, leaving URL test timeout (4 s), TUN lifecycle, retry coroutine and generation guards unchanged. This targets queued DNS/Google checks without shortening probe deadlines.
 
 
 ### Stage 5 — per-subscription scan toggles
@@ -64,3 +64,10 @@ Never describe STATIC, BUILT or LAUNCH as proof of feature behaviour.
 - Stage 3C source collection fix committed: `7a08af92abe1c6a98fb2f35b1b25756500d154fe`; switched from fragile grep path matching to exact filename matching across all smali roots.
 
 - Stage 3C workflow shell syntax corrected at `01cd3f22160b015621b02df10cc38d86b899400e`; exact class discovery now uses multiple simple `find -name` passes.
+
+
+## Stage 3C implementation evidence (2026-12-30)
+- Source inspection run: 52734133621; artifact: 18233644226.
+- `ServerTester.<clinit>` constructs `nativePermits` with 6 permits. Both `dnsTest` and `googleTest` acquire/release this shared semaphore. URL probe timeout remains 4000 ms; it was deliberately not reduced to avoid false negatives on unstable mobile networks.
+- Patch script: `tools/vlessforu-port/stage3c_probe_concurrency.py`; exact initializer check changes 6 to 8 and asserts one matching site.
+- Build workflow: `.github/workflows/vfu-320-stage3c-probe-concurrency-build.yml`; applies Stage2A + Stage2D + Stage3A + Stage3C from the immutable 2.2.0 APK and reuses the retained Stage2 signing key.
