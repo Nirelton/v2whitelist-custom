@@ -25,13 +25,12 @@ Create an Android-only VlessForU modification based on the original VlessForU 2.
 
 ## Approved feature scope and order
 1. Identity/version as above.
-2. Subscription refresh: try the primary method first; use Yandex only as fallback if primary update/connection fails. Avoid duplicate concurrent refreshes and races.
+2. Combined Stage 2: subscription refresh fallback plus Telegram promotion removal. Try the primary refresh method first; use Yandex only as fallback if the primary update/connection fails. Avoid duplicate concurrent refreshes and races. Remove Telegram ads, promotional dialogs and subscribe prompts where present, while preserving legitimate Telegram-related functionality and error/help links.
 3. Conservative scanner/reconnect improvements only:
    - remove 30 s and 60 s reconnect delay tiers if present;
    - preserve the currently working TUN while searching/reconnecting; do not tear it down before replacement is ready;
    - improve weak-network scan/reconnect reliability without broad rewrites.
-4. Remove Telegram ads/promos/popups asking the user to subscribe, wherever present.
-5. Multiple subscriptions with per-subscription enable/disable for scanning. Do not physically merge subscriptions. The visible server list must reflect sources participating in the current scan.
+4. Multiple subscriptions with per-subscription enable/disable for scanning. Do not physically merge subscriptions. The visible server list must reflect sources participating in the current scan.
 6. On subscription import/add, allow destination selection: whitelist, blacklist, or both.
 7. Four modes: WARP / BLACK / WHITE / AUTO. WARP configs must remain isolated from normal subscriptions/server lists. WARP mode scans/connects only WARP configs and preserves tunnel. BLACK/WHITE exclude WARP configs. AUTO follows native 2.2.0 behavior plus enabled subscriptions and optionally prioritized local configs. Visible server list must exactly match the scan candidate set.
 8. The four-position selector is deferred to the final stage. Do not reuse the old Compose helper or old selector implementation.
@@ -107,3 +106,11 @@ The above are warnings about approaches, not instructions to patch unrelated cod
 3. Extract and inspect manifest/resources/DEX/smali; record evidence.
 4. Implement Stage 1 identity only, build/sign/verify/launch, and produce a test APK.
 5. Continue one approved feature stage at a time, updating this file after each meaningful result.
+
+
+## Stage 2 scope update (2026-12-30)
+- User explicitly requested Telegram advertising removal to be bundled with the next stage rather than delivered separately.
+- Stage 2 now contains two tightly scoped changes: (a) primary subscription refresh with Yandex fallback only on primary failure/unavailability, with per-subscription results and duplicate/race protection; (b) removal of Telegram promotional UI, ads, subscribe prompts and promotional popups.
+- Preserve functional Telegram links/import/open actions and Telegram-related error/help guidance. Do not blanket-delete all Telegram strings or disable unrelated Telegram functionality.
+- Source inspection evidence from the exact 2.2.0 decoded resources: strings include `telegram_button`, `tg_subscribe`, and `tg_title`; these are candidates only. Their bytecode/UI call sites must be traced before patching. The presence of strings alone does not prove which screen/dialog uses them.
+- The current Stage 2 implementation is not yet started or built. Next action: inspect exact 2.2.0 subscription refresh call graph and Telegram promo UI call sites, then implement both in one Stage 2 patch/build.
