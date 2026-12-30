@@ -94,6 +94,25 @@ jobs:
           set -euo pipefail
           python3 tools/vlessforu-port/stage4a_warm_priority.py work/decoded | tee reports/STAGE4A_WARM_PRIORITY.txt
           grep -F "STAGE4A_WARM_PRIORITY_OK candidates=2->4; remaining scan pool and probe deadlines unchanged" reports/STAGE4A_WARM_PRIORITY.txt
+      - name: Inspect exact 2.2.0 subscription and scan UI call paths
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/vlessforu-build/diagnose_scan_and_subscription_ui.py work/decoded > reports/STAGE5_UI_DIAGNOSTICS.txt
+          python3 tools/vlessforu-build/diagnose_subscription_ui.py work/decoded > reports/STAGE6_ADD_FORM_DIAGNOSTICS.txt
+          cp work/subscription-row-full.txt reports/ || true
+          cp work/network-probe-diagnostics.txt reports/ || true
+          cp work/deep-scan-path-diagnostics.txt reports/ || true
+          cp work/main-refresh-diagnostics.txt reports/ || true
+          cp work/activity-refresh-diagnostics.txt reports/ || true
+          echo "SOURCE_DIAGNOSTICS_CAPTURED"
+      - name: Upload source diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: VFU-3.2.0-stage5-6-source-diagnostics
+          path: reports/
+          retention-days: 7
       - name: Apply Stage 5 per-subscription scan controls
         shell: bash
         run: |
