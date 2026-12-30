@@ -1,5 +1,4 @@
-name: VFU 3.2.0 Stage 3C scan and retry path inspection
-
+name: VFU 3.2.0 Stage 3C server race inspection
 on:
   push:
     branches:
@@ -7,10 +6,8 @@ on:
     paths:
       - ".github/workflows/vfu-320-stage3-reconnect-inspect.yml"
   workflow_dispatch:
-
 permissions:
   contents: read
-
 jobs:
   inspect:
     runs-on: ubuntu-latest
@@ -31,33 +28,30 @@ jobs:
           set -euo pipefail
           curl -fL --retry 4 --retry-all-errors "https://github.com/iBotPeaches/Apktool/releases/download/v3.0.3/apktool_3.0.3.jar" -o tools/apktool.jar
           java -jar tools/apktool.jar d -f work/base.apk -o work/decoded
-      - name: Trace scan and retry paths
+      - name: Collect exact scan classes
         shell: bash
         run: |
           set -euo pipefail
           ROOT=work/decoded
-          {
-            echo "## Reconnect and network observation symbols"
-            grep -R -n -i -E -C 6 'FAILOVER_BACKOFF|retryPending|retryAtMs|scheduleWake|wakeUp|holdAwake|NetworkProbe|connect\\$default|observe\\$2|registerDefaultNetworkCallback|NET_CAPABILITY_VALIDATED|onAvailable|onLost|disconnect|establish' "$ROOT"/smali* || true
-            echo
-            echo "## Server race implementation"
-            find "$ROOT"/smali* -type f | grep -E '/(ServerRace|Measured|ServerStats).*\\.smali$' | sort || true
-            echo
-            echo "## Service and network classes"
-            find "$ROOT"/smali* -type f | grep -E '/(NetworkProbe|VlessForUVpnService|.*VpnService|.*Connectivity.*|.*Network.*)\\.smali$' | sort || true
-          } > reports/STAGE3C_SCAN_RETRY_TRACE.txt
-          find "$ROOT"/smali/com/vlessforu/vpn/service -maxdepth 1 -type f | grep -E 'VlessForUVpnService(\\$connect\\$1|\\$switchPlan|\\.smali$)|TunSpec' | sort >> reports/STAGE3C_TARGET_FILES.txt || true
-          grep -R -l -i -E 'FAILOVER_BACKOFF|retryPending|scheduleWake|wakeUp|holdAwake|NetworkProbe|connect|switchPlan|startCoreLocked|stopCoreLocked|tunSpec' "$ROOT"/smali/com/vlessforu/vpn/service "$ROOT"/smali/com/vlessforu/vpn/net 2>/dev/null | sort -u >> reports/STAGE3C_TARGET_FILES.txt || true
-          find "$ROOT"/smali/com/vlessforu/vpn/servers -maxdepth 1 -type f | grep -E '/(ServerRace|Measured|ServerStats).*\\.smali$' | sort >> reports/STAGE3C_TARGET_FILES.txt || true
+          find "$ROOT"/smali* -type f | grep -E '/(ServerRace|ServerTester|ServerProfile|VlessForUVpnService|NetworkProbe)(\\$[^/]*)?\\.smali$' | sort -u > reports/STAGE3C_TARGET_FILES.txt
           while IFS= read -r f; do
             [ -f "$f" ] && cp --parents "$f" reports/classes/
           done < reports/STAGE3C_TARGET_FILES.txt
-          test -s reports/STAGE3C_SCAN_RETRY_TRACE.txt
+          {
+            echo "## Candidate race constants and delay calls"
+            grep -R -n -i -E -C 10 'timeout|delay|await|race|probe|connect|cancel|withTimeout|first' "$ROOT"/smali/com/vlessforu/vpn/servers/ServerRace*.smali "$ROOT"/smali/com/vlessforu/vpn/servers/ServerTester*.smali || true
+            echo
+            echo "## Service retry constants and calls"
+            grep -n -i -E -C 8 'FAILOVER_BACKOFF|retryPending|failoverStep|delay|connect\\$default|recentlyFailedIds' "$ROOT"/smali/com/vlessforu/vpn/service/VlessForUVpnService*.smali || true
+            echo
+            echo "## Candidate files"
+            cat reports/STAGE3C_TARGET_FILES.txt
+          } > reports/STAGE3C_SCAN_RETRY_TRACE.txt
           test -s reports/STAGE3C_TARGET_FILES.txt
           zip -qr reports/STAGE3C_SCAN_RETRY_SOURCE.zip reports/classes reports/STAGE3C_SCAN_RETRY_TRACE.txt reports/STAGE3C_TARGET_FILES.txt
       - name: Upload Stage 3C inspection
         uses: actions/upload-artifact@v4
         with:
-          name: VFU-3.2.0-stage3c-scan-retry-inspection
+          name: VFU-3.2.0-stage3c-server-race-inspection
           path: reports/
           retention-days: 30
