@@ -12,16 +12,18 @@ import okhttp3.Response;
 import okhttp3.ResponseBody;
 
 /** Last-route subscription retrieval through Yandex Translate, with SmartCaptcha handling. */
-// Timeout calls deliberately use the legacy (long, TimeUnit) OkHttp API; never Duration.
 public final class YandexTranslateInterceptor implements Interceptor {
     static final String USER_AGENT = "Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36";
     private static final Pattern PRE = Pattern.compile("<pre[^>]*>(.*?)</pre>", Pattern.CASE_INSENSITIVE | Pattern.DOTALL);
 
+    /*
+     * Keep this builder deliberately minimal. The app supplies its own OkHttp runtime,
+     * whose exact version is not guaranteed to match the helper's compile-time jar.
+     * Timeout overloads caused a binary linkage crash on device, so use only the
+     * long-standing builder/interceptor surface and inherit OkHttp defaults.
+     */
     public static OkHttpClient createClient() {
         return new OkHttpClient.Builder()
-                .connectTimeout(8L, java.util.concurrent.TimeUnit.SECONDS)
-                .readTimeout(8L, java.util.concurrent.TimeUnit.SECONDS)
-                .callTimeout(18L, java.util.concurrent.TimeUnit.SECONDS)
                 .addInterceptor(new YandexTranslateInterceptor())
                 .build();
     }
