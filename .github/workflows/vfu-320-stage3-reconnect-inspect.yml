@@ -33,7 +33,11 @@ jobs:
         run: |
           set -euo pipefail
           ROOT=work/decoded
-          find "$ROOT"/smali* -type f \\( -name 'ServerRace*.smali' -o -name 'ServerTester*.smali' -o -name 'ServerProfile*.smali' -o -name 'VlessForUVpnService*.smali' -o -name 'NetworkProbe*.smali' \\) | sort -u > reports/STAGE3C_TARGET_FILES.txt
+          : > reports/STAGE3C_TARGET_FILES.txt
+          for pattern in 'ServerRace*.smali' 'ServerTester*.smali' 'ServerProfile*.smali' 'VlessForUVpnService*.smali' 'NetworkProbe*.smali'; do
+            find "$ROOT"/smali* -type f -name "$pattern" >> reports/STAGE3C_TARGET_FILES.txt
+          done
+          sort -u -o reports/STAGE3C_TARGET_FILES.txt reports/STAGE3C_TARGET_FILES.txt
           while IFS= read -r f; do
             [ -f "$f" ] && cp --parents "$f" reports/classes/
           done < reports/STAGE3C_TARGET_FILES.txt
