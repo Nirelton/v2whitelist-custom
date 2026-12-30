@@ -194,3 +194,12 @@ The above are warnings about approaches, not instructions to patch unrelated cod
 - Local verified APK: `/mnt/data/VFU-3.2.0-stage2c-legacy-yandex.apk`. APK contains primary `classes.dex` and only the small legacy WebView `classes2.dex` (8,852 bytes).
 - Evidence: BUILT + SIGNED + PACKAGE/VERSION VERIFIED. Emulator launch is not claimed; prior emulator failure was infrastructure-level (`emulator-5554` never appeared). User must verify app launch and actual Yandex subscription refresh on device.
 - Next: user test Stage 2C. If launch works, test Yandex fallback by updating a subscription in conditions where native tunnel/direct refresh fail. If it crashes, capture the exact Android crash stack before modifying the legacy path.
+
+
+## Stage 4A current checkpoint (2026-12-30)
+- Current candidate APK: `VFU-3.2.0-stage4a-warm-priority.apk`.
+- Change: existing warm-start shortlist expanded from 2 to 4 previously saved/recently alive profiles. All other scan candidates remain eligible; no server pool is removed.
+- Workflow run `52767666105`, artifact `18248027966`, head commit `aa070a2c8965768bd464276c34ec3a8b63add388`.
+- APK SHA-256 `e2dcefeba8e1e19322c76307a03260f8f710f6091b02cb59490351d0dc248710`; size 44,832,201 bytes; package `com.vlessforu.vpn.custom`; versionCode 320; versionName 3.2.0; label VFU.
+- Build, signature, package/version checks passed. User phone validation pending.
+- Next: use phone test results to validate warm-start benefit and reconnect behavior. Then proceed to per-subscription scan toggles (Stage 5), per-subscription routing (Stage 6), and WARP/BLACK/WHITE/AUTO isolation and selector (Stage 7).
