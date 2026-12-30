@@ -126,3 +126,14 @@ The above are warnings about approaches, not instructions to patch unrelated cod
 - Local verified artifact path: `/mnt/data/VFU-3.2.0-stage2-built.apk`. The Stage 2 test signing keystore is included in artifact `18217298886` as `work/vfu-test.keystore`; Stage 3+ must reuse it for update compatibility.
 - Signing note: Stage 1 and Stage 2 were signed with different ephemeral keys; if Stage 1 was installed, uninstall it before installing Stage 2. Stage 2's key is retained in artifact `18217298886` for later stages. Evidence: BUILT + SIGNED + PACKAGE/VERSION VERIFIED. Emulator launch is not confirmed. Yandex fallback and Telegram removal still require user phone testing; do not mark USER-VERIFIED.
 - Next: Stage 3 conservative scanner/reconnect optimization, preserving the existing TUN and checking whether 30s/60s backoff tiers exist before modifying anything.
+
+
+## Stage 2 OkHttp runtime compatibility rebuild (2026-12-30)
+- User device report showed `NoSuchMethodError: OkHttpClient$Builder.connectTimeout(Duration)` from `YandexTranslateInterceptor.createClient` during ViewModel construction. This is a binary API mismatch at helper startup, not a subscription URL/network failure.
+- Rebuilt helper with explicit legacy OkHttp timeout overloads `connectTimeout(long, TimeUnit)`, `readTimeout(long, TimeUnit)`, and `callTimeout(long, TimeUnit)`; no `Duration` overload is used.
+- Updated build workflow to restore the Stage 2 test keystore from prior run artifact 18217298886 instead of generating a new key, preserving update-signature compatibility.
+- Successful workflow run: 52699437877; artifact ID: 18219143727; artifact name: `VFU-3.2.0-stage2-yandex-telegram-test-apk`.
+- APK: 44,832,201 bytes; SHA-256: `d940f4ebbccbdd0a3a7a535dc478481369dcee8829484315a55345bf39684417`.
+- Local path: `/mnt/data/VFU-3.2.0-stage2-okhttp-fix.apk`.
+- Package/version/label verified: `com.vlessforu.vpn.custom`, versionCode 320, versionName 3.2.0, label VFU. APK signing verification succeeded in workflow. Same retained Stage 2 keystore was used.
+- Status: BUILT + SIGNED + PACKAGE/VERSION VERIFIED. Device launch and Yandex fallback runtime behavior still require user verification.
