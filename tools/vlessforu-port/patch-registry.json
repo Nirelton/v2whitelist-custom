@@ -110,5 +110,14 @@
       ],
       "implementation": "reference only"
     }
-  ]
+  ],
+  "status": {
+    "completed_stage": "identity",
+    "stage1": "built_signed_package_version_verified",
+    "stage1_workflow_run": 52690647951,
+    "stage1_artifact_id": 18215244977,
+    "stage1_apk_sha256": "00a83d5988d65f11b949343b5782f2aa887d140f7a36473e9bd95b6d6a13402c",
+    "next_stage": "yandex_refresh_fallback",
+    "user_device_launch_verification": "pending"
+  }
 }
