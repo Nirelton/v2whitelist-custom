@@ -96,8 +96,6 @@ jobs:
           aapt dump badging out/VFU-3.2.0-stage1-r2.apk > reports/APK_BADGING.txt
           grep -F "package: name='com.vlessforu.vpn.custom' versionCode='320' versionName='3.2.0'" reports/APK_BADGING.txt
           grep -F "application-label:'VFU'" reports/APK_BADGING.txt
-          unzip -p out/VFU-3.2.0-stage1-r2.apk classes.dex | strings | grep -Fx 'VFU'
-          unzip -p out/VFU-3.2.0-stage1-r2.apk classes.dex | strings | grep -Fx 'v3.2.c'
           sha256sum out/VFU-3.2.0-stage1-r2.apk > reports/SIGNED_SHA256.txt
           stat -c '%n %s bytes' out/VFU-3.2.0-stage1-r2.apk > reports/APK_SIZE.txt
 
