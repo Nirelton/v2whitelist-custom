@@ -160,6 +160,11 @@ jobs:
           python3 -m py_compile tools/vlessforu-build/patch_stage5_6_v22.py tools/vlessforu-build/patch_stage7_ui_v22.py tools/vlessforu-port/stage7_performance.py
           python3 tools/vlessforu-build/patch_stage7_ui_v22.py work/decoded | tee reports/STAGE8_UI.txt
           grep -F "STAGE7_UI_OK:" reports/STAGE8_UI.txt
+          cp work/decoded/smali/com/vlessforu/vpn/ui/components/ModeBarKt.smali reports/STAGE8_ModeBarKt.smali
+          cp work/decoded/smali/com/vlessforu/vpn/ui/SubscriptionScanRowUi.smali reports/STAGE8_SubscriptionScanRowUi.smali
+          cp work/decoded/smali/com/vlessforu/vpn/ui/SubscriptionScanToggleCallback.smali reports/STAGE8_SubscriptionScanToggleCallback.smali
+          cp work/decoded/smali/com/vlessforu/vpn/data/ServerRepository.smali reports/STAGE8_ServerRepository.smali
+          cp work/decoded/smali/com/vlessforu/vpn/data/SubscriptionPoolProfile.smali reports/STAGE8_SubscriptionPoolProfile.smali
       - name: Optimize warm-start and failover timing
         shell: bash
         run: |
@@ -242,6 +247,8 @@ jobs:
           sleep 20
           adb logcat -d -v threadtime > reports/ANDROID_RUNTIME_SMOKE.log
           if grep -E "VerifyError|FATAL EXCEPTION|Unable to start activity|Process: com\\.vlessforu\\.vpn\\.custom" reports/ANDROID_RUNTIME_SMOKE.log; then
+            echo "===== Runtime crash context =====" >&2
+            grep -A60 -B15 -E "VerifyError|FATAL EXCEPTION|Unable to start activity|Process: com\\.vlessforu\\.vpn\\.custom" reports/ANDROID_RUNTIME_SMOKE.log >&2 || true
             echo "Android runtime verification or launch failed" >&2
             exit 1
           fi
@@ -250,6 +257,7 @@ jobs:
           echo "ANDROID_15_LAUNCH_SMOKE_OK PID=$app_pid"
           adb emu kill || true
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: VFU-3.2.0-stage8-rollback-subscriptions-test-apk
           path: |
