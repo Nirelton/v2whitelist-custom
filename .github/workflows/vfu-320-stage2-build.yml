@@ -83,18 +83,15 @@ jobs:
             -d work/helper-classes \
             tools/vlessforu-port/src/YandexFallback.java \
             tools/vlessforu-port/src/YandexTranslateInterceptor.java
+          mapfile -t HELPER_CLASSES < <(find work/helper-classes -type f -name '*.class' | sort)
+          test "${#HELPER_CLASSES[@]}" -ge 2
           "$BUILD_TOOLS/d8" --min-api 26 \
             --lib "$ANDROID_JAR" \
             --classpath tools/okhttp.jar \
             --classpath tools/okio.jar \
             --classpath tools/kotlin-stdlib.jar \
             --output work/helper-dex \
-            work/helper-classes/com/vlessforu/vpn/net/YandexFallback.class \
-            work/helper-classes/com/vlessforu/vpn/net/YandexFallback$1.class \
-            work/helper-classes/com/vlessforu/vpn/net/YandexFallback$2.class \
-            work/helper-classes/com/vlessforu/vpn/net/YandexFallback$3.class \
-            work/helper-classes/com/vlessforu/vpn/net/YandexFallback$4.class \
-            work/helper-classes/com/vlessforu/vpn/net/YandexTranslateInterceptor.class
+            "${HELPER_CLASSES[@]}"
           test -s work/helper-dex/classes.dex
           strings work/helper-dex/classes.dex | grep -F "com/vlessforu/vpn/net/YandexFallback"
           strings work/helper-dex/classes.dex | grep -F "com/vlessforu/vpn/net/YandexTranslateInterceptor"
