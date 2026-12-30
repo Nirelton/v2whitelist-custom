@@ -66,18 +66,18 @@ if a<0 or b<0: raise SystemExit("SubscriptionRow method missing")
 body=s[a:b]
 save="    move-object/from16 v1, p0"
 if body.count(save)<1: raise SystemExit("SubscriptionRow source capture missing")
-if "move-object/from16 v27, p0" not in body:
-    if re.search(r"(?m)^\s*(?:move|const|new|invoke).*\bv27\b",body):
-        raise SystemExit("v27 is already used; refusing register collision")
-    body=body.replace(save,save+"\n    move-object/from16 v27, p0",1)
+if "    .locals 39" not in body: raise SystemExit("SubscriptionRow locals count changed")
+body=body.replace("    .locals 39","    .locals 40",1)
+if "move-object/from16 v39, p0" not in body:
+    body=body.replace(save,save+"\n    move-object/from16 v39, p0",1)
 row_end="    invoke-virtual {v7, v12}, Landroidx/compose/runtime/GapComposer;->end(Z)V"
 if body.count(row_end)<1: raise SystemExit("SubscriptionRow outer end missing")
 row_end_at=body.rfind(row_end)
-inline="""    move-object/from16 v2, v27
+inline="""    move-object/from16 v2, v39
     invoke-virtual {v2}, Lcom/vlessforu/vpn/data/Subscription;->isLocal()Z
     move-result v2
     if-nez v2, :vfu_local_tunnel_no_scan_switch
-    move-object/from16 v2, v27
+    move-object/from16 v2, v39
     invoke-static {v2, v7}, Lcom/vlessforu/vpn/ui/SubscriptionScanRowUi;->show(Lcom/vlessforu/vpn/data/Subscription;Landroidx/compose/runtime/GapComposer;)V
     :vfu_local_tunnel_no_scan_switch
 """+row_end
@@ -108,8 +108,9 @@ row=ms[ms.find(sig):ms.find(".end method",ms.find(sig))]
 assert "SubscriptionScanRowUi;->show" in row
 assert "CardKt;->RadioButton" in row
 assert row.index("CardKt;->RadioButton") < row.index("SubscriptionScanRowUi;->show")
-assert "move-object/from16 v27, p0" in row
-assert "move-object/from16 v2, v27" in row
+assert "    .locals 40" in row
+assert "move-object/from16 v39, p0" in row
+assert "move-object/from16 v2, v39" in row
 assert "invoke-static {v2, v7}, Lcom/vlessforu/vpn/ui/SubscriptionScanRowUi;->show" in row
 helper_text=write.read_text(encoding="utf-8")
 assert "SwitchKt;->Switch(" in helper_text
