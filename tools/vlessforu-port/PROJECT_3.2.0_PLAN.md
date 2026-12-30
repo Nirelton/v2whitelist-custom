@@ -51,7 +51,7 @@ Implement WARP / BLACK / WHITE / AUTO only after the underlying subscription rou
 - USER-VERIFIED: user confirmed the feature on the phone.
 
 Never describe STATIC, BUILT or LAUNCH as proof of feature behaviour.
-\n\n## Current accepted baseline (2026-12-30)\n- Stage 2D APK: `VFU-3.2.0-stage2d-registerfix.apk`; package `com.vlessforu.vpn.custom`; versionCode `320`; versionName `3.2.0`; signed with retained Stage 2 test key. User confirmed app launch and subscription refresh. Yandex fallback not yet tested on-device.\n- Stage 3A candidate: `VFU-3.2.0-stage3a-reconnect.apk`; same package/version/signing identity; backoff values 0/5000/15000 ms. Built and signature/metadata checked; phone validation pending.\n- Latest build run: `52732045466`; artifact `18233102939`; APK SHA-256 `1ed389760ae4e5d35e91c032f85d22b7952a175f23222a10e8b3667901de53f4`.\n
+\n\n## Current accepted baseline (2026-12-30)\n- Stage 2D APK: `VFU-3.2.0-stage2d-registerfix.apk`; package `com.vlessforu.vpn.custom`; versionCode `320`; versionName `3.2.0`; signed with retained Stage 2 test key. User confirmed app launch and subscription refresh. Yandex fallback not yet tested on-device.\n- Stage 3A: `VFU-3.2.0-stage3a-reconnect.apk`; same package/version/signing identity; backoff values 0/5000/15000 ms. User reports the tested build appears to work; no specific reconnect stress-test results supplied.\n- Latest build run: `52732045466`; artifact `18233102939`; APK SHA-256 `1ed389760ae4e5d35e91c032f85d22b7952a175f23222a10e8b3667901de53f4`.\n
 
 ## Stage 3B source audit evidence (2026-12-30)
 - Inspection workflow run: 52732298349; artifact: 18233325924.
@@ -71,3 +71,11 @@ Never describe STATIC, BUILT or LAUNCH as proof of feature behaviour.
 - `ServerTester.<clinit>` constructs `nativePermits` with 6 permits. Both `dnsTest` and `googleTest` acquire/release this shared semaphore. URL probe timeout remains 4000 ms; it was deliberately not reduced to avoid false negatives on unstable mobile networks.
 - Patch script: `tools/vlessforu-port/stage3c_probe_concurrency.py`; exact initializer check changes 6 to 8 and asserts one matching site.
 - Build workflow: `.github/workflows/vfu-320-stage3c-probe-concurrency-build.yml`; applies Stage2A + Stage2D + Stage3A + Stage3C from the immutable 2.2.0 APK and reuses the retained Stage2 signing key.
+
+
+## Stage 3C build result (2026-12-30)
+- Build run: `52734491203`; artifact: `18234126698`; workflow commit: `5cbb1d32b3b067b71e9ef59c6f2a174f06068b39`.
+- APK: `VFU-3.2.0-stage3c-probe-concurrency.apk`; package `com.vlessforu.vpn.custom`; versionCode `320`; versionName `3.2.0`; label `VFU`.
+- Patch: native DNS/Google probe semaphore 6 → 8 permits. URL test timeout unchanged at 4000 ms. Stage 3A backoff 0/5/15 s included. TUN lifecycle unchanged.
+- APK size: 44,832,201 bytes. SHA-256: `a2d4c7758fccb868187eb7b4668c89e491384738232d8a7c6687c8ef7f51cb76`.
+- Build, signing and package/version checks passed. User phone validation of Stage 3C is pending.
