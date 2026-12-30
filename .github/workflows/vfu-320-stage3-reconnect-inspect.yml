@@ -1,0 +1,61 @@
+name: VFU 3.2.0 Stage 3 reconnect path inspection
+
+on:
+  push:
+    branches:
+      - vfu-3.2.0-2.2.0-clean
+    paths:
+      - ".github/workflows/vfu-320-stage3-reconnect-inspect.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download and verify immutable VlessForU 2.2.0
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p work tools reports/classes
+          curl -fL --retry 4 --retry-all-errors "https://github.com/bobrinaw/vlessforu/releases/download/Client/v2.2.0.apk" -o work/base.apk
+          echo "0b57c690a36dcfde6d130c2931063e6c6f4cf8d6397f85115d9dab74e0ec927f  work/base.apk" | sha256sum -c -
+          test "$(stat -c%s work/base.apk)" = "44645590"
+      - name: Decode immutable APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fL --retry 4 --retry-all-errors "https://github.com/iBotPeaches/Apktool/releases/download/v3.0.3/apktool_3.0.3.jar" -o tools/apktool.jar
+          java -jar tools/apktool.jar d -f work/base.apk -o work/decoded
+      - name: Trace reconnect, failover and TUN lifecycle
+        shell: bash
+        run: |
+          set -euo pipefail
+          ROOT=work/decoded
+          {
+            echo "## Exact reconnect symbols"
+            grep -R -n -i -E -C 8 'FAILOVER_BACKOFF|retryPending|retryAtMs|scheduleWake|wakeUp|holdAwake|NetworkProbe|connect\\$default|observe\\$2|registerDefaultNetworkCallback|NET_CAPABILITY_VALIDATED|onAvailable|onLost|disconnect|establish' "$ROOT"/smali* || true
+            echo
+            echo "## Service and network classes"
+            find "$ROOT"/smali* -type f | grep -E '/(NetworkProbe|VlessForUVpnService|.*VpnService|.*Connectivity.*|.*Network.*)\\.smali$' | sort || true
+            echo
+            echo "## Manifest service declarations"
+            grep -n -E -C 3 '<service|VpnService|android.permission.ACCESS_NETWORK_STATE' "$ROOT/AndroidManifest.xml" || true
+          } > reports/STAGE3_RECONNECT_TRACE.txt
+          grep -R -l -i -E 'FAILOVER_BACKOFF|retryPending|scheduleWake|wakeUp|holdAwake|NetworkProbe|connect\\$default' "$ROOT"/smali* | sort -u > reports/STAGE3_TARGET_FILES.txt || true
+          while IFS= read -r f; do
+            [ -f "$f" ] && cp --parents "$f" reports/classes/
+          done < reports/STAGE3_TARGET_FILES.txt
+          test -s reports/STAGE3_RECONNECT_TRACE.txt
+          test -s reports/STAGE3_TARGET_FILES.txt
+          zip -qr reports/STAGE3_RECONNECT_SOURCE.zip reports/classes reports/STAGE3_RECONNECT_TRACE.txt reports/STAGE3_TARGET_FILES.txt
+      - name: Upload Stage 3 inspection
+        uses: actions/upload-artifact@v4
+        with:
+          name: VFU-3.2.0-stage3-reconnect-inspection
+          path: reports/
+          retention-days: 30
