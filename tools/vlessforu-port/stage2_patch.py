@@ -66,7 +66,7 @@ vm = view_model.read_text(encoding="utf-8")
 vm_anchor = "    invoke-direct/range {p0 .. p1}, Landroidx/lifecycle/AndroidViewModel;-><init>(Landroid/app/Application;)V"
 if vm.count(vm_anchor) != 1:
     raise SystemExit("ERROR: MainViewModel constructor anchor mismatch")
-vm = vm.replace(vm_anchor, vm_anchor + "\n\n    invoke-static {p1}, Lcom/vlessforu/vpn/net/YandexFallback;->setApplicationContext(Landroid/content/Context;)V", 1)
+vm = vm.replace(vm_anchor, vm_anchor + "\n\n    move-object/from16 v1, p1\n\n    invoke-static {v1}, Lcom/vlessforu/vpn/net/YandexFallback;->setApplicationContext(Landroid/content/Context;)V", 1)
 view_model.write_text(vm, encoding="utf-8")
 
 activity = ROOT / "smali/com/vlessforu/vpn/ui/MainActivity.smali"
