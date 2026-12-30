@@ -158,3 +158,17 @@ The above are warnings about approaches, not instructions to patch unrelated cod
 - Contents check: only primary `classes.dex`; no secondary Yandex helper DEX. Build report confirms `yandex_fallback=NOT_INCLUDED` and original subscription networking unchanged.
 - Evidence: BUILT + SIGNED + PACKAGE/VERSION VERIFIED. Launch smoke job `163105460450` was still running at checkpoint time; do not mark LAUNCH until the emulator job returns success. The APK is available for user testing regardless, but app launch is not yet confirmed.
 - Next stage after Telegram-only acceptance: implement Yandex subscription refresh as a separate patch and retain the same startup smoke test.
+
+
+## Stage 2B Yandex fallback APK (2026-12-30)
+- User confirmed Stage 2A Telegram-only APK works, then requested Yandex fallback as a separate stage plus multiple checks.
+- Stage 2B starts from the immutable 2.2.0 source and reapplies the confirmed Stage 2A Telegram-only patch before adding Yandex. Thus promo UI stays removed, and Yandex code is not part of the known-good Stage 2A build.
+- Added patcher `tools/vlessforu-port/stage2b_yandex_fallback.py`: preserves native `tunnel` and `direct` routes and adds `yandex-fallback` last; adds Activity/context lifecycle bridge; runs non-blocking startup self-test from MainActivity.
+- Added startup self-test in `YandexTranslateInterceptor.startupSelfTest()`: tests extraction of VLESS from HTML `<pre>`, plain VMess text, rejection of CAPTCHA HTML and empty content, and construction of the runtime OkHttpClient. It makes no network request and catches/logs errors instead of crashing startup. Log marker on success: `YFU_YANDEX_SELFTEST_OK`.
+- Added emulator workflow job: install APK on Android API 35 x86_64, launch, wait 25 seconds, reject fatal Logcat exceptions, require the process to remain alive, and require the Yandex self-test success marker. Separate DEX guard rejects OkHttp timeout/Duration references.
+- Workflow: `.github/workflows/vfu-320-stage2b-yandex-build.yml`; run `52706651134`; build job `163118589399` succeeded. Emulator job `163118961435` was still running at checkpoint time; do not mark launch/self-test success until its conclusion is confirmed.
+- Artifact ID `18222846290`, name `VFU-3.2.0-stage2b-yandex-test-apk`.
+- APK: 44,836,297 bytes; SHA-256 `d55ace75fa27979238e3cca47fa8558a45cfa4772a8d981612ca0378f41c6ea7`; package `com.vlessforu.vpn.custom`; versionCode 320; versionName 3.2.0; label VFU. Signed with retained Stage 2 key.
+- Local APK path: `/mnt/data/VFU-3.2.0-stage2b-yandex.apk`.
+- Evidence: original source hash verified; Stage 2B patcher passed; helper compiled; DEX guard passed; APK rebuilt, signed and package/version checked. Emulator startup/self-test pending at checkpoint. User-device Yandex network fallback still needs real subscription testing; parser+OkHttp self-test is not a live Yandex network test.
+- Keep Yandex fallback as last route only; do not alter native refresh routes unless device logs prove a defect.
