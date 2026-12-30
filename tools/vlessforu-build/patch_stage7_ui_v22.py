@@ -59,13 +59,13 @@ a=s.find(sig); b=s.find(".end method",a)
 if a<0 or b<0: raise SystemExit("SubscriptionRow method missing")
 body=s[a:b]
 old="    invoke-static/range {v2 .. v8}, Landroidx/compose/material3/CardKt;->RadioButton(ZLkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;ZLandroidx/compose/material3/RadioButtonColors;Landroidx/compose/runtime/GapComposer;I)V"
-new="""    invoke-virtual {p0}, Lcom/vlessforu/vpn/data/Subscription;->isLocal()Z
+new="""    invoke-virtual {v1}, Lcom/vlessforu/vpn/data/Subscription;->isLocal()Z
     move-result v0
     if-eqz v0, :vfu_scan_row_toggle
     invoke-static/range {v2 .. v8}, Landroidx/compose/material3/CardKt;->RadioButton(ZLkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;ZLandroidx/compose/material3/RadioButtonColors;Landroidx/compose/runtime/GapComposer;I)V
     goto :vfu_scan_row_toggle_done
     :vfu_scan_row_toggle
-    invoke-static {p0, p7}, Lcom/vlessforu/vpn/ui/SubscriptionScanRowUi;->show(Lcom/vlessforu/vpn/data/Subscription;Landroidx/compose/runtime/GapComposer;)V
+    invoke-static {v1, v7}, Lcom/vlessforu/vpn/ui/SubscriptionScanRowUi;->show(Lcom/vlessforu/vpn/data/Subscription;Landroidx/compose/runtime/GapComposer;)V
     :vfu_scan_row_toggle_done"""
 if body.count(old)!=1:
     raise SystemExit(f"Expected one SubscriptionRow radio call, found {body.count(old)}")
