@@ -1,4 +1,4 @@
-name: VFU 3.2.0 Stage 2D legacy Yandex integration with isolated registers
+name: VFU 3.2.0 Stage 2D legacy Yandex integration with Dalvik-safe range invokes
 
 on:
   push:
