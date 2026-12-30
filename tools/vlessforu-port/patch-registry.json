@@ -103,7 +103,7 @@
     }
   ],
   "status": {
-    "completed_stage": "stage2b_yandex_built_signed_emulator_pending",
+    "completed_stage": "stage2c_legacy_yandex_built_signed_user_test_pending",
     "stage1": "corrected_build_signed_package_version_verified",
     "stage1_workflow_run": 52693768749,
     "stage1_artifact_id": 18216153872,
@@ -112,7 +112,7 @@
       "title": "VFU",
       "short_version": "v3.2.c"
     },
-    "next_stage": "user-test-yandex-fallback-then-stage3",
+    "next_stage": "user-test-stage2c-legacy-yandex",
     "user_device_launch_verification": "pending",
     "stage2": "built_signed_package_version_verified",
     "stage2_workflow_run": 52697095000,
@@ -146,6 +146,16 @@
       "OkHttp Request.Builder",
       "OkHttp ResponseBody.create/string",
       "OkHttpClient.Builder.addInterceptor/build"
-    ]
+    ],
+    "stage2c_workflow_run": 52710897005,
+    "stage2c_build_job": 163132569128,
+    "stage2c_artifact_id": 18224525518,
+    "stage2c_apk_sha256": "96d0f205db23a2d0ff816cdf72bc494ea933ebd5e08e9a954ac90129d9a7f2d2",
+    "stage2c_apk_size_bytes": 44832201,
+    "stage2c_local_path": "/mnt/data/VFU-3.2.0-stage2c-legacy-yandex.apk",
+    "stage2c_emulator_launch": "not_run_emulator_infrastructure_unavailable",
+    "stage2c_user_device_launch": "pending",
+    "stage2c_user_device_yandex_network_test": "pending",
+    "stage2c_implementation": "historical_2.1.1_smali_approach_reapplied_to_2.2.0_after_stage2a"
   }
 }
