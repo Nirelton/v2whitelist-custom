@@ -152,7 +152,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 tools/vlessforu-build/patch_stage5_6_v22.py work/decoded | tee reports/STAGE8_SUBSCRIPTION_POOL_INTEGRATION.txt
-          grep -F "STAGE5_6_V22_OK:" reports/STAGE5_6_V22_INTEGRATION.txt
+          grep -F "STAGE5_6_V22_OK:" reports/STAGE8_SUBSCRIPTION_POOL_INTEGRATION.txt
       - name: Correct subscription row controls and add-form destination picker
         shell: bash
         run: |
