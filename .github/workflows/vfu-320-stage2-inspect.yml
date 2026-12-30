@@ -59,3 +59,5 @@ jobs:
           name: VFU-stage2-source-inspection
           path: reports/
           retention-days: 30
+
+# Trigger inspection workflow after initial registration.
