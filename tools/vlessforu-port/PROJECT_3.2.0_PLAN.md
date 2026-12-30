@@ -137,3 +137,11 @@ Never describe STATIC, BUILT or LAUNCH as proof of feature behaviour.
 - Corrected both normal and CAPTCHA-cookie retry request paths to use `Request$Builder()`, `url`, `header`, and `build()`, with exact method descriptors. Added build-time assertions rejecting any Dispatcher reference, invalid constructor, missing build call, or invalid header descriptor.
 - Kept Stage 3F behavior: failover 0/5/10 seconds, probe concurrency 9, TUN reuse guard. No retry/TUN code changes in this crash fix.
 - Stage 3G workflow rebuilds from immutable 2.2.0, reapplies Stage 2A/2D and Stage 3F, then signs with the retained Stage 2 key. Build must pass all smali linkage guards, signing and metadata checks before APK distribution. Do not treat static checks as runtime proof; the next phone test must include subscription refresh and app idle/scan stability.
+
+
+## Stage 3G Yandex OkHttp crash fix (2026-12-30)
+- APP-01 incident 3W4CQY identified a deterministic NoSuchMethodError from the injected Yandex interceptor calling Dispatcher(int).
+- Fixed both normal and CAPTCHA retry request construction to use the real OkHttp Request$Builder no-argument constructor, header/url methods and build(); corrected all header return descriptors. Build-time patch guards validate both request paths and reject Dispatcher linkage.
+- Successful workflow run 52758606648; artifact 18244467354; commit be56857d41e0ca8617d1cbd06231fc47944a5c3d.
+- APK: VFU-3.2.0-stage3g-yandex-okhttp-fix.apk; package com.vlessforu.vpn.custom; versionCode 320; versionName 3.2.0; label VFU; size 44,832,201 bytes; SHA-256 cb8a8f38bbde4c1f42e36d825bcd5841fbd049473cfea4387e0f9faa6e225cd2.
+- Build, signing and package metadata checks passed. This fixes the reported constructor linkage in source; it still requires phone validation. Stage 3F APK is withdrawn.
