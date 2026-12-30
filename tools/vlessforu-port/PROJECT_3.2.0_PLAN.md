@@ -105,3 +105,11 @@ Never describe STATIC, BUILT or LAUNCH as proof of feature behaviour.
 - Added `stage3f_tun_continuity.py` as a build-time static guard for these conditions. It does not claim packet-level zero interruption. The Android TUN descriptor can remain open while the Xray core is replaced, but traffic may pause briefly during core replacement; no Android VPN implementation can guarantee uninterrupted packets under all network, process, and OS failures.
 - Stage 3D probe concurrency remains 9 permits. The 4-second URL probe timeout is unchanged.
 - Stage 3F workflow: `.github/workflows/vfu-320-stage3c-probe-concurrency-build.yml` (renamed in workflow metadata to Stage 3F); output target `VFU-3.2.0-stage3f-tun-stability.apk`. Build/signing and static checks must pass before publishing an APK. Phone validation remains pending.
+
+
+## Stage 3F build result (2026-12-30)
+- Workflow run: 52756291812; artifact: 18244045217; workflow commit: 3bb0f755a45d5e42a6cef7e4eb3cc9335d7b6f28.
+- Result: successful build, signing, package/version verification and artifact upload.
+- APK: `VFU-3.2.0-stage3f-tun-stability.apk`; package `com.vlessforu.vpn.custom`; versionCode `320`; versionName `3.2.0`; app label `VFU`.
+- Size: 44,832,201 bytes. SHA-256: `c03e4e3aa916379e464bb769763eaa9bc32c7dda03d545c69b9a8508bb6878bc`.
+- Verified build reports: failover values exactly 0/5000/10000 ms; probe semaphore 6→8→9; TUN continuity static guard passed. No runtime phone test is implied by these build checks.
