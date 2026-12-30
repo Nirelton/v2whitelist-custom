@@ -115,14 +115,17 @@
     "next_stage": "scanner-reconnect-soft-optimization",
     "user_device_launch_verification": "pending",
     "stage2": "built_signed_package_version_verified",
-    "stage2_workflow_run": 52696774365,
-    "stage2_artifact_id": 18218317225,
-    "stage2_apk_sha256": "90649239c333b5df646208de22c38a9a5e7ea81e8c1b8e2b06131278c439f5ef",
+    "stage2_workflow_run": 52697095000,
+    "stage2_artifact_id": 18217298886,
+    "stage2_apk_sha256": "e9e055a7be0a2186a8da50da7d63d57a621345b30a1b0eff238e161a630ff886",
     "stage2_apk_size_bytes": 44832201,
     "stage2_local_path": "/mnt/data/VFU-3.2.0-stage2-built.apk",
     "telegram_promo_removed_invocations": {
       "TelegramChannelButton": 2,
       "TelegramPromoDialog": 3
-    }
+    },
+    "stage2_signing_keystore_artifact_id": 18217298886,
+    "stage2_signing_keystore_path_in_artifact": "work/vfu-test.keystore",
+    "stage1_stage2_signing_certificates_differ": true
   }
 }
