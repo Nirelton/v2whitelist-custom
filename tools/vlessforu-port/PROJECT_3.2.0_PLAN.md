@@ -145,3 +145,13 @@ Never describe STATIC, BUILT or LAUNCH as proof of feature behaviour.
 - Successful workflow run 52758606648; artifact 18244467354; commit be56857d41e0ca8617d1cbd06231fc47944a5c3d.
 - APK: VFU-3.2.0-stage3g-yandex-okhttp-fix.apk; package com.vlessforu.vpn.custom; versionCode 320; versionName 3.2.0; label VFU; size 44,832,201 bytes; SHA-256 cb8a8f38bbde4c1f42e36d825bcd5841fbd049473cfea4387e0f9faa6e225cd2.
 - Build, signing and package metadata checks passed. This fixes the reported constructor linkage in source; it still requires phone validation. Stage 3F APK is withdrawn.
+
+
+## Stage 3G Yandex OkHttp crash correction (2026-12-30)
+- APP-01 incident 3W4CQY from Stage 3F reported `NoSuchMethodError: okhttp3.Dispatcher.<init>(I)` while refreshing a subscription.
+- Correct diagnosis: the hand-written interceptor had incorrectly treated `okhttp3.Dispatcher` as `okhttp3.Request.Builder`. The normal Yandex request and CAPTCHA-cookie retry both used invalid Dispatcher constructor/method linkage. This is unrelated to Android TUN or reconnect code.
+- Corrected both paths to instantiate `okhttp3.Request.Builder()`, call its `url(...)` and `header(...)` methods, and finish with `build()`. Added build-time assertions for exactly two Builder constructors/build calls and all nine header method descriptors, and rejection of any remaining Dispatcher references.
+- Stage 3G build run: 52758606648; artifact: 18244467354; commit: be56857d41e0ca8617d1cbd06231fc47944a5c3d.
+- APK: `VFU-3.2.0-stage3g-yandex-okhttp-fix.apk`; package `com.vlessforu.vpn.custom`; versionCode 320; versionName 3.2.0; label VFU; size 44,832,201 bytes.
+- SHA-256: `cb8a8f38bbde4c1f42e36d825bcd5841fbd049473cfea4387e0f9faa6e225cd2`.
+- Build, signing, package/version checks and static guards passed. It includes Stage 3F 0/5/10 second failover backoff, Stage 3D concurrency 9, and TUN continuity static guard. Phone validation of Stage 3G remains pending.
