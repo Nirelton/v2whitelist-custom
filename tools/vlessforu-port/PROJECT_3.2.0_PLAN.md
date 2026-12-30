@@ -120,3 +120,12 @@ Never describe STATIC, BUILT or LAUNCH as proof of feature behaviour.
 - Root cause confirmed in generated smali: both the normal Yandex request and CAPTCHA-cookie retry instantiated the R8-renamed `Request.Builder` class (`Lokhttp3/Dispatcher`) using a nonexistent integer constructor `<init>(I)V`. The request builder constructor is no-argument. The invalid integer argument was a hand-written smali error, not a tunnel/network failure.
 - Fixed both constructor calls in `tools/vlessforu-build/patch_yandex.py` to `<init>()V`. Added postflight assertions requiring exactly two no-argument constructor calls and rejecting any remaining `Dispatcher;-><init>(I)V`.
 - Rebuild is triggered from immutable VlessForU 2.2.0 and reapplies Stage 2A, Stage 2D/Yandex, Stage 3F 0/5/10s backoff, Stage 3D concurrency 9, and the static TUN continuity guard. Do not treat Stage 3F as stable until the replacement APK is installed and exercised on-device.
+
+
+## Stage 3F OkHttp crash-fix build result (2026-12-30)
+- Workflow run: 52758428569; artifact: 18244865062; workflow source commit: eb01d211a2893061ff9c1f4d84f6b193dc2b882f.
+- Build, APK signing, metadata verification and artifact upload succeeded after fixing both Yandex request-builder constructor calls.
+- APK remains `VFU-3.2.0-stage3f-tun-stability.apk`, package `com.vlessforu.vpn.custom`, versionCode `320`, versionName `3.2.0`, label `VFU`; size 44,832,201 bytes.
+- New APK SHA-256: `be3608469eb26f441be76acd9a2267aa1686635bc5524a82901fc0eb4b4a0811`.
+- The build-time patch assertion now requires exactly two `Dispatcher;-><init>()V` calls and rejects `Dispatcher;-><init>(I)V`. This directly addresses the reported APP-01 linkage crash.
+- User-device validation of the corrected APK remains pending. Do not mark Yandex fallback or reconnect stability as USER-VERIFIED until retested.
