@@ -27,7 +27,7 @@ block = f"""    # Append only after the normal tunnel/direct ordering is finaliz
     move-result-object v{base+1}
     new-instance v{base+2}, Lkotlin/Pair;
     const-string v{base+3}, "yandex-fallback"
-    move-object/from16 v{base+5}, v{base+1}
+    move-object/from16 v{base+4}, v{base+1}
     invoke-direct/range {{v{base+2} .. v{base+4}}}, Lkotlin/Pair;-><init>(Ljava/lang/Object;Ljava/lang/Object;)V
     new-instance v{base}, Ljava/util/ArrayList;
     invoke-direct/range {{v{base} .. v{base}}}, Ljava/util/ArrayList;-><init>()V
