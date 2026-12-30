@@ -61,3 +61,5 @@ for old in range(14, 18):
     if re.search(rf"\bv{old}\b", injected):
         raise SystemExit(f"ERROR: old route register v{old} remains in injected block")
 print(f"STAGE2D_REGISTER_ISOLATION_OK old_locals={base} new_locals={base + 4}")
+
+# CI trigger marker: validate Stage 2D after register-check correction.
