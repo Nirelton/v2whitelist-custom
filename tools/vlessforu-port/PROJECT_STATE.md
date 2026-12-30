@@ -93,8 +93,8 @@ The above are warnings about approaches, not instructions to patch unrelated cod
 - Branch: `vfu-3.2.0-2.2.0-clean`
 - Repository: `Nirelton/v2whitelist-custom`
 - Branch creation base commit: `47c8243cfedb656c39b21a49d0d71e41bda80b99`
-- Registry commit: `0f91ccc9c9837d9a36bef623825b249a92d6fcd1`
-- Plan commit: `7f39e170132c3236fb32ce674fc74fae5b1591a7`
+- Latest registry commit: `63fa88e3141925751d86803d6b301b2127076df4`
+- Latest plan commit: `4aefa3a37173a20720eea80753375671bae67d7e`
 - Added `tools/vlessforu-port/patch-registry.json` (schema v2) with immutable base, output identity, approved stages, and prohibition on historical 2.1.1 patches.
 - Added `tools/vlessforu-port/PROJECT_3.2.0_PLAN.md` with staged plan and evidence levels.
 - Stage 1 corrected identity APK and Stage 2 combined Yandex/Telegram APK have both been built and signed from the verified original 2.2.0 input.
@@ -110,7 +110,7 @@ The above are warnings about approaches, not instructions to patch unrelated cod
 - Stage 2 now contains two tightly scoped changes: (a) primary subscription refresh with Yandex fallback only on primary failure/unavailability, with per-subscription results and duplicate/race protection; (b) removal of Telegram promotional UI, ads, subscribe prompts and promotional popups.
 - Preserve functional Telegram links/import/open actions and Telegram-related error/help guidance. Do not blanket-delete all Telegram strings or disable unrelated Telegram functionality.
 - Static inspection of the exact 2.2.0 UI bytecode found explicit promotional entry points: `MainActivityKt` invokes `TelegramChannelButton(...)` and `ModeBarKt.TelegramPromoDialog(...)`; the dialog title resolves through resource `tg_title` (`0x7f0c01e9`). `MainActivityKt` also collects `MainViewModel.showTelegramPromo`. Resources include `telegram_button`, `tg_subscribe`, and `tg_title`. These are confirmed promo-related UI candidates, but exact `ModeBarKt` and `MainViewModel` implementation/call paths still need full decode before patching. Remove both the channel promo button and popup, and prevent the promo state from reopening it; preserve unrelated Telegram import/open/error flows.
-- The current Stage 2 implementation is not yet started or built. Next action: inspect exact 2.2.0 subscription refresh call graph plus full `ModeBarKt`/`MainViewModel` Telegram promo paths, then implement both in one Stage 2 patch/build.
+- Stage 2 is built and signed. See the Stage 2 combined APK section below for exact artifact, hash, and evidence. Stage 3 is next.
 
 
 ## Stage 2 combined APK completed (2026-12-30)
