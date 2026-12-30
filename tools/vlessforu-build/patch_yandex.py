@@ -341,19 +341,18 @@ retry_end = interceptor.rfind("\n :captcha_error\n")
 if retry_start < 0 or retry_end < 0:
     raise SystemExit("Yandex CAPTCHA retry block boundaries changed")
 retry = interceptor[retry_start:retry_end]
-interceptor = (smali / "com/vlessforu/vpn/net/YandexTranslateInterceptor.smali").read_text(encoding="utf-8")
-if "Lokhttp3/Request$Builder;" in interceptor or "Lokhttp3/Request$Builder;-><init>(I)V" in interceptor:
-    raise SystemExit("ERROR: Yandex interceptor contains an invalid OkHttp Dispatcher linkage")
+if "Lokhttp3/Dispatcher;" in interceptor:
+    raise SystemExit("ERROR: invalid OkHttp Dispatcher references remain in Yandex interceptor")
+if "Lokhttp3/Request$Builder;-><init>(I)V" in interceptor:
+    raise SystemExit("ERROR: invalid Request.Builder(int) constructor remains")
 if interceptor.count("Lokhttp3/Request$Builder;-><init>()V") != 2:
-    raise SystemExit("ERROR: both Yandex request paths must use Request.Builder()")
+    raise SystemExit("ERROR: expected two no-argument Request.Builder constructors")
 if interceptor.count("Lokhttp3/Request$Builder;->build()Lokhttp3/Request;") != 2:
-    raise SystemExit("ERROR: both Yandex request paths must build Request correctly")
+    raise SystemExit("ERROR: expected two Request.Builder.build calls")
+if interceptor.count("Lokhttp3/Request$Builder;->header(Ljava/lang/String;Ljava/lang/String;)Lokhttp3/Request$Builder;") != 9:
+    raise SystemExit("ERROR: invalid Request.Builder.header descriptors")
 if "goto :decode_html" not in retry:
     raise SystemExit("Successful Yandex CAPTCHA-cookie retry does not rejoin the subscription parser")
 if retry.find("goto :decode_html") < retry.rfind("if-nez v12, :captcha_error"):
     raise SystemExit("Yandex retry parser jump is placed before CAPTCHA checks")
-if interceptor.count("Lokhttp3/Request$Builder;-><init>()V") != 2:
-    raise SystemExit("ERROR: Yandex request builder must use the no-argument constructor on both normal and retry paths")
-if "Lokhttp3/Request$Builder;-><init>(I)V" in interceptor:
-    raise SystemExit("ERROR: incompatible Dispatcher(int) constructor remains")
-print("Yandex fallback patched: normal and CAPTCHA-cookie retry both feed the same HTML/URI parser.")
+print("Yandex fallback patched: OkHttp Request.Builder linkage and retry parser verified.")
