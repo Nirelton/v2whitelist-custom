@@ -43,7 +43,7 @@ method, n = array_data.subn(
     "    :array_0\n    .array-data 8\n"
     "        0x0\n"
     "        0x1388\n"
-    "        0x3a98\n"
+    "        0x2710\n"
     "    .end array-data",
     method,
     count=1,
