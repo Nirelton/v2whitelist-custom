@@ -60,6 +60,8 @@ jobs:
           tools/jadx/bin/jadx --show-bad-code --deobf -d work/jadx work/vlessforu-2.2.0.apk > reports/jadx.log 2>&1 || true
           cp work/decoded/AndroidManifest.xml reports/AndroidManifest.xml
           grep -RInaE '2\\.2\\.0|version_name|versionName|app_name|com\\.vlessforu\\.vpn\\.debug' work/decoded/res work/decoded/smali* > reports/identity-references.txt || true
+          grep -RIn -C 6 -E '2\\.2\\.0|VERSION_NAME|versionName|version_name|3\\.2\\.c' --include='*.java' work/jadx/sources > reports/version-code-candidates.txt || true
+          find work/jadx/sources -type f \\( -iname '*Main*' -o -iname '*Home*' -o -iname '*Version*' \\) | sort > reports/ui-source-candidates.txt
           find work/decoded -maxdepth 3 -type f | sort > reports/decoded-files.txt
           {
             echo "# VFU 2.2.0 identity inspection"
