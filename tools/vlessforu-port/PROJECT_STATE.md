@@ -181,3 +181,16 @@ The above are warnings about approaches, not instructions to patch unrelated cod
 - Artifact ID: `18221289150`; artifact name `VFU-3.2.0-stage2b-yandex-test-apk`.
 - Updated APK: 44,836,297 bytes; SHA-256 `1857458e729d82221594c288503416cc524f5e614974767fe54f3caa49bb6d24`; local path `/mnt/data/VFU-3.2.0-stage2b-yandex.apk`.
 - DEX static guard and patcher passed; APK signature and metadata checks passed. User-device Yandex network fallback is still not verified until an actual subscription update is tested.
+
+
+## Stage 2C legacy Yandex integration on known-good Stage 2A (2026-12-30)
+- User requested replacing the crashing Stage 2B Java/OkHttp helper with the Yandex integration approach that worked in the historical 2.1.1 build.
+- Stage 2C starts from the immutable original 2.2.0 APK, applies the user-confirmed Stage 2A Telegram-only patch, then applies the historical Yandex smali integration and its existing WebView helper. This is a deliberate user-approved exception to the earlier historical-patch prohibition; no 2.1.1 APK was used as the build base.
+- Reused `tools/vlessforu-build/patch_yandex.py`, `YandexCaptchaWebView.java`, and `compile_yandex_webview.sh`. Yandex client is created via the app's own `Http.direct(J)` and built-in OkHttp classes; no separately compiled OkHttp 4.12.0 helper or startup self-test is injected.
+- Patcher checks passed against 2.2.0: native refresh method anchor, `Http.direct(J)`, final `yandex-fallback` route, and WebView CAPTCHA bridge. Stage 2A Telegram promo removal was reapplied unchanged.
+- Workflow: `.github/workflows/vfu-320-stage2c-legacy-yandex-build.yml`; run `52710897005`; build job `163132569128`; all 13 build/sign/upload steps completed successfully.
+- Artifact ID `18224525518`, artifact name `VFU-3.2.0-stage2c-legacy-yandex-test-apk`.
+- APK: 44,832,201 bytes; SHA-256 `96d0f205db23a2d0ff816cdf72bc494ea933ebd5e08e9a954ac90129d9a7f2d2`; package `com.vlessforu.vpn.custom`; versionCode 320; versionName 3.2.0; label VFU. Signed with retained Stage 2 key, matching Stage 2A signing lineage.
+- Local verified APK: `/mnt/data/VFU-3.2.0-stage2c-legacy-yandex.apk`. APK contains primary `classes.dex` and only the small legacy WebView `classes2.dex` (8,852 bytes).
+- Evidence: BUILT + SIGNED + PACKAGE/VERSION VERIFIED. Emulator launch is not claimed; prior emulator failure was infrastructure-level (`emulator-5554` never appeared). User must verify app launch and actual Yandex subscription refresh on device.
+- Next: user test Stage 2C. If launch works, test Yandex fallback by updating a subscription in conditions where native tunnel/direct refresh fail. If it crashes, capture the exact Android crash stack before modifying the legacy path.
