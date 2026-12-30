@@ -19,8 +19,7 @@ public final class YandexTranslateInterceptor implements Interceptor {
     /*
      * Keep this builder deliberately minimal. The app supplies its own OkHttp runtime,
      * whose exact version is not guaranteed to match the helper's compile-time jar.
-     * Timeout overloads caused a binary linkage crash on device, so use only the
-     * long-standing builder/interceptor surface and inherit OkHttp defaults.
+     * Use only long-standing APIs and inherit OkHttp defaults.
      */
     public static OkHttpClient createClient() {
         return new OkHttpClient.Builder()
@@ -67,7 +66,7 @@ public final class YandexTranslateInterceptor implements Interceptor {
             throw new IOException("Yandex Translate response did not contain supported subscription configs");
         }
         MediaType type = response.body() == null ? null : response.body().contentType();
-        return response.newBuilder().body(ResponseBody.create(content, type)).build();
+        return response.newBuilder().body(ResponseBody.create(type, content)).build();
     }
 
     private static void saveSetCookies(Response response) {
