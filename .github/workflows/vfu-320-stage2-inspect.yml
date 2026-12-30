@@ -30,6 +30,8 @@ jobs:
           set -euo pipefail
           curl -fL --retry 4 --retry-all-errors "https://github.com/iBotPeaches/Apktool/releases/download/v3.0.3/apktool_3.0.3.jar" -o tools/apktool.jar
           java -jar tools/apktool.jar d -f work/base.apk -o work/decoded
+      - name: Install ripgrep
+        run: sudo apt-get update && sudo apt-get install -y ripgrep
       - name: Collect exact Telegram and subscription refresh call paths
         shell: bash
         run: |
