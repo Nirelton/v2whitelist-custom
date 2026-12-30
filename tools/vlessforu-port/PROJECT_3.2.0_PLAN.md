@@ -192,3 +192,22 @@ Never describe STATIC, BUILT or LAUNCH as proof of feature behaviour.
 - Verified local path: `/mnt/data/vfu-stage4a/out/VFU-3.2.0-stage4a-warm-priority.apk`; artifact report confirms exact same SHA-256 and metadata.
 - Stage 4A change only: warm-start shortlist `take(2)` → `take(4)`. Existing full candidate pool, fallback checks, probe timeout, concurrency 9, reconnect 0/5/10 and TUN lifecycle are unchanged.
 - Evidence: BUILT + SIGNED + PACKAGE/VERSION VERIFIED. Runtime scan speed and connection stability still require phone validation; do not call the speedup proven.
+
+
+## Stage 4B scan/reconnect audit (2026-12-30; no speculative timeout changes)
+- Rechecked the complete VlessForUVpnService establishPrimary selection flow. The two warmCandidates calls are in distinct phases: initial warm shortlist after own/manual filtering, then a later eligible-candidate pass that combines measured-alive candidates, warm candidates and the manual profile before ID de-duplication. They are not a safe duplicate-call removal.
+- ServerTester.checkedBatch retains the Cloudflare secondary endpoint retry capped at 2,000 ms; the normal URL probe timeout remains 4,000 ms. Removing the fallback or shortening the deadline without phone timing logs would increase false negatives on networks where one endpoint is blocked.
+- Stage 4 scan work therefore remains the conservative warm shortlist expansion 2→4. No speculative race deadline, timeout, semaphore, or reconnect-loop changes were made. Retry remains 0/5/10 seconds, probe semaphore 9, TUN lifecycle unchanged.
+
+
+## Stage 5 + Stage 6 VlessForU 2.2.0 implementation (2026-12-30)
+- Replaced stale pre-2.2.0 patch assumptions with a version-specific patcher: tools/vlessforu-build/patch_stage5_6_v22.py. It targets the actual 2.2.0 ModeBarKt, SubscriptionsSheetKt synthetic lambda, MainViewModel addTunnels coroutine, and ServerRepository.loadServers(Subscription,List) layout.
+- Stage 5: per-subscription scan switches persisted in MMKV; new sources default enabled. The existing active-source radio is preserved, and local tunnels remain controlled by the app's original local-tunnel switch. Enabled subscription profiles are merged into the common scan pool with namespaced IDs to avoid collisions. Ping results are mapped back to each source's original profile IDs and persisted to the correct subscription. serversOf(activeId) remains source-local. Pool rebuilds after active-source load, subscription refresh, scan-toggle changes and global BLACKLIST/WHITELIST mode changes.
+- Stage 6: the Add Subscription form includes a three-state destination row cycling ЧС + БС → Только ЧС → Только БС → ЧС + БС. The selected mode is saved on successful add; an existing subscription assignment is preserved on duplicate URL. In BLACKLIST mode, Только ЧС sources are included; in WHITELIST mode, Только БС sources are included; ЧС + БС is always included.
+- The four-position WARP/BLACK/WHITE/AUTO selector was not implemented. Existing WARP behavior and import handling were not changed by this patch.
+- Build workflow: .github/workflows/vfu-320-stage4-6-subscriptions-build.yml; run 52773758072; artifact 18249299672; head commit 9e94e59b64f976dc8fc3bc8c3ece1e3bca90840d.
+- Result: Stage 2A, Stage 2D Yandex, Stage 3 reconnect/probe/TUN, Stage 4A, Stage 5/6 patch guards, Apktool rebuild, helper DEX injection, retained-key signing, apksigner verification and package/version checks all passed.
+- APK: VFU-3.2.0-stage4-6-subscriptions.apk; package com.vlessforu.vpn.custom; versionCode 320; versionName 3.2.0; label VFU; size 44,832,201 bytes.
+- SHA-256: 49ca81a9b29083c59f9d82fc093983d235e9771223af073c5675af49c08ddabf.
+- Verified local path: /mnt/data/vfu-stage5-6/out/VFU-3.2.0-stage4-6-subscriptions.apk.
+- Evidence: BUILT + SIGNED + PACKAGE/VERSION VERIFIED + source-level integration guards passed. Runtime behavior of the new multi-subscription pool, toggles, destination filter and ping persistence still requires phone validation.
