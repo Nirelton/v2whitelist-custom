@@ -182,3 +182,13 @@ Never describe STATIC, BUILT or LAUNCH as proof of feature behaviour.
 - Workflow: `.github/workflows/vfu-320-stage4-warm-priority-build.yml`; rebuilds from the immutable 2.2.0 APK and reapplies Stage 2A, Stage 2D/Yandex, Stage 3 reconnect/probe/TUN guards, then Stage 4A. It restores the retained Stage 2 signing key and verifies signature/package/version before upload.
 - Patcher commit: `1b84eb41e7207b08ca278679d57baa8b41f25cf7`; workflow commit: `ccee41faa7ab212171ce25acd8107f12a8290a57`. Build result and APK hash are pending.
 - This is a conservative test candidate, not a proven speedup. It adds two more previously successful/recently alive profiles to the early shortlist without reducing the full scan pool or removing fallback probes.
+
+
+## Stage 4A warm-start priority build result (2026-12-30)
+- Workflow run: `52767666105`; artifact: `18248027966`; workflow head commit: `aa070a2c8965768bd464276c34ec3a8b63add388`.
+- Result: successful immutable-base download/hash verification, all Stage 2/3/4 patch guards, helper compilation, Apktool rebuild, retained-key signing, APK signature verification, package/version verification and artifact upload.
+- APK: `VFU-3.2.0-stage4a-warm-priority.apk`; package `com.vlessforu.vpn.custom`; versionCode 320; versionName 3.2.0; label VFU; size 44,832,201 bytes.
+- SHA-256: `e2dcefeba8e1e19322c76307a03260f8f710f6091b02cb59490351d0dc248710`.
+- Verified local path: `/mnt/data/vfu-stage4a/out/VFU-3.2.0-stage4a-warm-priority.apk`; artifact report confirms exact same SHA-256 and metadata.
+- Stage 4A change only: warm-start shortlist `take(2)` → `take(4)`. Existing full candidate pool, fallback checks, probe timeout, concurrency 9, reconnect 0/5/10 and TUN lifecycle are unchanged.
+- Evidence: BUILT + SIGNED + PACKAGE/VERSION VERIFIED. Runtime scan speed and connection stability still require phone validation; do not call the speedup proven.
