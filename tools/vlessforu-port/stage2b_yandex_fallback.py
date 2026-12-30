@@ -86,4 +86,3 @@ print("refresh_routes=tunnel,direct,yandex-fallback")
 print("startup_selftest=parser_vectors+OkHttpClient_builder")
 print("telegram_promo=still_removed")
 print("native_subscription_refresh=preserved")
-\n# CI trigger touch: Stage 2B runtime-tested workflow is now present.\n
