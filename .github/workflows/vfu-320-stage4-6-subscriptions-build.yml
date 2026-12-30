@@ -1,0 +1,161 @@
+name: VFU 3.2.0 Stage 4-6 scan and subscription controls build
+
+on:
+  push:
+    branches:
+      - vfu-3.2.0-2.2.0-clean
+    paths:
+      - ".github/workflows/vfu-320-stage4-6-subscriptions-build.yml"
+      - "tools/vlessforu-port/stage1_identity.py"
+      - "tools/vlessforu-port/stage2a_telegram_only.py"
+      - "tools/vlessforu-port/stage2d_register_isolation.py"
+      - "tools/vlessforu-port/stage3_reconnect_backoff.py"
+      - "tools/vlessforu-port/stage3c_probe_concurrency.py"
+      - "tools/vlessforu-port/stage3f_tun_continuity.py"
+      - "tools/vlessforu-port/stage4a_warm_priority.py"
+      - "tools/vlessforu-build/patch_subscription_scan_toggles.py"
+      - "tools/vlessforu-build/patch_subscription_ui_cleanup.py"
+      - "tools/vlessforu-build/patch_subscription_scenario_picker.py"
+      - "tools/vlessforu-port/PROJECT_3.2.0_PLAN.md"
+      - "tools/vlessforu-build/patch_yandex.py"
+      - "tools/vlessforu-build/YandexCaptchaWebView.java"
+      - "tools/vlessforu-build/compile_yandex_webview.sh"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download and verify immutable VlessForU 2.2.0
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p work out reports tools
+          curl -fL --retry 4 --retry-all-errors "https://github.com/bobrinaw/vlessforu/releases/download/Client/v2.2.0.apk" -o work/vlessforu-2.2.0.apk
+          echo "0b57c690a36dcfde6d130c2931063e6c6f4cf8d6397f85115d9dab74e0ec927f  work/vlessforu-2.2.0.apk" | sha256sum -c -
+          test "$(stat -c%s work/vlessforu-2.2.0.apk)" = "44645590"
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Install pinned Apktool 3.0.3
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fL --retry 5 --retry-all-errors "https://github.com/iBotPeaches/Apktool/releases/download/v3.0.3/apktool_3.0.3.jar" -o tools/apktool.jar
+          java -jar tools/apktool.jar --version
+      - name: Install Android SDK tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDK_ROOT="$ANDROID_HOME"
+          if [ -z "$SDK_ROOT" ]; then SDK_ROOT=/usr/local/lib/android/sdk; fi
+          SDKMANAGER=$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n1)
+          test -x "$SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          "$SDKMANAGER" --install "platform-tools" "build-tools;35.0.0" "platforms;android-35"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+      - name: Decode original and apply known-good Stage 2A patch
+        shell: bash
+        run: |
+          set -euo pipefail
+          java -jar tools/apktool.jar d -f work/vlessforu-2.2.0.apk -o work/decoded
+          python3 tools/vlessforu-port/stage2a_telegram_only.py work/decoded | tee reports/STAGE2A_PATCH.txt
+          ! grep -R -n -E 'invoke-static .*->TelegramChannelButton\(|invoke-static .*->TelegramPromoDialog\(' work/decoded/smali*
+      - name: Apply Stage 2D Yandex fallback
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/vlessforu-port/stage2d_register_isolation.py work/decoded | tee reports/STAGE2D_YANDEX_PATCH.txt
+          grep -F 'YandexTranslate;->createClient(J)Lokhttp3/OkHttpClient;' work/decoded/smali/com/vlessforu/vpn/data/ServerRepository.smali
+          grep -F 'yandex-fallback' work/decoded/smali/com/vlessforu/vpn/data/ServerRepository.smali
+          grep -F 'YandexCaptchaWebView;->solve(Landroid/content/Context;Ljava/lang/String;)Ljava/lang/String;' work/decoded/smali/com/vlessforu/vpn/net/YandexTranslateInterceptor.smali
+          ! grep -R -n -E 'YandexFallback|startupSelfTest' work/decoded/smali*
+      - name: Apply Stage 3 reconnect, probe and TUN guards
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/vlessforu-port/stage3_reconnect_backoff.py work/decoded | tee reports/STAGE3_RECONNECT_PATCH.txt
+          grep -F "STAGE3F_BACKOFF_OK values_ms=0,5000,10000; tunnel lifecycle unchanged" reports/STAGE3_RECONNECT_PATCH.txt
+          python3 tools/vlessforu-port/stage3c_probe_concurrency.py work/decoded | tee reports/STAGE3_PROBE_PATCH.txt
+          grep -F "STAGE3C_PROBE_CONCURRENCY_OK permits=6->8; DNS/Google probe semaphore only" reports/STAGE3_PROBE_PATCH.txt
+          grep -F "STAGE3D_PROBE_CONCURRENCY_OK permits=8->9; DNS/Google probe semaphore only" reports/STAGE3_PROBE_PATCH.txt
+          python3 tools/vlessforu-port/stage3f_tun_continuity.py work/decoded | tee reports/STAGE3_TUN_CONTINUITY.txt
+      - name: Apply Stage 4A warm-start priority adjustment
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/vlessforu-port/stage4a_warm_priority.py work/decoded | tee reports/STAGE4A_WARM_PRIORITY.txt
+          grep -F "STAGE4A_WARM_PRIORITY_OK candidates=2->4; remaining scan pool and probe deadlines unchanged" reports/STAGE4A_WARM_PRIORITY.txt
+      - name: Apply Stage 5 per-subscription scan controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/vlessforu-build/patch_subscription_scan_toggles.py work/decoded | tee reports/STAGE5_SUBSCRIPTION_TOGGLES.txt
+          grep -F "Per-subscription scan toggles installed." reports/STAGE5_SUBSCRIPTION_TOGGLES.txt
+      - name: Remove global scan switch and active-source radio
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/vlessforu-build/patch_subscription_ui_cleanup.py work/decoded | tee reports/STAGE5_UI_CLEANUP.txt
+          grep -F "Verified: only per-source switches remain" reports/STAGE5_UI_CLEANUP.txt
+      - name: Apply Stage 6 subscription destination selector
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/vlessforu-build/patch_subscription_scenario_picker.py work/decoded | tee reports/STAGE6_SUBSCRIPTION_DESTINATION.txt
+          grep -F "Subscription destination selector inserted in the Add Subscription form" reports/STAGE6_SUBSCRIPTION_DESTINATION.txt
+      - name: Compile legacy CAPTCHA WebView helper
+        shell: bash
+        run: |
+          set -euo pipefail
+          export ANDROID_HOME="$ANDROID_SDK_ROOT"
+          bash tools/vlessforu-build/compile_yandex_webview.sh
+          test -s output/classes2.dex
+          cp output/classes2.dex work/classes2.dex
+          unzip -l output/vlessforu-custom-unsigned.apk | grep -F 'classes2.dex'
+          sha256sum work/classes2.dex > reports/LEGACY_HELPER_DEX_SHA256.txt
+      - name: Rebuild APK and inject helper DEX
+        shell: bash
+        run: |
+          set -euo pipefail
+          java -jar tools/apktool.jar b work/decoded -o out/VFU-3.2.0-stage4-6-unsigned.apk
+          (cd work && zip -q ../out/VFU-3.2.0-stage4a-unsigned.apk classes2.dex)
+          unzip -l out/VFU-3.2.0-stage4a-unsigned.apk | grep -F 'classes2.dex'
+          sha256sum out/VFU-3.2.0-stage4a-unsigned.apk > reports/UNSIGNED_SHA256.txt
+      - name: Restore retained Stage 2 signing key
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh run download 52697095000 --repo "$GITHUB_REPOSITORY" --name "VFU-3.2.0-stage2-yandex-telegram-test-apk" --dir work/stage2-key
+          test -s work/stage2-key/work/vfu-test.keystore
+          cp work/stage2-key/work/vfu-test.keystore work/vfu-test.keystore
+      - name: Sign and verify APK metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDK_ROOT="$ANDROID_SDK_ROOT"
+          "$SDK_ROOT/build-tools/35.0.0/apksigner" sign --ks work/vfu-test.keystore --ks-key-alias vfu --ks-pass pass:android --key-pass pass:android --out out/VFU-3.2.0-stage4-6-subscriptions.apk out/VFU-3.2.0-stage4a-unsigned.apk
+          "$SDK_ROOT/build-tools/35.0.0/apksigner" verify --verbose out/VFU-3.2.0-stage4a-warm-priority.apk
+          "$SDK_ROOT/build-tools/35.0.0/aapt" dump badging out/VFU-3.2.0-stage4a-warm-priority.apk > reports/APK_BADGING.txt
+          grep -F "package: name='com.vlessforu.vpn.custom' versionCode='320' versionName='3.2.0'" reports/APK_BADGING.txt
+          grep -F "application-label:'VFU'" reports/APK_BADGING.txt
+          sha256sum out/VFU-3.2.0-stage4a-warm-priority.apk > reports/SIGNED_SHA256.txt
+          stat -c '%n %s bytes' out/VFU-3.2.0-stage4a-warm-priority.apk > reports/APK_SIZE.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VFU-3.2.0-stage4-6-subscriptions-test-apk
+          path: |
+            out/VFU-3.2.0-stage4a-warm-priority.apk
+            reports/
+          compression-level: 6
+          retention-days: 30
