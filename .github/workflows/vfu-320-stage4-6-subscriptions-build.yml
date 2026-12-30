@@ -105,6 +105,28 @@ jobs:
           cp work/deep-scan-path-diagnostics.txt reports/ || true
           cp work/main-refresh-diagnostics.txt reports/ || true
           cp work/activity-refresh-diagnostics.txt reports/ || true
+          mkdir -p reports/source-v22
+          for rel in \
+            smali/com/vlessforu/vpn/data/ServerRepository.smali \
+            smali/com/vlessforu/vpn/data/SubscriptionStore.smali \
+            smali/com/vlessforu/vpn/data/Subscription.smali \
+            smali/com/vlessforu/vpn/ui/MainViewModel.smali \
+            'smali/com/vlessforu/vpn/ui/MainViewModel$addTunnels$2.smali' \
+            smali/com/vlessforu/vpn/ui/MainActivityKt.smali \
+            smali/com/vlessforu/vpn/ui/components/ModeBarKt.smali \
+            res/values/strings.xml \
+            res/values/public.xml; do
+            if [ -f "work/decoded/$rel" ]; then
+              mkdir -p "reports/source-v22/$(dirname "$rel")"
+              cp "work/decoded/$rel" "reports/source-v22/$rel"
+            fi
+          done
+          find work/decoded/smali -type f -name 'SubscriptionsSheetKt*.smali' -print0 | while IFS= read -r -d '' f; do
+            rel="${f#work/decoded/}"
+            mkdir -p "reports/source-v22/$(dirname "$rel")"
+            cp "$f" "reports/source-v22/$rel"
+          done
+          find work/decoded/smali/com/vlessforu/vpn/ui/components -maxdepth 1 -type f -printf '%f\\n' | sort > reports/source-v22/UI_COMPONENT_CLASS_LIST.txt
           echo "SOURCE_DIAGNOSTICS_CAPTURED"
       - name: Upload source diagnostics
         if: always()
