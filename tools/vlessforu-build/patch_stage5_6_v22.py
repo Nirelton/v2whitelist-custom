@@ -402,16 +402,51 @@ p, s = read("com/vlessforu/vpn/data/ServerRepository.smali")
 if "loadServers(Lcom/vlessforu/vpn/data/Subscription;)Ljava/util/List;" in s:
     raise SystemExit("Unexpected legacy loadServers(Subscription) signature")
 source_methods = r""".method public static getAllSourceSubscriptions()Ljava/util/List;
-    .locals 5
-    new-instance v0, Ljava/util/ArrayList;
-    invoke-direct {v0}, Ljava/util/ArrayList;-><init>()V
+    .locals 8
+    new-instance v0, Ljava/util/LinkedHashMap;
+    invoke-direct {v0}, Ljava/util/LinkedHashMap;-><init>()V
+
+    # Builtin is always first, even if SubscriptionStore has not published it yet.
+    invoke-static {}, Lcom/vlessforu/vpn/data/SubscriptionStore;->builtin()Lcom/vlessforu/vpn/data/Subscription;
+    move-result-object v1
+    invoke-virtual {v1}, Lcom/vlessforu/vpn/data/Subscription;->getId()Ljava/lang/String;
+    move-result-object v2
+    invoke-interface {v0, v2, v1}, Ljava/util/Map;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+
+    # Merge published subscriptions while excluding local tunnels. LinkedHashMap
+    # de-duplicates by source ID and keeps builtin at index zero.
     sget-object v1, Lcom/vlessforu/vpn/data/SubscriptionStore;->_subscriptions:Lkotlinx/coroutines/flow/StateFlowImpl;
     invoke-virtual {v1}, Lkotlinx/coroutines/flow/StateFlowImpl;->getValue()Ljava/lang/Object;
     move-result-object v1
     check-cast v1, Ljava/util/List;
     invoke-interface {v1}, Ljava/util/List;->iterator()Ljava/util/Iterator;
     move-result-object v2
-    :pool_sources_loop
+    :pool_sources_published_loop
+    invoke-interface {v2}, Ljava/util/Iterator;->hasNext()Z
+    move-result v3
+    if-eqz v3, :pool_sources_custom_start
+    invoke-interface {v2}, Ljava/util/Iterator;->next()Ljava/lang/Object;
+    move-result-object v3
+    check-cast v3, Lcom/vlessforu/vpn/data/Subscription;
+    invoke-virtual {v3}, Lcom/vlessforu/vpn/data/Subscription;->isLocal()Z
+    move-result v4
+    if-eqz v4, :pool_sources_published_add
+    goto :pool_sources_published_loop
+    :pool_sources_published_add
+    invoke-virtual {v3}, Lcom/vlessforu/vpn/data/Subscription;->getId()Ljava/lang/String;
+    move-result-object v4
+    invoke-interface {v0, v4, v3}, Ljava/util/Map;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+    goto :pool_sources_published_loop
+
+    # _custom is authoritative during add/publish transitions; include it too.
+    :pool_sources_custom_start
+    sget-object v1, Lcom/vlessforu/vpn/data/SubscriptionStore;->_custom:Lkotlinx/coroutines/flow/StateFlowImpl;
+    invoke-virtual {v1}, Lkotlinx/coroutines/flow/StateFlowImpl;->getValue()Ljava/lang/Object;
+    move-result-object v1
+    check-cast v1, Ljava/util/List;
+    invoke-interface {v1}, Ljava/util/List;->iterator()Ljava/util/Iterator;
+    move-result-object v2
+    :pool_sources_custom_loop
     invoke-interface {v2}, Ljava/util/Iterator;->hasNext()Z
     move-result v3
     if-eqz v3, :pool_sources_done
@@ -420,11 +455,20 @@ source_methods = r""".method public static getAllSourceSubscriptions()Ljava/util
     check-cast v3, Lcom/vlessforu/vpn/data/Subscription;
     invoke-virtual {v3}, Lcom/vlessforu/vpn/data/Subscription;->isLocal()Z
     move-result v4
-    if-nez v4, :pool_sources_loop
-    invoke-virtual {v0, v3}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z
-    goto :pool_sources_loop
+    if-eqz v4, :pool_sources_custom_add
+    goto :pool_sources_custom_loop
+    :pool_sources_custom_add
+    invoke-virtual {v3}, Lcom/vlessforu/vpn/data/Subscription;->getId()Ljava/lang/String;
+    move-result-object v4
+    invoke-interface {v0, v4, v3}, Ljava/util/Map;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+    goto :pool_sources_custom_loop
+
     :pool_sources_done
-    return-object v0
+    new-instance v1, Ljava/util/ArrayList;
+    invoke-interface {v0}, Ljava/util/Map;->values()Ljava/util/Collection;
+    move-result-object v2
+    invoke-direct {v1, v2}, Ljava/util/ArrayList;-><init>(Ljava/util/Collection;)V
+    return-object v1
 .end method
 .method public static getAllSubscriptionServers()Ljava/util/List;
     .locals 12
@@ -506,6 +550,11 @@ source_methods = r""".method public static getAllSourceSubscriptions()Ljava/util
     move-result-object v3
     invoke-static {p0, v3, v2}, Lcom/vlessforu/vpn/data/SubscriptionPoolProfile;->mapPingsForSubscription(Ljava/util/Map;Ljava/util/List;Lcom/vlessforu/vpn/data/Subscription;)Ljava/util/Map;
     move-result-object v4
+    invoke-interface {v4}, Ljava/util/Map;->isEmpty()Z
+    move-result v5
+    if-eqz v5, :pool_ping_apply
+    goto :pool_ping_sub_loop
+    :pool_ping_apply
     new-instance v5, Lkotlinx/coroutines/flow/StateFlowImpl;
     invoke-direct {v5, v3}, Lkotlinx/coroutines/flow/StateFlowImpl;-><init>(Ljava/lang/Object;)V
     move-object v7, v4
@@ -514,12 +563,10 @@ source_methods = r""".method public static getAllSourceSubscriptions()Ljava/util
     invoke-static/range {v6 .. v11}, Lcom/vlessforu/vpn/data/ServerRepository;->updatePings$lambda$0$update(ZLjava/util/Map;JLkotlinx/coroutines/flow/StateFlowImpl;Lcom/vlessforu/vpn/data/Subscription;)V
     goto :pool_ping_sub_loop
     :pool_ping_sub_done
-    const/4 v6, 0x0
-    move-object v7, p0
-    sget-object v10, Lcom/vlessforu/vpn/data/ServerRepository;->_servers:Lkotlinx/coroutines/flow/StateFlowImpl;
-    invoke-static {}, Lcom/vlessforu/vpn/data/SubscriptionStore;->getActive()Lcom/vlessforu/vpn/data/Subscription;
-    move-result-object v11
-    invoke-static/range {v6 .. v11}, Lcom/vlessforu/vpn/data/ServerRepository;->updatePings$lambda$0$update(ZLjava/util/Map;JLkotlinx/coroutines/flow/StateFlowImpl;Lcom/vlessforu/vpn/data/Subscription;)V
+    # Rebuild the display/scan pool from each source's own persisted cache.
+    # Never pass the merged list to updatePings$lambda with the active source:
+    # that historical mistake copied every subscription into My Tunnels.
+    invoke-static {}, Lcom/vlessforu/vpn/data/ServerRepository;->rebuildScanPool()V
     return-void
 .end method
 """
