@@ -88,10 +88,9 @@ on_pause = """
     return-void
 .end method
 """
-idx = act.rfind(".end class")
-if idx < 0:
-    raise SystemExit("ERROR: MainActivity .end class missing")
-act = act[:idx] + on_pause + act[idx:]
+if not act.endswith("\n"):
+    act += "\n"
+act += on_pause
 activity.write_text(act, encoding="utf-8")
 
 remaining = []
