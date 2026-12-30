@@ -33,16 +33,16 @@ jobs:
         run: |
           set -euo pipefail
           ROOT=work/decoded
-          find "$ROOT"/smali* -type f | grep -E '/(ServerRace|ServerTester|ServerProfile|VlessForUVpnService|NetworkProbe)(\\$[^/]*)?\\.smali$' | sort -u > reports/STAGE3C_TARGET_FILES.txt
+          find "$ROOT"/smali* -type f \\( -name 'ServerRace*.smali' -o -name 'ServerTester*.smali' -o -name 'ServerProfile*.smali' -o -name 'VlessForUVpnService*.smali' -o -name 'NetworkProbe*.smali' \\) | sort -u > reports/STAGE3C_TARGET_FILES.txt
           while IFS= read -r f; do
             [ -f "$f" ] && cp --parents "$f" reports/classes/
           done < reports/STAGE3C_TARGET_FILES.txt
           {
             echo "## Candidate race constants and delay calls"
-            grep -R -n -i -E -C 10 'timeout|delay|await|race|probe|connect|cancel|withTimeout|first' "$ROOT"/smali/com/vlessforu/vpn/servers/ServerRace*.smali "$ROOT"/smali/com/vlessforu/vpn/servers/ServerTester*.smali || true
+            while IFS= read -r f; do grep -n -i -E -C 8 'timeout|delay|await|race|probe|connect|cancel|withTimeout|first' "$f" || true; done < reports/STAGE3C_TARGET_FILES.txt
             echo
             echo "## Service retry constants and calls"
-            grep -n -i -E -C 8 'FAILOVER_BACKOFF|retryPending|failoverStep|delay|connect\\$default|recentlyFailedIds' "$ROOT"/smali/com/vlessforu/vpn/service/VlessForUVpnService*.smali || true
+            while IFS= read -r f; do case "$f" in *VlessForUVpnService*) grep -n -i -E -C 8 'FAILOVER_BACKOFF|retryPending|failoverStep|delay|connect|recentlyFailedIds' "$f" || true;; esac; done < reports/STAGE3C_TARGET_FILES.txt
             echo
             echo "## Candidate files"
             cat reports/STAGE3C_TARGET_FILES.txt
