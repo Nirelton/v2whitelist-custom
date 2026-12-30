@@ -31,15 +31,16 @@
     {
       "id": "yandex-refresh-fallback",
       "status": "approved-stage-2",
-      "scope": "subscription refresh networking",
+      "scope": "subscription refresh networking + Telegram promotional UI",
       "requirements": [
         "refresh all enabled subscriptions",
         "use primary refresh path first",
         "invoke Yandex fallback only when primary fails or cannot connect",
         "do not replace successful primary path",
-        "preserve subscription identity and update result independently"
+        "preserve subscription identity and update result independently",
+        "remove Telegram ads/promotional dialogs/subscribe prompts where present; preserve legitimate Telegram functionality and error/help links"
       ],
-      "implementation": "new 2.2.0-specific adapter"
+      "implementation": "new 2.2.0-specific combined Stage 2 adapter; trace exact refresh and promo call sites before patching"
     },
     {
       "id": "scanner-reconnect-soft-optimization",
@@ -53,16 +54,6 @@
         "avoid broad algorithm replacement"
       ],
       "implementation": "new narrow patches; inspect 2.2.0 first"
-    },
-    {
-      "id": "telegram-promo-removal",
-      "status": "approved-stage-4",
-      "scope": "UI strings, dialogs, promotional entry points",
-      "requirements": [
-        "remove Telegram ads/promotional dialogs/subscription prompts where present",
-        "keep unrelated connection and subscription UI"
-      ],
-      "implementation": "new 2.2.0-specific UI patch"
     },
     {
       "id": "multi-subscription-scan-toggle",
@@ -121,7 +112,7 @@
       "title": "VFU",
       "short_version": "v3.2.c"
     },
-    "next_stage": "yandex_refresh_fallback",
+    "next_stage": "stage2_yandex_fallback_and_telegram_promo_removal",
     "user_device_launch_verification": "pending"
   }
 }
