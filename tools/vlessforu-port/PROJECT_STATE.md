@@ -146,3 +146,15 @@ The above are warnings about approaches, not instructions to patch unrelated cod
 - Commits: helper builder change `1d83e8685eaed1b4f1cb19a5db7f413ad4600d22`; workflow + DEX guard `9eaeea95ef4844be896df759871dffdab55384ef`; legacy ResponseBody factory signature `17278b207f8e2e6ff4062ded9bdc9bc4495f4ce0`.
 - New Stage 2 workflow run with final source: `52700809682` (run 18), artifact expected under `VFU-3.2.0-stage2-yandex-telegram-test-apk`. At checkpoint time the run was in progress at helper compilation; no APK artifact or SHA-256 has yet been confirmed.
 - Do not deliver the previous APK as a fix. Only deliver the new artifact after successful build, signature verification, package/version checks and exact artifact download/path verification.
+
+
+## Stage 2A Telegram-only APK and launch smoke test (2026-12-30)
+- User corrected the stage order: remove Telegram promotion first; implement Yandex subscription-refresh fallback only in a separate next stage. Do not bundle Yandex networking into the Telegram-only APK.
+- Added strict patcher `tools/vlessforu-port/stage2a_telegram_only.py`. It applies Stage 1 identity, removes exactly 2 `TelegramChannelButton` and 3 `TelegramPromoDialog` callsites, fails if those anchors change, and fails if any Yandex fallback/interceptor reference is present.
+- Added workflow `.github/workflows/vfu-320-stage2a-telegram-build.yml` with two jobs: immutable 2.2.0 SHA-256 verification, decode/patch/rebuild/sign/artifact; then install and launch on Android API 35 x86_64 emulator, inspect Logcat for app crashes, and confirm the app process remains alive after 20 seconds.
+- Build run: `52702506217`; build job `163105068104` completed successfully. Artifact ID `18219818515`, name `VFU-3.2.0-stage2a-telegram-only-apk`.
+- APK: 44,828,023 bytes; SHA-256 `4214910633f172106c5fdb3da75ad4be6fce5e8f9f718561320df141ea2e89c5`; package `com.vlessforu.vpn.custom`; versionCode 320; versionName 3.2.0; label VFU. Signed with the retained Stage 2 key to preserve update signature compatibility.
+- Local verified APK: `/mnt/data/VFU-3.2.0-stage2a-telegram-only.apk`.
+- Contents check: only primary `classes.dex`; no secondary Yandex helper DEX. Build report confirms `yandex_fallback=NOT_INCLUDED` and original subscription networking unchanged.
+- Evidence: BUILT + SIGNED + PACKAGE/VERSION VERIFIED. Launch smoke job `163105460450` was still running at checkpoint time; do not mark LAUNCH until the emulator job returns success. The APK is available for user testing regardless, but app launch is not yet confirmed.
+- Next stage after Telegram-only acceptance: implement Yandex subscription refresh as a separate patch and retain the same startup smoke test.
