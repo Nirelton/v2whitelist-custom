@@ -1,4 +1,4 @@
-name: VFU 3.2.0 Stage 2D legacy Yandex integration with Dalvik-safe range invokes
+name: VFU 3.2.0 Stage 2D corrected Dalvik register window build
 
 on:
   push:
