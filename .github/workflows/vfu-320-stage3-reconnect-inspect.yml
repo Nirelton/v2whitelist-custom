@@ -46,7 +46,8 @@ jobs:
             echo "## Manifest service declarations"
             grep -n -E -C 3 '<service|VpnService|android.permission.ACCESS_NETWORK_STATE' "$ROOT/AndroidManifest.xml" || true
           } > reports/STAGE3_RECONNECT_TRACE.txt
-          grep -R -l -i -E 'FAILOVER_BACKOFF|retryPending|scheduleWake|wakeUp|holdAwake|NetworkProbe|connect\\$default' "$ROOT"/smali* | sort -u > reports/STAGE3_TARGET_FILES.txt || true
+          find "$ROOT"/smali/com/vlessforu/vpn/service -maxdepth 1 -type f | grep -E 'VlessForUVpnService(\\$connect\\$1|\\$switchPlan|\\.smali$)|TunSpec' | sort >> reports/STAGE3_TARGET_FILES.txt || true
+          grep -R -l -i -E 'FAILOVER_BACKOFF|retryPending|scheduleWake|wakeUp|holdAwake|NetworkProbe|connect|switchPlan|startCoreLocked|stopCoreLocked|tunSpec' "$ROOT"/smali/com/vlessforu/vpn/service "$ROOT"/smali/com/vlessforu/vpn/net 2>/dev/null | sort -u >> reports/STAGE3_TARGET_FILES.txt || true
           while IFS= read -r f; do
             [ -f "$f" ] && cp --parents "$f" reports/classes/
           done < reports/STAGE3_TARGET_FILES.txt
