@@ -74,6 +74,14 @@ The above are warnings about approaches, not instructions to patch unrelated cod
 - No literal `2.2.0` string was found in `res/values/strings.xml`; main-screen `3.2.c` location is not yet identified. Need targeted smali/JADX inspection before claiming the visible version label is patched.
 - The inspection artifact is available locally at `/mnt/data/vfu-stage0.zip` in the current runtime; it is an analysis artifact, not a test APK.
 
+## Stage 1 identity APK completed (2026-12-30)
+- New strict patcher: `tools/vlessforu-port/stage1_identity.py`; it validates exact 2.2.0 anchors and fails closed on unexpected manifest/smali structure.
+- Stage 1 changes only: package `com.vlessforu.vpn.custom`, app label `VFU`, Android `versionCode=320`, `versionName=3.2.0`, main-screen title `VFU 3.2.c`, logo accessibility label `VFU Logo`. No networking/scanner/WARP/subscription logic changed.
+- Build workflow: `.github/workflows/vfu-320-stage1-build.yml`; legacy multiplatform `debug_builds.yml` is excluded from this branch. Emulator test was removed from the build critical path because it delayed artifact delivery; a separate optional emulator smoke-test run remains pending from earlier attempt.
+- Successful build run: `52690647951` (workflow conclusion success); artifact `VFU-3.2.0-stage1-test-apk`, artifact ID `18215244977`.
+- APK: 44,828,023 bytes; SHA-256 `00a83d5988d65f11b949343b5782f2aa887d140f7a36473e9bd95b6d6a13402c`. Apktool rebuild succeeded, `apksigner verify` succeeded, `aapt dump badging` confirmed package/version/label. Local current-turn copy: `/mnt/data/VFU-3.2.0-stage1.apk`.
+- Status: BUILT + SIGNED + PACKAGE/VERSION VERIFIED. App launch on emulator not yet confirmed. Feature acceptance on user's phone is not yet confirmed. This APK contains only Stage 1 identity changes; no Stage 2+ features are included.
+
 ## Current checkpoint (last confirmed)
 - Branch: `vfu-3.2.0-2.2.0-clean`
 - Repository: `Nirelton/v2whitelist-custom`
