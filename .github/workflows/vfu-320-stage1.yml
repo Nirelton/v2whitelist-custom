@@ -42,7 +42,7 @@ jobs:
           set -euo pipefail
           mkdir -p tools
           APKTOOL=$(curl -fsSL https://api.github.com/repos/iBotPeaches/Apktool/releases/latest)
-          APKTOOL_URL=$(echo "$APKTOOL" | jq -r '.assets[] | select(.name | test("apktool_.*\\.jar$")) | .browser_download_url' | head -n1)
+          APKTOOL_URL=$(echo "$APKTOOL" | jq -r '.assets[] | select((.name | startswith("apktool_")) and (.name | endswith(".jar"))) | .browser_download_url' | head -n1)
           test -n "$APKTOOL_URL"
           curl -fL --retry 3 "$APKTOOL_URL" -o tools/apktool.jar
 
@@ -52,9 +52,9 @@ jobs:
           set -euo pipefail
           java -jar tools/apktool.jar d -f work/vlessforu-2.2.0.apk -o work/decoded
           cp work/decoded/AndroidManifest.xml reports/AndroidManifest.xml
-          grep -RIn -C 5 -E '2\\.2\\.0|3\\.2\\.c|VERSION_NAME|versionName|version_name|versionCode' --include='*.smali' work/decoded/smali* > reports/version-code-candidates.txt || true
+          grep -RIn -C 5 -F -e '2.2.0' -e '3.2.c' -e 'VERSION_NAME' -e 'versionName' -e 'version_name' -e 'versionCode' --include='*.smali' work/decoded/smali* > reports/version-code-candidates.txt || true
           find work/decoded/smali* -type f \( -iname '*MainActivity*' -o -iname '*MainScreen*' -o -iname '*Home*' -o -iname '*Version*' \) | sort > reports/ui-smali-candidates.txt
-          grep -RInaE '2\\.2\\.0|version_name|versionName|app_name|com\\.vlessforu\\.vpn\\.debug' work/decoded/res > reports/identity-references.txt || true
+          grep -RInaF -e '2.2.0' -e 'version_name' -e 'versionName' -e 'app_name' -e 'com.vlessforu.vpn.debug' work/decoded/res > reports/identity-references.txt || true
           {
             echo "# VFU 2.2.0 identity inspection"
             echo "- APK SHA-256: $(sha256sum work/vlessforu-2.2.0.apk | cut -d' ' -f1)"
