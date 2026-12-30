@@ -117,3 +117,5 @@ print(f"telegram_promo_dialog_calls_removed={removed['TelegramPromoDialog']}")
 print("refresh_routes=tunnel,direct,yandex-fallback")
 print("yandex_fallback=translator_fetch_with_html_extraction_and_smartcaptcha_webview")
 print("telegram_import_and_nonpromo_functions=preserved")
+
+# Stage 2 patcher checkpoint: signing key is retained in the test artifact for Stage 3 continuity.
