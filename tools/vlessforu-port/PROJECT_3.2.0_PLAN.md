@@ -255,3 +255,13 @@ Never describe STATIC, BUILT or LAUNCH as proof of feature behaviour.
 
 - Follow-up clarification from the user's accepted 2.1.1 behavior: builtin is not the first scan source; it is the last fallback after direct/user subscription paths. Stage 8 source enumeration now puts user subscriptions first and builtin last.
 - Latest runtime smoke identified the saved-source register v26 as the high half of a wide pair v25/v26. Stage 8 now reserves a new local register by increasing SubscriptionRow .locals 39->40, saves the source in v39, and uses the safe low register v2 at the row-end invoke. Android 15 runtime smoke is pending for this correction.
+
+
+## Stage 8 final build and Android 15 launch verification (2026-12-30)
+- Final run: 52786189817; commit: fda163b977b1ee27e9a0a39c53fa77d2345e8d1e; artifact: 18255392145.
+- APK: VFU-3.2.0-stage8-rollback-subscriptions.apk; package com.vlessforu.vpn.custom; versionName 3.2.0; versionCode 320; size 44,832,201 bytes.
+- SHA-256: 6b2da83e68dff599dc4a18e351e7bee3a6bd77aa8743548756ee59f5690a3043.
+- Apktool rebuild, helper DEX injection, retained-key signing, apksigner verification, package/version checks and APK ZIP integrity all passed.
+- Android 15 emulator installed the APK, launched its launcher activity and kept PID 2158 alive for 20 seconds. Workflow emitted ANDROID_15_LAUNCH_SMOKE_OK; no VerifyError, FATAL EXCEPTION, Unable to start activity, or process-death pattern was found in the captured log.
+- This verifies installation/startup only. Live VPN network performance, actual source refresh order on the user's carrier, and the subscription-sheet interaction still require device testing.
+- Stage 8 final behavior: active-source radio preserved; per-source scan toggle rendered inline at the trailing edge of the same subscription row using the proven 3.1.c Material3 Switch layout; local tunnels excluded from the aggregate scan pool; add-form destination selector shown when add is enabled; user subscriptions before builtin last fallback; source-local ping persistence; legacy 3.1.c warm-ID migration; 24h warm history; stable 0/5/10 retry cadence and probe concurrency 9.
