@@ -520,6 +520,24 @@ if "ServerRepository;->rebuildScanPool()V" not in load_body:
     load_body = load_body.replace("    return-void", "    invoke-static {}, Lcom/vlessforu/vpn/data/ServerRepository;->rebuildScanPool()V\n    return-void", 1)
     s = s[:a] + load_body + s[b:]
 
+# Refresh the merged scan pool after any subscription refresh, including a non-active source.
+fetch_sig = ".method public static fetchAndStore("
+fa = s.find(fetch_sig)
+fb = s.find(".end method", fa)
+if fa < 0 or fb < 0:
+    raise SystemExit("fetchAndStore method not found")
+fetch_body = s[fa:fb]
+fetch_anchor = "    :cond_2e\n    monitor-exit v2"
+if "ServerRepository;->rebuildScanPool()V" not in fetch_body:
+    if fetch_body.count(fetch_anchor) != 1:
+        raise SystemExit("fetchAndStore post-refresh anchor changed")
+    fetch_body = fetch_body.replace(
+        fetch_anchor,
+        "    :cond_2e\n    invoke-static {}, Lcom/vlessforu/vpn/data/ServerRepository;->rebuildScanPool()V\n    monitor-exit v2",
+        1
+    )
+    s = s[:fa] + fetch_body + s[fb:]
+
 # serversOf(activeId) must now return that source's own persisted list, not the merged _servers pool.
 servers_of = r""".method public static serversOf(Ljava/lang/String;)Ljava/util/List;
     .locals 4
@@ -640,6 +658,9 @@ assert "loadServers(Lcom/vlessforu/vpn/data/Subscription;)Ljava/util/List;" not 
 load_a = repo_text.index(".method public static loadActive()V")
 load_b = repo_text.index(".end method", load_a)
 assert "ServerRepository;->rebuildScanPool()V" in repo_text[load_a:load_b]
+fetch_a = repo_text.index(".method public static fetchAndStore(")
+fetch_b = repo_text.index(".end method", fetch_a)
+assert "ServerRepository;->rebuildScanPool()V" in repo_text[fetch_a:fetch_b]
 pool_a = repo_text.index(".method public static getAllSubscriptionServers()Ljava/util/List;")
 pool_b = repo_text.index(".end method", pool_a)
 pool = repo_text[pool_a:pool_b]
