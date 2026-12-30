@@ -51,25 +51,30 @@ write.write_text(r""".class public final Lcom/vlessforu/vpn/ui/SubscriptionScanR
 .end method
 """,encoding="utf-8")
 
-# Replace only the RadioButton inside SubscriptionRow with the compact per-source switch.
+# Recreate the proven 2.1.1/3.1.c layout: keep the active-source radio,
+# and put the per-source scan switch inside the same row, after its content.
 p=find("com/vlessforu/vpn/ui/components/ModeBarKt.smali")
 s=p.read_text(encoding="utf-8")
 sig=".method public static final SubscriptionRow("
 a=s.find(sig); b=s.find(".end method",a)
 if a<0 or b<0: raise SystemExit("SubscriptionRow method missing")
 body=s[a:b]
-old="    invoke-static/range {v2 .. v8}, Landroidx/compose/material3/CardKt;->RadioButton(ZLkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;ZLandroidx/compose/material3/RadioButtonColors;Landroidx/compose/runtime/GapComposer;I)V"
-new="""    invoke-virtual {v1}, Lcom/vlessforu/vpn/data/Subscription;->isLocal()Z
+save="    move-object/from16 v1, p0"
+if body.count(save)!=1: raise SystemExit(f"Expected one SubscriptionRow source capture, found {body.count(save)}")
+if "move-object/from16 v26, p0" not in body:
+    if re.search(r"(?m)^\s*(?:move|const|new|invoke).*\bv26\b",body):
+        raise SystemExit("v26 is already used; refusing register collision")
+    body=body.replace(save,save+"\n    move-object/from16 v26, p0",1)
+row_end="    invoke-virtual {v7, v12}, Landroidx/compose/runtime/GapComposer;->end(Z)V"
+if body.count(row_end)!=1: raise SystemExit(f"Expected one outer SubscriptionRow end, found {body.count(row_end)}")
+inline="""    invoke-virtual {v26}, Lcom/vlessforu/vpn/data/Subscription;->isLocal()Z
     move-result v0
-    if-eqz v0, :vfu_scan_row_toggle
-    invoke-static/range {v2 .. v8}, Landroidx/compose/material3/CardKt;->RadioButton(ZLkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;ZLandroidx/compose/material3/RadioButtonColors;Landroidx/compose/runtime/GapComposer;I)V
-    goto :vfu_scan_row_toggle_done
-    :vfu_scan_row_toggle
-    invoke-static {v1, v7}, Lcom/vlessforu/vpn/ui/SubscriptionScanRowUi;->show(Lcom/vlessforu/vpn/data/Subscription;Landroidx/compose/runtime/GapComposer;)V
-    :vfu_scan_row_toggle_done"""
-if body.count(old)!=1:
-    raise SystemExit(f"Expected one SubscriptionRow radio call, found {body.count(old)}")
-body=body.replace(old,new,1)
+    if-nez v0, :vfu_local_tunnel_no_scan_switch
+    invoke-static {v26, v7}, Lcom/vlessforu/vpn/ui/SubscriptionScanRowUi;->show(Lcom/vlessforu/vpn/data/Subscription;Landroidx/compose/runtime/GapComposer;)V
+    :vfu_local_tunnel_no_scan_switch
+"""+row_end
+if "SubscriptionScanRowUi;->show" not in body:
+    body=body.replace(row_end,inline,1)
 p.write_text(s[:a]+body+s[b:],encoding="utf-8")
 
 # Remove the previous extra switch row below the subscription.
@@ -80,23 +85,24 @@ if s.count(extra)!=1:
     raise SystemExit(f"Expected one obsolete below-row switch, found {s.count(extra)}")
 s=s.replace(extra,"",1)
 
-# The destination selector belongs inside the add form, between its fields and action
-# button. Do not gate it on the add button's enabled state.
-if "subscription_filter_picker_skip" in s:
-    s=s.replace("    if-eqz v4, :subscription_filter_picker_skip\n","",1)
-    s=s.replace("    :subscription_filter_picker_skip\n","",1)
-else:
-    raise SystemExit("Previous destination picker block not found")
+# Keep the original 2.1.1/3.1.c visibility rule: show the destination selector
+# only when the add-subscription form is in its valid/enabled state.
+if "subscription_filter_picker_skip" not in s or "if-eqz v4, :subscription_filter_picker_skip" not in s:
+    raise SystemExit("Destination picker valid-link visibility gate is missing")
 if "SubscriptionFilterUi;->show" not in s:
     raise SystemExit("Destination selector call disappeared")
 p.write_text(s,encoding="utf-8")
 
-# Fail-closed guards for the exact UI placement and no duplicate below-row control.
+# Fail-closed guards for the exact 2.1.1/3.1.c inline row layout.
 mode=p.parent/"ModeBarKt.smali"
 ms=mode.read_text(encoding="utf-8")
-assert "SubscriptionScanRowUi;->show" in ms
-assert "CardKt;->RadioButton" in ms[ms.find(sig):ms.find(".end method",ms.find(sig))]
+row=ms[ms.find(sig):ms.find(".end method",ms.find(sig))]
+assert "SubscriptionScanRowUi;->show" in row
+assert "CardKt;->RadioButton" in row
+assert row.index("CardKt;->RadioButton") < row.index("SubscriptionScanRowUi;->show")
+assert "move-object/from16 v26, p0" in row
+assert "invoke-static {v26, v7}, Lcom/vlessforu/vpn/ui/SubscriptionScanRowUi;->show" in row
 assert "SubscriptionScanToggleUi;->show" not in s
 assert "SubscriptionFilterUi;->show" in s
-assert "if-eqz v4, :subscription_filter_picker_skip" not in s
-print("STAGE7_UI_OK: scan switch replaces subscription radio; add-form ЧС/БС selector always visible")
+assert "if-eqz v4, :subscription_filter_picker_skip" in s
+print("STAGE7_UI_OK: active-source radio preserved; scan switch inline at row end; add-form ЧС/БС selector gated by valid add state")
