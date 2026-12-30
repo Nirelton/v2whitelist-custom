@@ -152,3 +152,5 @@ jobs:
           retention-days: 30
 
 # Re-run after switching D8 input to the generated class list.
+
+# Trigger rebuild after smali register-width correction.
