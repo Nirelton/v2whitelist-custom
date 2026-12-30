@@ -25,7 +25,7 @@ write.write_text(r""".class public final Lcom/vlessforu/vpn/ui/SubscriptionScanR
     const/4 v1, 0x0
     const/4 v2, 0x0
     const/16 v3, 0x30
-    invoke-static/range {p1 .. p3}, Landroidx/compose/material3/CardKt;->RadioButton(ZLkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;ZLandroidx/compose/material3/RadioButtonColors;Landroidx/compose/runtime/GapComposer;I)V
+    invoke-static {p1, p2, v0, v1, v2, p3, v3}, Landroidx/compose/material3/CardKt;->RadioButton(ZLkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;ZLandroidx/compose/material3/RadioButtonColors;Landroidx/compose/runtime/GapComposer;I)V
     return-void
     :scan_switch
     const v0, 0x6f1b3a23
