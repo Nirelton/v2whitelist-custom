@@ -148,6 +148,7 @@ jobs:
           path: |
             out/VFU-3.2.0-stage2.apk
             reports/
+            work/vfu-test.keystore
           compression-level: 6
           retention-days: 30
 
