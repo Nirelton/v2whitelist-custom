@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Add an in-form subscription destination selector and persist per-source mode."""
+# Stage 6 integration target: run after Stage 5 scan-pool reconstruction and UI cleanup.
 from pathlib import Path
 import sys
 
