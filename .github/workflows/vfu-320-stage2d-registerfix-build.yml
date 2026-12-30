@@ -5,7 +5,7 @@ on:
     branches:
       - vfu-3.2.0-2.2.0-clean
     paths:
-      - ".github/workflows/vfu-320-stage2d-legacy-yandex-build.yml"
+      - ".github/workflows/vfu-320-stage2d-registerfix-build.yml"
       - "tools/vlessforu-port/stage1_identity.py"
       - "tools/vlessforu-port/stage2a_telegram_only.py"
       - "tools/vlessforu-build/patch_yandex.py"\n      - "tools/vlessforu-port/stage2d_register_isolation.py"
@@ -103,17 +103,17 @@ jobs:
           set -euo pipefail
           SDK_ROOT="$ANDROID_SDK_ROOT"
           "$SDK_ROOT/build-tools/35.0.0/apksigner" sign --ks work/vfu-test.keystore --ks-key-alias vfu --ks-pass pass:android --key-pass pass:android --out out/VFU-3.2.0-stage2d-registerfix.apk out/VFU-3.2.0-stage2d-unsigned.apk
-          "$SDK_ROOT/build-tools/35.0.0/apksigner" verify --verbose out/VFU-3.2.0-stage2d-legacy-yandex.apk
-          "$SDK_ROOT/build-tools/35.0.0/aapt" dump badging out/VFU-3.2.0-stage2d-legacy-yandex.apk > reports/APK_BADGING.txt
+          "$SDK_ROOT/build-tools/35.0.0/apksigner" verify --verbose out/VFU-3.2.0-stage2d-registerfix.apk
+          "$SDK_ROOT/build-tools/35.0.0/aapt" dump badging out/VFU-3.2.0-stage2d-registerfix.apk > reports/APK_BADGING.txt
           grep -F "package: name='com.vlessforu.vpn.custom' versionCode='320' versionName='3.2.0'" reports/APK_BADGING.txt
           grep -F "application-label:'VFU'" reports/APK_BADGING.txt
-          sha256sum out/VFU-3.2.0-stage2d-legacy-yandex.apk > reports/SIGNED_SHA256.txt
-          stat -c '%n %s bytes' out/VFU-3.2.0-stage2d-legacy-yandex.apk > reports/APK_SIZE.txt
+          sha256sum out/VFU-3.2.0-stage2d-registerfix.apk > reports/SIGNED_SHA256.txt
+          stat -c '%n %s bytes' out/VFU-3.2.0-stage2d-registerfix.apk > reports/APK_SIZE.txt
       - uses: actions/upload-artifact@v4
         with:
           name: VFU-3.2.0-stage2d-registerfix-test-apk
           path: |
-            out/VFU-3.2.0-stage2d-legacy-yandex.apk
+            out/VFU-3.2.0-stage2d-registerfix.apk
             reports/
           compression-level: 6
           retention-days: 30
