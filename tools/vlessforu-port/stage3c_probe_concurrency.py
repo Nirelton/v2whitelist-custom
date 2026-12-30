@@ -33,3 +33,15 @@ if new not in check or old in check:
 if "ServerTester;->nativePermits:Lkotlinx/coroutines/sync/SemaphoreImpl;" not in check:
     raise SystemExit("ERROR: nativePermits field missing")
 print("STAGE3C_PROBE_CONCURRENCY_OK permits=6->8; DNS/Google probe semaphore only")
+
+# Stage 3D: a deliberately small one-permit increment from 8 to 9.
+old_8 = new
+new_9 = old_8.replace("const/16 v1, 0x8", "const/16 v1, 0x9")
+if check.count(old_8) != 1:
+    raise SystemExit("ERROR: expected one eight-permit initializer before Stage 3D")
+check = check.replace(old_8, new_9, 1)
+path.write_text(check, encoding="utf-8")
+final_source = path.read_text(encoding="utf-8")
+if new_9 not in final_source or old_8 in final_source:
+    raise SystemExit("ERROR: Stage 3D permit count did not become exactly 9")
+print("STAGE3D_PROBE_CONCURRENCY_OK permits=8->9; DNS/Google probe semaphore only")
