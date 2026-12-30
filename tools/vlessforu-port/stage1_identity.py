@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Stage 1 identity patch for the pinned VlessForU 2.2.0 Apktool tree.
 
-Corrected display identity: VFU title with a separate v3.2.c short-version label.
+Corrected display identity: VFU title with a separate v3.2.c short-version label. Build paths are versioned r2.
 
 This script intentionally changes only manifest identity, app label, and the
 existing main-screen title string. It fails closed if the expected 2.2.0
