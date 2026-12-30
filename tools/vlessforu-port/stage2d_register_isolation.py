@@ -54,7 +54,7 @@ method = text[start:text.find(".end method", start)]
 updated_locals = re.search(r"(?m)^\s*\.locals\s+(\d+)\s*$", method)
 if not updated_locals or int(updated_locals.group(1)) != base + 4:
     raise SystemExit("ERROR: method local-register window was not expanded by four")
-if not re.search(rf"move-object\\s+v4,\\s*v{base}\\b", method):
+if not re.search(rf"move-object\s+v4,\s*v{base}\b", method):
     raise SystemExit("ERROR: final route-list assignment does not use reserved local register")
 print(f"STAGE2D_REGISTER_ISOLATION_OK old_locals={base} new_locals={base + 4}")
 
