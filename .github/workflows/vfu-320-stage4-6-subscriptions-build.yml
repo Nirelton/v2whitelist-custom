@@ -16,6 +16,7 @@ on:
       - "tools/vlessforu-build/patch_subscription_scan_toggles.py"
       - "tools/vlessforu-build/patch_subscription_ui_cleanup.py"
       - "tools/vlessforu-build/patch_subscription_scenario_picker.py"
+      - "tools/vlessforu-build/patch_stage5_6_v22.py"
       - "tools/vlessforu-port/PROJECT_3.2.0_PLAN.md"
       - "tools/vlessforu-build/patch_yandex.py"
       - "tools/vlessforu-build/YandexCaptchaWebView.java"
@@ -136,24 +137,12 @@ jobs:
           name: VFU-3.2.0-stage5-6-source-diagnostics
           path: reports/
           retention-days: 7
-      - name: Apply Stage 5 per-subscription scan controls
+      - name: Apply Stage 5 and 6 against exact VlessForU 2.2.0 layout
         shell: bash
         run: |
           set -euo pipefail
-          python3 tools/vlessforu-build/patch_subscription_scan_toggles.py work/decoded | tee reports/STAGE5_SUBSCRIPTION_TOGGLES.txt
-          grep -F "Per-subscription scan toggles installed." reports/STAGE5_SUBSCRIPTION_TOGGLES.txt
-      - name: Remove global scan switch and active-source radio
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 tools/vlessforu-build/patch_subscription_ui_cleanup.py work/decoded | tee reports/STAGE5_UI_CLEANUP.txt
-          grep -F "Verified: only per-source switches remain" reports/STAGE5_UI_CLEANUP.txt
-      - name: Apply Stage 6 subscription destination selector
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 tools/vlessforu-build/patch_subscription_scenario_picker.py work/decoded | tee reports/STAGE6_SUBSCRIPTION_DESTINATION.txt
-          grep -F "Subscription destination selector inserted in the Add Subscription form" reports/STAGE6_SUBSCRIPTION_DESTINATION.txt
+          python3 tools/vlessforu-build/patch_stage5_6_v22.py work/decoded | tee reports/STAGE5_6_V22_INTEGRATION.txt
+          grep -F "STAGE5_6_V22_OK:" reports/STAGE5_6_V22_INTEGRATION.txt
       - name: Compile legacy CAPTCHA WebView helper
         shell: bash
         run: |
