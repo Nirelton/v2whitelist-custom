@@ -18,9 +18,9 @@ public final class YandexTranslateInterceptor implements Interceptor {
 
     public static OkHttpClient createClient() {
         return new OkHttpClient.Builder()
-                .connectTimeout(8, java.util.concurrent.TimeUnit.SECONDS)
-                .readTimeout(8, java.util.concurrent.TimeUnit.SECONDS)
-                .callTimeout(18, java.util.concurrent.TimeUnit.SECONDS)
+                .connectTimeout(8L, java.util.concurrent.TimeUnit.SECONDS)
+                .readTimeout(8L, java.util.concurrent.TimeUnit.SECONDS)
+                .callTimeout(18L, java.util.concurrent.TimeUnit.SECONDS)
                 .addInterceptor(new YandexTranslateInterceptor())
                 .build();
     }
