@@ -16,15 +16,24 @@ public final class YandexTranslateInterceptor implements Interceptor {
     static final String USER_AGENT = "Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36";
     private static final Pattern PRE = Pattern.compile("<pre[^>]*>(.*?)</pre>", Pattern.CASE_INSENSITIVE | Pattern.DOTALL);
 
-    /*
-     * Keep this builder deliberately minimal. The app supplies its own OkHttp runtime,
-     * whose exact version is not guaranteed to match the helper's compile-time jar.
-     * Use only long-standing APIs and inherit OkHttp defaults.
-     */
+    // Keep to long-standing OkHttp 3-compatible API. Never call Duration timeout overloads.
     public static OkHttpClient createClient() {
-        return new OkHttpClient.Builder()
-                .addInterceptor(new YandexTranslateInterceptor())
-                .build();
+        return new OkHttpClient.Builder().addInterceptor(new YandexTranslateInterceptor()).build();
+    }
+
+    /** Local parser and binary-linkage smoke test, called on app launch; no network access. */
+    public static String startupSelfTest() {
+        try {
+            String html = "<html><body><pre>vless://test@example.com:443?security=tls#test</pre></body></html>";
+            if (!containsSupportedConfig(extract(html))) return "FAIL:pre-parser";
+            if (!containsSupportedConfig(extract("vmess://eyJ2IjoiMiJ9"))) return "FAIL:plain-parser";
+            if (containsSupportedConfig(extract("<html><body>SmartCaptcha challenge</body></html>"))) return "FAIL:captcha-rejection";
+            if (containsSupportedConfig(extract(""))) return "FAIL:empty-rejection";
+            if (createClient() == null) return "FAIL:okhttp-client-null";
+            return "OK";
+        } catch (Throwable t) {
+            return "FAIL:" + t.getClass().getName() + (t.getMessage() == null ? "" : ":" + t.getMessage());
+        }
     }
 
     @Override public Response intercept(Chain chain) throws IOException {
@@ -83,8 +92,8 @@ public final class YandexTranslateInterceptor implements Interceptor {
         return code == 403 || lower.contains("smartcaptcha") || lower.contains("captcha.yandex") || lower.contains("showcaptcha");
     }
 
-    private static String extract(String html) {
-        if (html == null) return "";
+    static String extract(String html) {
+        if (html == null || html.isEmpty()) return "";
         Matcher matcher = PRE.matcher(html);
         String value;
         if (matcher.find()) value = matcher.group(1);
@@ -94,7 +103,8 @@ public final class YandexTranslateInterceptor implements Interceptor {
                 .replace("&#39;", "'").replace("&apos;", "'").replace("&#x2F;", "/").replace("&#47;", "/").trim();
     }
 
-    private static boolean containsSupportedConfig(String value) {
+    static boolean containsSupportedConfig(String value) {
+        if (value == null || value.isEmpty()) return false;
         String lower = value.toLowerCase();
         return lower.contains("vless://") || lower.contains("vmess://") || lower.contains("trojan://") ||
                 lower.contains("ss://") || lower.contains("hysteria2://") || lower.contains("hy2://") || lower.contains("wireguard://");
