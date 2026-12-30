@@ -27,7 +27,7 @@ jobs:
           set -euo pipefail
           mkdir -p work out reports tools
           curl -fL --retry 4 --retry-all-errors "https://github.com/bobrinaw/vlessforu/releases/download/Client/v2.2.0.apk" -o work/vlessforu-2.2.0.apk
-          echo "0b57c690a36dcfde6d130e2d13e6c6f4cf8d6397f85115d9dab74e0ec927f  work/vlessforu-2.2.0.apk" | sha256sum -c -
+          echo "0b57c690a36dcfde6d130c2931063e6c6f4cf8d6397f85115d9dab74e0ec927f  work/vlessforu-2.2.0.apk" | sha256sum -c -
           test "$(stat -c%s work/vlessforu-2.2.0.apk)" = "44645590"
           unzip -l work/vlessforu-2.2.0.apk | tee reports/ORIGINAL_APK_CONTENTS.txt | grep -E 'lib/[^/]+/[^/]+\.so' || true
 
