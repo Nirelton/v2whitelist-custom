@@ -1,0 +1,120 @@
+name: VFU 3.2.0 Stage 1 identity APK
+
+on:
+  push:
+    branches:
+      - vfu-3.2.0-2.2.0-clean
+    paths:
+      - ".github/workflows/vfu-320-stage1-build.yml"
+      - "tools/vlessforu-port/stage1_identity.py"
+      - "tools/vlessforu-port/PROJECT_STATE.md"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-stage1:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download and verify immutable VlessForU 2.2.0
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p work out reports tools
+          curl -fL --retry 4 --retry-all-errors \
+            "https://github.com/bobrinaw/vlessforu/releases/download/Client/v2.2.0.apk" \
+            -o work/vlessforu-2.2.0.apk
+          echo "0b57c690a36dcfde6d130c2931063e6c6f4cf8d6397f85115d9dab74e0ec927f  work/vlessforu-2.2.0.apk" | sha256sum -c -
+          test "$(stat -c%s work/vlessforu-2.2.0.apk)" = "44645590"
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install Apktool
+        shell: bash
+        run: |
+          set -euo pipefail
+          APKTOOL=$(curl -fsSL https://api.github.com/repos/iBotPeaches/Apktool/releases/latest)
+          APKTOOL_URL=$(echo "$APKTOOL" | jq -r '.assets[] | select((.name | startswith("apktool_")) and (.name | endswith(".jar"))) | .browser_download_url' | head -n1)
+          test -n "$APKTOOL_URL"
+          curl -fL --retry 3 "$APKTOOL_URL" -o tools/apktool.jar
+
+      - name: Decode and apply Stage 1 identity patch
+        shell: bash
+        run: |
+          set -euo pipefail
+          java -jar tools/apktool.jar d -f work/vlessforu-2.2.0.apk -o work/decoded
+          python3 tools/vlessforu-port/stage1_identity.py work/decoded | tee reports/STAGE1_PATCH.txt
+
+      - name: Rebuild unsigned APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          java -jar tools/apktool.jar b work/decoded -o out/VFU-3.2.0-stage1-unsigned.apk
+          test -s out/VFU-3.2.0-stage1-unsigned.apk
+          sha256sum out/VFU-3.2.0-stage1-unsigned.apk > reports/UNSIGNED_SHA256.txt
+
+      - name: Set up Android SDK signing tools
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android build tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager "platform-tools" "build-tools;35.0.0" "platforms;android-35"
+          yes | sdkmanager --licenses >/dev/null || true
+          echo "$ANDROID_HOME/build-tools/35.0.0" >> "$GITHUB_PATH"
+
+      - name: Sign and verify APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          keytool -genkeypair -v \
+            -keystore work/vfu-test.keystore \
+            -storepass android -keypass android \
+            -alias vfu -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=VFU Test,O=VFU,C=US"
+          apksigner sign \
+            --ks work/vfu-test.keystore \
+            --ks-key-alias vfu \
+            --ks-pass pass:android \
+            --key-pass pass:android \
+            --out out/VFU-3.2.0-stage1.apk \
+            out/VFU-3.2.0-stage1-unsigned.apk
+          apksigner verify --verbose out/VFU-3.2.0-stage1.apk
+          aapt dump badging out/VFU-3.2.0-stage1.apk > reports/APK_BADGING.txt
+          grep -F "package: name='com.vlessforu.vpn.custom' versionCode='320' versionName='3.2.0'" reports/APK_BADGING.txt
+          grep -F "application-label:'VFU'" reports/APK_BADGING.txt
+          sha256sum out/VFU-3.2.0-stage1.apk > reports/SIGNED_SHA256.txt
+          stat -c '%n %s bytes' out/VFU-3.2.0-stage1.apk > reports/APK_SIZE.txt
+
+      - name: Optional emulator launch smoke test
+        uses: ReactiveCircus/android-emulator-runner@v2
+        continue-on-error: true
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          script: |
+            adb install out/VFU-3.2.0-stage1.apk
+            adb shell monkey -p com.vlessforu.vpn.custom 1
+            sleep 10
+            adb shell pidof com.vlessforu.vpn.custom
+
+      - name: Upload Stage 1 test APK and evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: VFU-3.2.0-stage1-test-apk
+          path: |
+            out/VFU-3.2.0-stage1.apk
+            reports/
+          compression-level: 6
+          retention-days: 30
