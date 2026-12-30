@@ -36,14 +36,15 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Install Apktool
+      - name: Install pinned Apktool 3.0.3
         shell: bash
         run: |
           set -euo pipefail
-          APKTOOL=$(curl -fsSL https://api.github.com/repos/iBotPeaches/Apktool/releases/latest)
-          APKTOOL_URL=$(echo "$APKTOOL" | jq -r '.assets[] | select((.name | startswith("apktool_")) and (.name | endswith(".jar"))) | .browser_download_url' | head -n1)
-          test -n "$APKTOOL_URL"
-          curl -fL --retry 3 "$APKTOOL_URL" -o tools/apktool.jar
+          curl -fL --retry 5 --retry-all-errors \
+            "https://github.com/iBotPeaches/Apktool/releases/download/v3.0.3/apktool_3.0.3.jar" \
+            -o tools/apktool.jar
+          test -s tools/apktool.jar
+          java -jar tools/apktool.jar --version
 
       - name: Decode and apply Stage 1 identity patch
         shell: bash
