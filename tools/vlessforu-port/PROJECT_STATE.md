@@ -224,3 +224,14 @@ The above are warnings about approaches, not instructions to patch unrelated cod
 - Scanner patcher: tools/vlessforu-port/stage7_performance.py. It expands the warm-candidate shortlist from 4 to 8, preserving ordering and the full fallback pool, and reduces failover backoff tiers from 0/5/10 seconds to 0/2/4 seconds. Native probe concurrency remains 9. Primary URL timeout (4s) and Cloudflare secondary retry (up to 2s) remain unchanged to avoid false negatives.
 - Workflow now applies Stage 7 after Stage 5/6 and captures all nested VlessForUVpnService, ServerTester, ServerRace, FetchTunnel and ServerSelector smali classes in diagnostics.
 - New APK build and runtime validation are pending. Do not treat Stage 7 as successful until the workflow build/signature checks pass and the user tests the APK on-device.
+
+
+## Stage 7 build result (2026-12-30)
+- Final workflow run: 52777480382; artifact: 18250414885; commit: 531d053f55c8edadc074dc5c94ea4b8fc2e1d44e.
+- First Stage 7 build attempt failed because the compact row helper used an invoke register list wider than five registers. The next attempt preserved the original local-tunnel RadioButton but used high p-register aliases in the new call. Both were corrected: local tunnel path now calls the original RadioButton unchanged; non-local path uses the existing low local registers v1/v7 to invoke the compact scan switch.
+- Final Apktool rebuild, helper DEX injection, signing with retained key, apksigner verification, package/version/label checks and artifact upload all passed.
+- APK: VFU-3.2.0-stage7-subscription-scan.apk; package com.vlessforu.vpn.custom; versionCode 320; versionName 3.2.0; label VFU; size 44,832,201 bytes.
+- SHA-256: 145bce279d52cbff2016a3032e56113925c140d5f991480bd5a17ebdb632e71e.
+- Verified local path: /mnt/data/VFU-3.2.0-stage7-subscription-scan.apk.
+- Stage 7 source guards passed: scan switch replaces the non-local subscription radio; the separate below-row switch is removed; the add-form destination picker is unconditional within the add form; warm shortlist 4→8; failover delays 0/5/10→0/2/4 seconds; native DNS/Google probe permits 9→12. Primary URL timeout and Cloudflare secondary retry remain unchanged.
+- Evidence: BUILT + SIGNED + PACKAGE/VERSION VERIFIED + APK ZIP integrity verified. Phone runtime validation of the UI, source assignment, merged scan pool and actual speed improvement is still pending.
