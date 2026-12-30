@@ -5,6 +5,7 @@ import android.app.AlertDialog;
 import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.Log;
 import android.view.ContextThemeWrapper;
 import android.view.ViewGroup;
 import android.webkit.CookieManager;
@@ -19,12 +20,24 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 /** Yandex SmartCaptcha session bootstrap for the subscription fallback route. */
 public final class YandexFallback {
+    private static final String TAG = "VFU-YANDEX";
     private static volatile Context appContext;
     private static volatile WeakReference<Activity> currentActivity = new WeakReference<>(null);
     private static final String PREFS = "vfu_yandex_session";
     private static final String COOKIE_KEY = "cookies";
     private static final String SOLVER_JS = "(function(){try{var cb=document.querySelector('.CheckboxCaptcha-Button,.SmartCaptcha-Button,.CheckboxCaptcha-Anchor,input[type=checkbox],[data-testid=checkbox-captcha]');if(cb&&!cb.getAttribute('data-clicked')){cb.setAttribute('data-clicked','true');cb.click();}var t=document.body?(document.body.innerText||document.body.textContent||''):'';if(/(vless|vmess|trojan|ss|hysteria2|hy2):\\\\/\\\\//i.test(t))return 'CONFIGS_FOUND';var c=!!cb||location.href.indexOf('showcaptcha')!==-1||location.href.indexOf('captcha.yandex')!==-1;if(!c&&location.href.indexOf('translate.yandex')!==-1)return 'CLEAN_TRANSLATE';return c?'CAPTCHA_PENDING':'READY';}catch(e){return 'ERROR';}})();";
     private YandexFallback() {}
+
+    /** Non-blocking startup diagnostics. A failed self-test is logged, never fatal to app startup. */
+    public static void startupSelfTest() {
+        try {
+            String result = YandexTranslateInterceptor.startupSelfTest();
+            if ("OK".equals(result)) Log.i(TAG, "YFU_YANDEX_SELFTEST_OK");
+            else Log.e(TAG, "YFU_YANDEX_SELFTEST_FAIL " + result);
+        } catch (Throwable t) {
+            Log.e(TAG, "YFU_YANDEX_SELFTEST_FAIL " + t.getClass().getName(), t);
+        }
+    }
 
     public static void setApplicationContext(Context context) {
         if (context != null) appContext = context.getApplicationContext();
