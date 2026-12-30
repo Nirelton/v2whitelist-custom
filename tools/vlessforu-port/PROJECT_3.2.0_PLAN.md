@@ -26,10 +26,10 @@ Create a new workflow and new 2.2.0-specific scripts. Download and verify upstre
 ### Stage 1 — identity
 Set package to `com.vlessforu.vpn.custom`, label to `VFU`, Android versionName to `3.2.0`, and the main-screen version label to `3.2.c`. Choose versionCode only after checking install/update compatibility. Build and launch.
 
-### Stage 2 — subscription refresh fallback + Telegram promotion removal
-Keep the primary refresh path. Refresh all subscriptions. Invoke Yandex fallback only when primary refresh fails or cannot connect. Preserve per-subscription results and avoid duplicate updates. In the same stage, remove Telegram ads, promotional dialogs and subscribe prompts where present. Trace exact UI call sites first; preserve legitimate Telegram links, import/open actions and error/help guidance. Do not blanket-remove every Telegram string.
+### Stage 2 — subscription refresh fallback + Telegram promotion removal (built, phone test pending)
+Keep native tunnel/direct refresh routes. Add Yandex Translate as the final route after those routes fail. Extract subscription content from translator HTML, validate supported config URIs, persist Yandex session cookies, detect SmartCaptcha and use WebView silent/interactive handling. Fail closed on CAPTCHA or non-config HTML. Remove confirmed Telegram channel button and promo dialog invocation paths; preserve Telegram import and unrelated functionality. APK built and signed from immutable 2.2.0; user phone acceptance pending.
 
-### Stage 3 — conservative scan/reconnect optimization
+### Stage 3 — conservative scan/reconnect optimization (next)
 Inspect the 2.2.0 reconnect path and timeout tiers. Remove 30s/60s tiers if present. Keep the existing working TUN alive while probing replacement candidates. Improve repeated search and weak-network retry efficiency without replacing the selector or scanner architecture.
 
 
