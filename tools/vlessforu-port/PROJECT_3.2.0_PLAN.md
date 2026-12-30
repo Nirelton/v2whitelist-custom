@@ -79,3 +79,12 @@ Never describe STATIC, BUILT or LAUNCH as proof of feature behaviour.
 - Patch: native DNS/Google probe semaphore 6 → 8 permits. URL test timeout unchanged at 4000 ms. Stage 3A backoff 0/5/15 s included. TUN lifecycle unchanged.
 - APK size: 44,832,201 bytes. SHA-256: `a2d4c7758fccb868187eb7b4668c89e491384738232d8a7c6687c8ef7f51cb76`.
 - Build, signing and package/version checks passed. User phone validation of Stage 3C is pending.
+
+
+## Stage 3D minimal scan/connect candidate (2026-12-30)
+- User reported that server search and connection still felt slow, while Stage 3C appeared to work. To keep risk low, no timeout, retry, URL probe, race-selection, or TUN lifecycle logic was changed.
+- Applied one additional permit to the shared native DNS/Google probe semaphore: 8 → 9. This is a 12.5% concurrency increase over Stage 3C, and only affects the number of DNS/Google checks allowed in parallel.
+- Stage 3A backoff (0/5/15 s), Stage 2D subscription/Yandex code, and all other source behaviour are preserved.
+- Patch script: `tools/vlessforu-port/stage3c_probe_concurrency.py` now applies both the original 6 → 8 change and the Stage 3D 8 → 9 increment from immutable 2.2.0. Build run: 52746493446; artifact: 18239771008; commit: 8d5312e0f398e15e2a04b3e5a78511ae36ad75fd.
+- APK copied as `VFU-3.2.0-stage3d-probe-concurrency.apk`; package/version identity remains `com.vlessforu.vpn.custom` / `3.2.0` / code `320`; size 44,832,201 bytes; SHA-256 `2fb0ae1e6e5c2ae278981189ad5899d5feae55876364cc077c63dc36d1d1ee3e`.
+- Build, signing and metadata checks passed. Phone validation is pending. This is a conservative test candidate, not a guaranteed speedup on every network.
