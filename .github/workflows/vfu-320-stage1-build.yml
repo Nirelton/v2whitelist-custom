@@ -60,8 +60,8 @@ jobs:
         run: |
           set -euo pipefail
           java -jar tools/apktool.jar b work/decoded -o out/VFU-3.2.0-stage1-r2-unsigned.apk
-          test -s out/VFU-3.2.0-stage1-unsigned.apk
-          sha256sum out/VFU-3.2.0-stage1-unsigned.apk > reports/UNSIGNED_SHA256.txt
+          test -s out/VFU-3.2.0-stage1-r2-unsigned.apk
+          sha256sum out/VFU-3.2.0-stage1-r2-unsigned.apk > reports/UNSIGNED_SHA256.txt
 
       - name: Install Android SDK signing tools
         shell: bash
@@ -90,7 +90,7 @@ jobs:
             --ks-pass pass:android \
             --key-pass pass:android \
             --out out/VFU-3.2.0-stage1-r2.apk \
-            out/VFU-3.2.0-stage1-unsigned.apk
+            out/VFU-3.2.0-stage1-r2-unsigned.apk
           apksigner verify --verbose out/VFU-3.2.0-stage1.apk
           aapt dump badging out/VFU-3.2.0-stage1.apk > reports/APK_BADGING.txt
           grep -F "package: name='com.vlessforu.vpn.custom' versionCode='320' versionName='3.2.0'" reports/APK_BADGING.txt
