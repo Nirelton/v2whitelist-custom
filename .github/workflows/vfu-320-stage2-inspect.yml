@@ -1,0 +1,61 @@
+name: VFU Stage 2 source inspection
+
+on:
+  push:
+    branches:
+      - vfu-3.2.0-2.2.0-clean
+    paths:
+      - ".github/workflows/vfu-320-stage2-inspect.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download and verify immutable 2.2.0
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p work tools reports
+          curl -fL --retry 4 --retry-all-errors "https://github.com/bobrinaw/vlessforu/releases/download/Client/v2.2.0.apk" -o work/base.apk
+          echo "0b57c690a36dcfde6d130c2931063e6c6f4cf8d6397f85115d9dab74e0ec927f  work/base.apk" | sha256sum -c -
+      - name: Decode original APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fL --retry 4 --retry-all-errors "https://github.com/iBotPeaches/Apktool/releases/download/v3.0.3/apktool_3.0.3.jar" -o tools/apktool.jar
+          java -jar tools/apktool.jar d -f work/base.apk -o work/decoded
+      - name: Collect exact Telegram and subscription refresh call paths
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p reports/classes
+          rg -l -i 'TelegramPromoDialog|TelegramChannelButton|showTelegramPromo|tg_subscribe|telegram_button|tg_title' work/decoded/smali > reports/telegram-files.txt || true
+          rg -l -i 'subscription|subscribe|refresh|update' work/decoded/smali/com/vlessforu/vpn > reports/subscription-candidate-files.txt || true
+          {
+            echo "## Telegram promo call sites"
+            rg -n -C 5 'TelegramPromoDialog|TelegramChannelButton|showTelegramPromo|tg_subscribe|telegram_button|tg_title' work/decoded/smali/com/vlessforu/vpn || true
+            echo
+            echo "## Subscription refresh candidates"
+            rg -n -i -C 3 'refresh|updateSubscription|updateAll|fetchSubscription|subscription.*update|update.*subscription' work/decoded/smali/com/vlessforu/vpn || true
+            echo
+            echo "## Yandex candidates"
+            rg -n -i -C 3 'yandex|ya\.ru|yandex\.ru|yastatic' work/decoded/smali/com/vlessforu/vpn || true
+          } > reports/STAGE2_CALLGRAPH.txt
+          while IFS= read -r f; do
+            [ -f "$f" ] && cp --parents "$f" reports/classes/
+          done < <(cat reports/telegram-files.txt reports/subscription-candidate-files.txt | sort -u)
+          cp work/decoded/res/values/strings.xml reports/strings.xml
+          cp work/decoded/AndroidManifest.xml reports/AndroidManifest.xml
+          zip -qr reports/VFU-stage2-source-inspection.zip reports/classes reports/STAGE2_CALLGRAPH.txt reports/telegram-files.txt reports/subscription-candidate-files.txt reports/strings.xml reports/AndroidManifest.xml
+      - name: Upload source inspection
+        uses: actions/upload-artifact@v4
+        with:
+          name: VFU-stage2-source-inspection
+          path: reports/
+          retention-days: 30
