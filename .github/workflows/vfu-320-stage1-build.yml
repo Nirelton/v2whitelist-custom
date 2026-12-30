@@ -51,12 +51,15 @@ jobs:
           set -euo pipefail
           java -jar tools/apktool.jar d -f work/vlessforu-2.2.0.apk -o work/decoded
           python3 tools/vlessforu-port/stage1_identity.py work/decoded | tee reports/STAGE1_PATCH.txt
+          grep -F 'const-string v6, "VFU"' work/decoded/smali/com/vlessforu/vpn/ui/MainActivityKt.smali
+          grep -F 'const-string v0, "v3.2.c"' work/decoded/smali/com/vlessforu/vpn/core/AppUpdateManager.smali
+          ! grep -F 'const-string v0, "v2.2.0"' work/decoded/smali/com/vlessforu/vpn/core/AppUpdateManager.smali
 
       - name: Rebuild unsigned APK
         shell: bash
         run: |
           set -euo pipefail
-          java -jar tools/apktool.jar b work/decoded -o out/VFU-3.2.0-stage1-unsigned.apk
+          java -jar tools/apktool.jar b work/decoded -o out/VFU-3.2.0-stage1-r2-unsigned.apk
           test -s out/VFU-3.2.0-stage1-unsigned.apk
           sha256sum out/VFU-3.2.0-stage1-unsigned.apk > reports/UNSIGNED_SHA256.txt
 
@@ -86,19 +89,21 @@ jobs:
             --ks-key-alias vfu \
             --ks-pass pass:android \
             --key-pass pass:android \
-            --out out/VFU-3.2.0-stage1.apk \
+            --out out/VFU-3.2.0-stage1-r2.apk \
             out/VFU-3.2.0-stage1-unsigned.apk
           apksigner verify --verbose out/VFU-3.2.0-stage1.apk
           aapt dump badging out/VFU-3.2.0-stage1.apk > reports/APK_BADGING.txt
           grep -F "package: name='com.vlessforu.vpn.custom' versionCode='320' versionName='3.2.0'" reports/APK_BADGING.txt
           grep -F "application-label:'VFU'" reports/APK_BADGING.txt
+          unzip -p out/VFU-3.2.0-stage1-r2.apk classes.dex | strings | grep -Fx 'VFU'
+          unzip -p out/VFU-3.2.0-stage1-r2.apk classes.dex | strings | grep -Fx 'v3.2.c'
           sha256sum out/VFU-3.2.0-stage1.apk > reports/SIGNED_SHA256.txt
           stat -c '%n %s bytes' out/VFU-3.2.0-stage1.apk > reports/APK_SIZE.txt
 
       - name: Upload Stage 1 test APK and evidence
         uses: actions/upload-artifact@v4
         with:
-          name: VFU-3.2.0-stage1-test-apk
+          name: VFU-3.2.0-stage1-r2-test-apk
           path: |
             out/VFU-3.2.0-stage1.apk
             reports/
