@@ -73,12 +73,12 @@ if "move-object/from16 v26, p0" not in body:
 row_end="    invoke-virtual {v7, v12}, Landroidx/compose/runtime/GapComposer;->end(Z)V"
 if body.count(row_end)<1: raise SystemExit("SubscriptionRow outer end missing")
 row_end_at=body.rfind(row_end)
-inline="""    move-object/from16 v0, v26
-    invoke-virtual {v0}, Lcom/vlessforu/vpn/data/Subscription;->isLocal()Z
-    move-result v0
-    if-nez v0, :vfu_local_tunnel_no_scan_switch
-    move-object/from16 v0, v26
-    invoke-static {v0, v7}, Lcom/vlessforu/vpn/ui/SubscriptionScanRowUi;->show(Lcom/vlessforu/vpn/data/Subscription;Landroidx/compose/runtime/GapComposer;)V
+inline="""    move-object/from16 v13, v26
+    invoke-virtual {v13}, Lcom/vlessforu/vpn/data/Subscription;->isLocal()Z
+    move-result v13
+    if-nez v13, :vfu_local_tunnel_no_scan_switch
+    move-object/from16 v13, v26
+    invoke-static {v13, v7}, Lcom/vlessforu/vpn/ui/SubscriptionScanRowUi;->show(Lcom/vlessforu/vpn/data/Subscription;Landroidx/compose/runtime/GapComposer;)V
     :vfu_local_tunnel_no_scan_switch
 """+row_end
 if "SubscriptionScanRowUi;->show" not in body:
@@ -109,8 +109,8 @@ assert "SubscriptionScanRowUi;->show" in row
 assert "CardKt;->RadioButton" in row
 assert row.index("CardKt;->RadioButton") < row.index("SubscriptionScanRowUi;->show")
 assert "move-object/from16 v26, p0" in row
-assert "move-object/from16 v0, v26" in row
-assert "invoke-static {v0, v7}, Lcom/vlessforu/vpn/ui/SubscriptionScanRowUi;->show" in row
+assert "move-object/from16 v13, v26" in row
+assert "invoke-static {v13, v7}, Lcom/vlessforu/vpn/ui/SubscriptionScanRowUi;->show" in row
 helper_text=write.read_text(encoding="utf-8")
 assert "SwitchKt;->Switch(" in helper_text
 assert "ModeToggleSwitch" not in helper_text
