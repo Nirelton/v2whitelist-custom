@@ -61,3 +61,5 @@ jobs:
           retention-days: 30
 
 # Trigger inspection workflow after initial registration.
+
+# Re-run after multidex scan fix.
