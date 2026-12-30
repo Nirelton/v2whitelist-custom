@@ -103,7 +103,7 @@
     }
   ],
   "status": {
-    "completed_stage": "stage2a_telegram_only_built_signed",
+    "completed_stage": "stage2b_yandex_built_signed_emulator_pending",
     "stage1": "corrected_build_signed_package_version_verified",
     "stage1_workflow_run": 52693768749,
     "stage1_artifact_id": 18216153872,
@@ -112,7 +112,7 @@
       "title": "VFU",
       "short_version": "v3.2.c"
     },
-    "next_stage": "yandex-refresh-fallback-separate-stage",
+    "next_stage": "user-test-yandex-fallback-then-stage3",
     "user_device_launch_verification": "pending",
     "stage2": "built_signed_package_version_verified",
     "stage2_workflow_run": 52697095000,
@@ -131,6 +131,13 @@
     "stage2a_artifact_id": 18219818515,
     "stage2a_apk_sha256": "4214910633f172106c5fdb3da75ad4be6fce5e8f9f718561320df141ea2e89c5",
     "stage2a_local_path": "/mnt/data/VFU-3.2.0-stage2a-telegram-only.apk",
-    "stage2a_launch_smoke": "pending"
+    "stage2a_launch_smoke": "pending",
+    "stage2b_workflow_run": 52706651134,
+    "stage2b_artifact_id": 18222846290,
+    "stage2b_apk_sha256": "d55ace75fa27979238e3cca47fa8558a45cfa4772a8d981612ca0378f41c6ea7",
+    "stage2b_apk_size_bytes": 44836297,
+    "stage2b_local_path": "/mnt/data/VFU-3.2.0-stage2b-yandex.apk",
+    "stage2b_emulator_launch_selftest": "pending",
+    "stage2b_user_device_yandex_network_test": "pending"
   }
 }
