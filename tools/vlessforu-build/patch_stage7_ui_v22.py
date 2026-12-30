@@ -16,21 +16,11 @@ def find(rel):
 write=find("com/vlessforu/vpn/ui/SubscriptionScanRowUi.smali")
 write.write_text(r""".class public final Lcom/vlessforu/vpn/ui/SubscriptionScanRowUi;
 .super Ljava/lang/Object;
-.method public static show(Lcom/vlessforu/vpn/data/Subscription;ZLkotlin/jvm/functions/Function0;Landroidx/compose/runtime/GapComposer;)V
+.method public static show(Lcom/vlessforu/vpn/data/Subscription;Landroidx/compose/runtime/GapComposer;)V
     .locals 8
-    invoke-virtual {p0}, Lcom/vlessforu/vpn/data/Subscription;->isLocal()Z
-    move-result v0
-    if-eqz v0, :scan_switch
-    const/4 v0, 0x0
-    const/4 v1, 0x0
-    const/4 v2, 0x0
-    const/16 v3, 0x30
-    invoke-static {p1, p2, v0, v1, v2, p3, v3}, Landroidx/compose/material3/CardKt;->RadioButton(ZLkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;ZLandroidx/compose/material3/RadioButtonColors;Landroidx/compose/runtime/GapComposer;I)V
-    return-void
-    :scan_switch
     const v0, 0x6f1b3a23
-    invoke-virtual {p3, v0}, Landroidx/compose/runtime/GapComposer;->startReplaceGroup(I)V
-    invoke-virtual {p3}, Landroidx/compose/runtime/GapComposer;->rememberedValue()Ljava/lang/Object;
+    invoke-virtual {p1, v0}, Landroidx/compose/runtime/GapComposer;->startReplaceGroup(I)V
+    invoke-virtual {p1}, Landroidx/compose/runtime/GapComposer;->rememberedValue()Ljava/lang/Object;
     move-result-object v1
     sget-object v2, Landroidx/compose/runtime/Composer$Companion;->Empty:Landroidx/compose/runtime/NeverEqualPolicy;
     if-ne v1, v2, :state_ready
@@ -40,7 +30,7 @@ write.write_text(r""".class public final Lcom/vlessforu/vpn/ui/SubscriptionScanR
     move-result-object v2
     invoke-static {v2}, Landroidx/compose/runtime/Updater;->mutableStateOf$default(Ljava/lang/Object;)Landroidx/compose/runtime/ParcelableSnapshotMutableState;
     move-result-object v1
-    invoke-virtual {p3, v1}, Landroidx/compose/runtime/GapComposer;->updateRememberedValue(Ljava/lang/Object;)V
+    invoke-virtual {p1, v1}, Landroidx/compose/runtime/GapComposer;->updateRememberedValue(Ljava/lang/Object;)V
     :state_ready
     check-cast v1, Landroidx/compose/runtime/MutableState;
     invoke-interface {v1}, Landroidx/compose/runtime/State;->getValue()Ljava/lang/Object;
@@ -54,9 +44,9 @@ write.write_text(r""".class public final Lcom/vlessforu/vpn/ui/SubscriptionScanR
     invoke-direct {v4, v3, v1}, Lcom/vlessforu/vpn/ui/SubscriptionScanToggleCallback;-><init>(Ljava/lang/String;Landroidx/compose/runtime/MutableState;)V
     const/4 v3, 0x0
     const/16 v5, 0x30
-    invoke-static {v2, v4, v3, p3, v5}, Lcom/vlessforu/vpn/ui/components/ModeBarKt;->ModeToggleSwitch(ZLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/GapComposer;I)V
+    invoke-static {v2, v4, v3, p1, v5}, Lcom/vlessforu/vpn/ui/components/ModeBarKt;->ModeToggleSwitch(ZLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/GapComposer;I)V
     const/4 v0, 0x0
-    invoke-virtual {p3, v0}, Landroidx/compose/runtime/GapComposer;->end(Z)V
+    invoke-virtual {p1, v0}, Landroidx/compose/runtime/GapComposer;->end(Z)V
     return-void
 .end method
 """,encoding="utf-8")
@@ -69,7 +59,7 @@ a=s.find(sig); b=s.find(".end method",a)
 if a<0 or b<0: raise SystemExit("SubscriptionRow method missing")
 body=s[a:b]
 old="    invoke-static/range {v2 .. v8}, Landroidx/compose/material3/CardKt;->RadioButton(ZLkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;ZLandroidx/compose/material3/RadioButtonColors;Landroidx/compose/runtime/GapComposer;I)V"
-new="    invoke-static {p0, p1, p3, p7}, Lcom/vlessforu/vpn/ui/SubscriptionScanRowUi;->show(Lcom/vlessforu/vpn/data/Subscription;ZLkotlin/jvm/functions/Function0;Landroidx/compose/runtime/GapComposer;)V"
+new="    invoke-virtual {p0}, Lcom/vlessforu/vpn/data/Subscription;->isLocal()Z\\n    move-result v0\\n    if-eqz v0, :vfu_scan_row_toggle\\n    invoke-static/range {v2 .. v8}, Landroidx/compose/material3/CardKt;->RadioButton(ZLkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;ZLandroidx/compose/material3/RadioButtonColors;Landroidx/compose/runtime/GapComposer;I)V\\n    goto :vfu_scan_row_toggle_done\\n    :vfu_scan_row_toggle\\n    invoke-static {p0, p7}, Lcom/vlessforu/vpn/ui/SubscriptionScanRowUi;->show(Lcom/vlessforu/vpn/data/Subscription;Landroidx/compose/runtime/GapComposer;)V\\n    :vfu_scan_row_toggle_done"
 if body.count(old)!=1:
     raise SystemExit(f"Expected one SubscriptionRow radio call, found {body.count(old)}")
 body=body.replace(old,new,1)
@@ -98,7 +88,7 @@ p.write_text(s,encoding="utf-8")
 mode=p.parent/"ModeBarKt.smali"
 ms=mode.read_text(encoding="utf-8")
 assert "SubscriptionScanRowUi;->show" in ms
-assert "CardKt;->RadioButton" not in ms[ms.find(sig):ms.find(".end method",ms.find(sig))]
+assert "CardKt;->RadioButton" in ms[ms.find(sig):ms.find(".end method",ms.find(sig))]
 assert "SubscriptionScanToggleUi;->show" not in s
 assert "SubscriptionFilterUi;->show" in s
 assert "if-eqz v4, :subscription_filter_picker_skip" not in s
