@@ -65,3 +65,5 @@ jobs:
 # Re-run after multidex scan fix.
 
 # Trigger inspection with ripgrep installed.
+
+# Trigger portable grep inspection.
