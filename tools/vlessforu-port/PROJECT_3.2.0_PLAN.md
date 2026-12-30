@@ -211,3 +211,4 @@ Never describe STATIC, BUILT or LAUNCH as proof of feature behaviour.
 - SHA-256: 49ca81a9b29083c59f9d82fc093983d235e9771223af073c5675af49c08ddabf.
 - Verified local path: /mnt/data/vfu-stage5-6/out/VFU-3.2.0-stage4-6-subscriptions.apk.
 - Evidence: BUILT + SIGNED + PACKAGE/VERSION VERIFIED + source-level integration guards passed. Runtime behavior of the new multi-subscription pool, toggles, destination filter and ping persistence still requires phone validation.
+?
