@@ -65,6 +65,15 @@ Earlier 2.1.1-derived work suffered from Compose ABI/runtime issues:
 - Historical build #539 had working buttons but missing labels and delayed mode sync. This is not a base and does not authorize reusing its selector.
 The above are warnings about approaches, not instructions to patch unrelated code.
 
+## Stage 0 inspection results (2026-12-30)
+- Added fresh workflow `.github/workflows/vfu-320-stage1.yml`; commit `ee0874d107f5368c89fb65be933b0ae6406ae78c`.
+- GitHub Actions run `52689492628` completed the exact 2.2.0 download and SHA-256 verification; artifact `vfu-2.2.0-stage0-inspection`, artifact ID `18214243767`.
+- APK input verified: 44,645,590 bytes; SHA-256 exactly matches the immutable baseline.
+- Apktool successfully decoded the original APK. Manifest package is `com.vlessforu.vpn.debug`; app label points to `@string/app_name`, whose value is `VlessForU`.
+- Literal package references in decoded XML are limited to manifest package, dynamic receiver permission, and two provider authorities; all must be updated consistently.
+- No literal `2.2.0` string was found in `res/values/strings.xml`; main-screen `3.2.c` location is not yet identified. Need targeted smali/JADX inspection before claiming the visible version label is patched.
+- The inspection artifact is available locally at `/mnt/data/vfu-stage0.zip` in the current runtime; it is an analysis artifact, not a test APK.
+
 ## Current checkpoint (last confirmed)
 - Branch: `vfu-3.2.0-2.2.0-clean`
 - Repository: `Nirelton/v2whitelist-custom`
