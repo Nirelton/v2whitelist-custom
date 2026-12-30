@@ -31,45 +31,33 @@ jobs:
           set -euo pipefail
           curl -fL --retry 4 --retry-all-errors "https://github.com/iBotPeaches/Apktool/releases/download/v3.0.3/apktool_3.0.3.jar" -o tools/apktool.jar
           java -jar tools/apktool.jar d -f work/base.apk -o work/decoded
-      - name: Trace reconnect, failover and TUN lifecycle
+      - name: Trace scan and retry paths
         shell: bash
         run: |
           set -euo pipefail
           ROOT=work/decoded
           {
-            echo "## Exact reconnect and scan symbols"
-            grep -R -n -i -E -C 8 'FAILOVER_BACKOFF|retryPending|retryAtMs|scheduleWake|wakeUp|holdAwake|NetworkProbe|connect\\$default|observe\\$2|registerDefaultNetworkCallback|NET_CAPABILITY_VALIDATED|onAvailable|onLost|disconnect|establish' "$ROOT"/smali* || true
+            echo "## Reconnect and network observation symbols"
+            grep -R -n -i -E -C 6 'FAILOVER_BACKOFF|retryPending|retryAtMs|scheduleWake|wakeUp|holdAwake|NetworkProbe|connect\\$default|observe\\$2|registerDefaultNetworkCallback|NET_CAPABILITY_VALIDATED|onAvailable|onLost|disconnect|establish' "$ROOT"/smali* || true
+            echo
+            echo "## Server race implementation"
+            find "$ROOT"/smali* -type f | grep -E '/(ServerRace|Measured|ServerStats).*\\.smali$' | sort || true
             echo
             echo "## Service and network classes"
             find "$ROOT"/smali* -type f | grep -E '/(NetworkProbe|VlessForUVpnService|.*VpnService|.*Connectivity.*|.*Network.*)\\.smali$' | sort || true
-            echo
-            echo "## Manifest service declarations"
-            grep -n -E -C 3 '<service|VpnService|android.permission.ACCESS_NETWORK_STATE' "$ROOT/AndroidManifest.xml" || true
           } > reports/STAGE3C_SCAN_RETRY_TRACE.txt
-          find "$ROOT"/smali/com/vlessforu/vpn/service -maxdepth 1 -type f | grep -E 'VlessForUVpnService(\\$connect\\$1|\\$switchPlan|\\.smali$)|TunSpec' | sort >> reports/STAGE3_TARGET_FILES.txt || true
-          grep -R -l -i -E 'FAILOVER_BACKOFF|retryPending|scheduleWake|wakeUp|holdAwake|NetworkProbe|connect|switchPlan|startCoreLocked|stopCoreLocked|tunSpec' "$ROOT"/smali/com/vlessforu/vpn/service "$ROOT"/smali/com/vlessforu/vpn/net 2>/dev/null | sort -u >> reports/STAGE3_TARGET_FILES.txt || true
-          find "$ROOT"/smali/com/vlessforu/vpn/servers -maxdepth 1 -type f | grep -E '/(ServerRace|Measured|ServerStats).*\\.smali
+          find "$ROOT"/smali/com/vlessforu/vpn/service -maxdepth 1 -type f | grep -E 'VlessForUVpnService(\\$connect\\$1|\\$switchPlan|\\.smali$)|TunSpec' | sort >> reports/STAGE3C_TARGET_FILES.txt || true
+          grep -R -l -i -E 'FAILOVER_BACKOFF|retryPending|scheduleWake|wakeUp|holdAwake|NetworkProbe|connect|switchPlan|startCoreLocked|stopCoreLocked|tunSpec' "$ROOT"/smali/com/vlessforu/vpn/service "$ROOT"/smali/com/vlessforu/vpn/net 2>/dev/null | sort -u >> reports/STAGE3C_TARGET_FILES.txt || true
+          find "$ROOT"/smali/com/vlessforu/vpn/servers -maxdepth 1 -type f | grep -E '/(ServerRace|Measured|ServerStats).*\\.smali$' | sort >> reports/STAGE3C_TARGET_FILES.txt || true
+          while IFS= read -r f; do
             [ -f "$f" ] && cp --parents "$f" reports/classes/
-          done < reports/STAGE3_TARGET_FILES.txt
-          test -s reports/STAGE3_RECONNECT_TRACE.txt
-          test -s reports/STAGE3_TARGET_FILES.txt
-          zip -qr reports/STAGE3C_SCAN_RETRY_SOURCE.zip reports/classes reports/STAGE3_RECONNECT_TRACE.txt reports/STAGE3_TARGET_FILES.txt
-      - name: Upload Stage 3 inspection
+          done < reports/STAGE3C_TARGET_FILES.txt
+          test -s reports/STAGE3C_SCAN_RETRY_TRACE.txt
+          test -s reports/STAGE3C_TARGET_FILES.txt
+          zip -qr reports/STAGE3C_SCAN_RETRY_SOURCE.zip reports/classes reports/STAGE3C_SCAN_RETRY_TRACE.txt reports/STAGE3C_TARGET_FILES.txt
+      - name: Upload Stage 3C inspection
         uses: actions/upload-artifact@v4
         with:
           name: VFU-3.2.0-stage3c-scan-retry-inspection
-          path: reports/
-          retention-days: 30
- | sort >> reports/STAGE3_TARGET_FILES.txt || true
-          while IFS= read -r f; do
-            [ -f "$f" ] && cp --parents "$f" reports/classes/
-          done < reports/STAGE3_TARGET_FILES.txt
-          test -s reports/STAGE3_RECONNECT_TRACE.txt
-          test -s reports/STAGE3_TARGET_FILES.txt
-          zip -qr reports/STAGE3_RECONNECT_SOURCE.zip reports/classes reports/STAGE3_RECONNECT_TRACE.txt reports/STAGE3_TARGET_FILES.txt
-      - name: Upload Stage 3 inspection
-        uses: actions/upload-artifact@v4
-        with:
-          name: VFU-3.2.0-stage3-reconnect-inspection
           path: reports/
           retention-days: 30
