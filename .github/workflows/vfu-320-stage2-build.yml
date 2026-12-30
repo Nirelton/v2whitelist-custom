@@ -28,9 +28,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p work out reports tools
-          curl -fL --retry 4 --retry-all-errors \
-            "https://github.com/bobrinaw/vlessforu/releases/download/Client/v2.2.0.apk" \
-            -o work/vlessforu-2.2.0.apk
+          curl -fL --retry 4 --retry-all-errors "https://github.com/bobrinaw/vlessforu/releases/download/Client/v2.2.0.apk" -o work/vlessforu-2.2.0.apk
           echo "0b57c690a36dcfde6d130c2931063e6c6f4cf8d6397f85115d9dab74e0ec927f  work/vlessforu-2.2.0.apk" | sha256sum -c -
           test "$(stat -c%s work/vlessforu-2.2.0.apk)" = "44645590"
 
@@ -44,9 +42,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          curl -fL --retry 5 --retry-all-errors \
-            "https://github.com/iBotPeaches/Apktool/releases/download/v3.0.3/apktool_3.0.3.jar" \
-            -o tools/apktool.jar
+          curl -fL --retry 5 --retry-all-errors "https://github.com/iBotPeaches/Apktool/releases/download/v3.0.3/apktool_3.0.3.jar" -o tools/apktool.jar
           java -jar tools/apktool.jar --version
 
       - name: Install Android SDK tools
@@ -66,36 +62,24 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p work/helper-classes work/helper-dex
-          curl -fL --retry 4 --retry-all-errors \
-            "https://repo.maven.apache.org/maven2/com/squareup/okhttp3/okhttp/4.12.0/okhttp-4.12.0.jar" \
-            -o tools/okhttp.jar
-          curl -fL --retry 4 --retry-all-errors \
-            "https://repo.maven.apache.org/maven2/com/squareup/okio/okio-jvm/3.6.0/okio-jvm-3.6.0.jar" \
-            -o tools/okio.jar
-          curl -fL --retry 4 --retry-all-errors \
-            "https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/1.9.25/kotlin-stdlib-1.9.25.jar" \
-            -o tools/kotlin-stdlib.jar
+          curl -fL --retry 4 --retry-all-errors "https://repo.maven.apache.org/maven2/com/squareup/okhttp3/okhttp/4.12.0/okhttp-4.12.0.jar" -o tools/okhttp.jar
+          curl -fL --retry 4 --retry-all-errors "https://repo.maven.apache.org/maven2/com/squareup/okio/okio-jvm/3.6.0/okio-jvm-3.6.0.jar" -o tools/okio.jar
+          curl -fL --retry 4 --retry-all-errors "https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/1.9.25/kotlin-stdlib-1.9.25.jar" -o tools/kotlin-stdlib.jar
           SDK_ROOT="$ANDROID_SDK_ROOT"
           if [ -z "$SDK_ROOT" ]; then SDK_ROOT="$ANDROID_HOME"; fi
           ANDROID_JAR="$SDK_ROOT/platforms/android-35/android.jar"
           BUILD_TOOLS="$SDK_ROOT/build-tools/35.0.0"
-          javac -source 8 -target 8 \
-            -cp "tools/okhttp.jar:tools/okio.jar:tools/kotlin-stdlib.jar:$ANDROID_JAR" \
-            -d work/helper-classes \
-            tools/vlessforu-port/src/YandexFallback.java \
-            tools/vlessforu-port/src/YandexTranslateInterceptor.java
+          javac -source 8 -target 8 -cp "tools/okhttp.jar:tools/okio.jar:tools/kotlin-stdlib.jar:$ANDROID_JAR" -d work/helper-classes tools/vlessforu-port/src/YandexFallback.java tools/vlessforu-port/src/YandexTranslateInterceptor.java
           mapfile -t HELPER_CLASSES < <(find work/helper-classes -type f -name '*.class' | sort)
           test "${#HELPER_CLASSES[@]}" -ge 2
-          "$BUILD_TOOLS/d8" --min-api 26 \
-            --lib "$ANDROID_JAR" \
-            --classpath tools/okhttp.jar \
-            --classpath tools/okio.jar \
-            --classpath tools/kotlin-stdlib.jar \
-            --output work/helper-dex \
-            "${HELPER_CLASSES[@]}"
+          "$BUILD_TOOLS/d8" --min-api 26 --lib "$ANDROID_JAR" --classpath tools/okhttp.jar --classpath tools/okio.jar --classpath tools/kotlin-stdlib.jar --output work/helper-dex "${HELPER_CLASSES[@]}"
           test -s work/helper-dex/classes.dex
           strings work/helper-dex/classes.dex | grep -F "com/vlessforu/vpn/net/YandexFallback"
           strings work/helper-dex/classes.dex | grep -F "com/vlessforu/vpn/net/YandexTranslateInterceptor"
+          if strings work/helper-dex/classes.dex | grep -E 'connectTimeout|readTimeout|callTimeout|java/time/Duration'; then
+            echo "ERROR: forbidden OkHttp timeout linkage remains in helper DEX"
+            exit 1
+          fi
 
       - name: Decode original APK and apply combined Stage 2 patch
         shell: bash
@@ -134,13 +118,7 @@ jobs:
           SDK_ROOT="$ANDROID_SDK_ROOT"
           if [ -z "$SDK_ROOT" ]; then SDK_ROOT="$ANDROID_HOME"; fi
           test -s work/vfu-test.keystore
-          "$SDK_ROOT/build-tools/35.0.0/apksigner" sign \
-            --ks work/vfu-test.keystore \
-            --ks-key-alias vfu \
-            --ks-pass pass:android \
-            --key-pass pass:android \
-            --out out/VFU-3.2.0-stage2.apk \
-            out/VFU-3.2.0-stage2-unsigned.apk
+          "$SDK_ROOT/build-tools/35.0.0/apksigner" sign --ks work/vfu-test.keystore --ks-key-alias vfu --ks-pass pass:android --key-pass pass:android --out out/VFU-3.2.0-stage2.apk out/VFU-3.2.0-stage2-unsigned.apk
           "$SDK_ROOT/build-tools/35.0.0/apksigner" verify --verbose out/VFU-3.2.0-stage2.apk
           "$SDK_ROOT/build-tools/35.0.0/aapt" dump badging out/VFU-3.2.0-stage2.apk > reports/APK_BADGING.txt
           grep -F "package: name='com.vlessforu.vpn.custom' versionCode='320' versionName='3.2.0'" reports/APK_BADGING.txt
@@ -159,9 +137,3 @@ jobs:
             work/vfu-test.keystore
           compression-level: 6
           retention-days: 30
-
-# Re-run after switching D8 input to the generated class list.
-
-# Trigger rebuild after smali register-width correction.
-
-# Trigger rebuild after wide-parameter register correction.
