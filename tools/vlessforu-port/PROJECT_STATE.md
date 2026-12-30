@@ -137,3 +137,12 @@ The above are warnings about approaches, not instructions to patch unrelated cod
 - Local path: `/mnt/data/VFU-3.2.0-stage2-okhttp-fix.apk`.
 - Package/version/label verified: `com.vlessforu.vpn.custom`, versionCode 320, versionName 3.2.0, label VFU. APK signing verification succeeded in workflow. Same retained Stage 2 keystore was used.
 - Status: BUILT + SIGNED + PACKAGE/VERSION VERIFIED. Device launch and Yandex fallback runtime behavior still require user verification.
+
+
+## Stage 2 OkHttp implementation change (2026-12-30)
+- User reported the second APK still crashes with effectively the same runtime linkage error. The previous timeout-overload-only change was insufficient and must not be treated as a fix.
+- Changed implementation strategy: the Yandex helper now creates the client with only `new OkHttpClient.Builder().addInterceptor(...).build()`; all custom timeout configuration is removed. The helper also uses the legacy `ResponseBody.create(MediaType, String)` factory order to reduce binary API mismatch risk.
+- Added a CI DEX guard that fails if the helper contains references to `connectTimeout`, `readTimeout`, `callTimeout`, or `java/time/Duration`.
+- Commits: helper builder change `1d83e8685eaed1b4f1cb19a5db7f413ad4600d22`; workflow + DEX guard `9eaeea95ef4844be896df759871dffdab55384ef`; legacy ResponseBody factory signature `17278b207f8e2e6ff4062ded9bdc9bc4495f4ce0`.
+- New Stage 2 workflow run with final source: `52700809682` (run 18), artifact expected under `VFU-3.2.0-stage2-yandex-telegram-test-apk`. At checkpoint time the run was in progress at helper compilation; no APK artifact or SHA-256 has yet been confirmed.
+- Do not deliver the previous APK as a fix. Only deliver the new artifact after successful build, signature verification, package/version checks and exact artifact download/path verification.
