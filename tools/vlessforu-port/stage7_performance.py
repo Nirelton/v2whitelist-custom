@@ -32,10 +32,32 @@ else:
     cl=cl.replace(oldarr,newarr,1)
     s=s[:a]+cl+s[b:]; p.write_text(s,encoding="utf-8")
 
+# Raise only the DNS/Google native probe semaphore moderately, 9 -> 12.
+# URL checks, 4s primary timeout and 2s secondary retry are not changed.
+tp=root/"smali/com/vlessforu/vpn/servers/ServerTester.smali"
+ts=tp.read_text(encoding="utf-8")
+ta=ts.find(".method static constructor <clinit>()V"); tb=ts.find(".end method",ta)
+if ta<0 or tb<0: raise SystemExit("ServerTester clinit missing")
+tcl=ts[ta:tb]
+oldperm="    const/16 v1, 0x9"
+newperm="    const/16 v1, 0xc"
+if tcl.count(oldperm)==1:
+    tcl=tcl.replace(oldperm,newperm,1)
+elif tcl.count(newperm)==1:
+    print("native probe permits already 12")
+else:
+    raise SystemExit(f"expected one native probe semaphore value 9, found {tcl.count(oldperm)}")
+ts=ts[:ta]+tcl+ts[tb:]
+tp.write_text(ts,encoding="utf-8")
+
 check=p.read_text(encoding="utf-8")
 a=check.find(sig); b=check.find(".end method",a); body=check[a:b]
 assert "const/16 p0, 0x8" in body and "take(ILjava/util/List;)" in body
 a=check.find(".method static constructor <clinit>()V"); b=check.find(".end method",a); cl=check[a:b]
 assert newarr in cl
 assert "0x1388" not in cl and "0x2710" not in cl
-print("STAGE7_PERFORMANCE_OK: warm shortlist 4->8; failover delays 0/5/10s->0/2/4s; probe deadlines unchanged")
+tp=root/"smali/com/vlessforu/vpn/servers/ServerTester.smali"
+ts=tp.read_text(encoding="utf-8")
+ta=ts.find(".method static constructor <clinit>()V"); tb=ts.find(".end method",ta)
+assert "const/16 v1, 0xc" in ts[ta:tb] and "const/16 v1, 0x9" not in ts[ta:tb]
+print("STAGE7_PERFORMANCE_OK: warm shortlist 4->8; failover delays 0/5/10s->0/2/4s; native probe permits 9->12; URL probe deadlines unchanged")
