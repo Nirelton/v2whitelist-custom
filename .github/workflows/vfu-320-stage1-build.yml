@@ -7,7 +7,6 @@ on:
     paths:
       - ".github/workflows/vfu-320-stage1-build.yml"
       - "tools/vlessforu-port/stage1_identity.py"
-      - "tools/vlessforu-port/PROJECT_STATE.md"
   workflow_dispatch:
 
 permissions:
