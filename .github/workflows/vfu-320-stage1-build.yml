@@ -92,21 +92,21 @@ jobs:
             --key-pass pass:android \
             --out out/VFU-3.2.0-stage1-r2.apk \
             out/VFU-3.2.0-stage1-r2-unsigned.apk
-          apksigner verify --verbose out/VFU-3.2.0-stage1.apk
-          aapt dump badging out/VFU-3.2.0-stage1.apk > reports/APK_BADGING.txt
+          apksigner verify --verbose out/VFU-3.2.0-stage1-r2.apk
+          aapt dump badging out/VFU-3.2.0-stage1-r2.apk > reports/APK_BADGING.txt
           grep -F "package: name='com.vlessforu.vpn.custom' versionCode='320' versionName='3.2.0'" reports/APK_BADGING.txt
           grep -F "application-label:'VFU'" reports/APK_BADGING.txt
           unzip -p out/VFU-3.2.0-stage1-r2.apk classes.dex | strings | grep -Fx 'VFU'
           unzip -p out/VFU-3.2.0-stage1-r2.apk classes.dex | strings | grep -Fx 'v3.2.c'
-          sha256sum out/VFU-3.2.0-stage1.apk > reports/SIGNED_SHA256.txt
-          stat -c '%n %s bytes' out/VFU-3.2.0-stage1.apk > reports/APK_SIZE.txt
+          sha256sum out/VFU-3.2.0-stage1-r2.apk > reports/SIGNED_SHA256.txt
+          stat -c '%n %s bytes' out/VFU-3.2.0-stage1-r2.apk > reports/APK_SIZE.txt
 
       - name: Upload Stage 1 test APK and evidence
         uses: actions/upload-artifact@v4
         with:
           name: VFU-3.2.0-stage1-r2-test-apk
           path: |
-            out/VFU-3.2.0-stage1.apk
+            out/VFU-3.2.0-stage1-r2.apk
             reports/
           compression-level: 6
           retention-days: 30
