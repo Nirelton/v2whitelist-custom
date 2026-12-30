@@ -1,0 +1,53 @@
+# VFU 3.2.0 / 3.2.c — clean 2.2.0 implementation plan
+
+## Immutable base
+- Upstream: VlessForU 2.2.0
+- SHA-256: `0b57c690a36dcfde6d130c2931063e6c6f4cf8d6397f85115d9dab74e0ec927f`
+- Upstream package: `com.vlessforu.vpn.debug`
+- Output package: `com.vlessforu.vpn.custom`
+- App label: `VFU`
+- Android versionName: `3.2.0`
+- Main-screen version text: `3.2.c`
+
+## Non-negotiable development rules
+1. Every build starts by downloading and SHA-256-verifying the exact 2.2.0 APK. Never use a previous modified APK as a base.
+2. Do not execute, copy, or depend on any 2.1.1 patch script, Compose helper, legacy normalizer, old workflow assertion, or old build output.
+3. Inspect the 2.2.0 manifest, DEX/smali, resources, methods, call sites and runtime flow before implementing a feature.
+4. Implement one stage at a time. Keep every stage in a separate commit and produce an installable APK before moving on.
+5. On a structural mismatch or global build/runtime failure, do not pile on compatibility hacks. Re-evaluate the implementation approach and rebuild the stage cleanly from the immutable 2.2.0 input.
+6. Minimum build acceptance: Apktool rebuild, APK signing, package/version verification and successful application launch. Emulator UI interaction is optional and must not block routine builds.
+7. A feature is not accepted as working until the user confirms its behaviour on the phone.
+8. Do not change unrelated network logic. Preserve current stable behaviour unless a specific regression is reproduced.
+
+## Ordered stages
+### Stage 0 — clean pipeline
+Create a new workflow and new 2.2.0-specific scripts. Download and verify upstream 2.2.0. No legacy patch scripts or old checks.
+
+### Stage 1 — identity
+Set package to `com.vlessforu.vpn.custom`, label to `VFU`, Android versionName to `3.2.0`, and the main-screen version label to `3.2.c`. Choose versionCode only after checking install/update compatibility. Build and launch.
+
+### Stage 2 — subscription refresh fallback
+Keep the primary refresh path. Refresh all subscriptions. Invoke Yandex fallback only when primary refresh fails or cannot connect. Preserve per-subscription results and avoid duplicate updates.
+
+### Stage 3 — conservative scan/reconnect optimization
+Inspect the 2.2.0 reconnect path and timeout tiers. Remove 30s/60s tiers if present. Keep the existing working TUN alive while probing replacement candidates. Improve repeated search and weak-network retry efficiency without replacing the selector or scanner architecture.
+
+### Stage 4 — Telegram promotion removal
+Remove Telegram advertisements, subscription prompts and related popups from the app UI where present. Keep unrelated dialogs.
+
+### Stage 5 — per-subscription scan toggles
+Add persistent enable/disable state for each subscription. Permit multiple selected sources. Do not merge subscription records. Ensure the displayed server list reflects eligible sources.
+
+### Stage 6 — per-subscription destination
+On subscription add/edit, allow whitelist, blacklist or both. Persist the destination per subscription and define a safe default for existing records.
+
+### Stage 7 — four-mode selector and WARP isolation
+Implement WARP / BLACK / WHITE / AUTO only after the underlying subscription routing is stable. WARP profiles are isolated. BLACK and WHITE never scan WARP profiles. AUTO uses the native 2.2.0 behavior, includes enabled subscriptions and supports optional priority for local configurations. The visible server list must match the exact candidate set.
+
+## Evidence labels
+- STATIC: source/bytecode checks only.
+- BUILT: APK rebuilt and signed.
+- LAUNCH: app process launched successfully.
+- USER-VERIFIED: user confirmed the feature on the phone.
+
+Never describe STATIC, BUILT or LAUNCH as proof of feature behaviour.
