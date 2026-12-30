@@ -180,9 +180,9 @@ jobs:
         run: |
           set -euo pipefail
           java -jar tools/apktool.jar b work/decoded -o out/VFU-3.2.0-stage7-subscription-scan-unsigned.apk
-          (cd work && zip -q ../out/VFU-3.2.0-stage4-6-unsigned.apk classes2.dex)
-          unzip -l out/VFU-3.2.0-stage4-6-unsigned.apk | grep -F 'classes2.dex'
-          sha256sum out/VFU-3.2.0-stage4-6-unsigned.apk > reports/UNSIGNED_SHA256.txt
+          (cd work && zip -q ../out/VFU-3.2.0-stage7-subscription-scan-unsigned.apk classes2.dex)
+          unzip -l out/VFU-3.2.0-stage7-subscription-scan-unsigned.apk | grep -F 'classes2.dex'
+          sha256sum out/VFU-3.2.0-stage7-subscription-scan-unsigned.apk > reports/UNSIGNED_SHA256.txt
       - name: Restore retained Stage 2 signing key
         env:
           GH_TOKEN: ${{ github.token }}
@@ -197,18 +197,18 @@ jobs:
         run: |
           set -euo pipefail
           SDK_ROOT="$ANDROID_SDK_ROOT"
-          "$SDK_ROOT/build-tools/35.0.0/apksigner" sign --ks work/vfu-test.keystore --ks-key-alias vfu --ks-pass pass:android --key-pass pass:android --out out/VFU-3.2.0-stage7-subscription-scan.apk out/VFU-3.2.0-stage4-6-unsigned.apk
-          "$SDK_ROOT/build-tools/35.0.0/apksigner" verify --verbose out/VFU-3.2.0-stage4-6-subscriptions.apk
-          "$SDK_ROOT/build-tools/35.0.0/aapt" dump badging out/VFU-3.2.0-stage4-6-subscriptions.apk > reports/APK_BADGING.txt
+          "$SDK_ROOT/build-tools/35.0.0/apksigner" sign --ks work/vfu-test.keystore --ks-key-alias vfu --ks-pass pass:android --key-pass pass:android --out out/VFU-3.2.0-stage7-subscription-scan.apk out/VFU-3.2.0-stage7-subscription-scan-unsigned.apk
+          "$SDK_ROOT/build-tools/35.0.0/apksigner" verify --verbose out/VFU-3.2.0-stage7-subscription-scan.apk
+          "$SDK_ROOT/build-tools/35.0.0/aapt" dump badging out/VFU-3.2.0-stage7-subscription-scan.apk > reports/APK_BADGING.txt
           grep -F "package: name='com.vlessforu.vpn.custom' versionCode='320' versionName='3.2.0'" reports/APK_BADGING.txt
           grep -F "application-label:'VFU'" reports/APK_BADGING.txt
-          sha256sum out/VFU-3.2.0-stage4-6-subscriptions.apk > reports/SIGNED_SHA256.txt
-          stat -c '%n %s bytes' out/VFU-3.2.0-stage4-6-subscriptions.apk > reports/APK_SIZE.txt
+          sha256sum out/VFU-3.2.0-stage7-subscription-scan.apk > reports/SIGNED_SHA256.txt
+          stat -c '%n %s bytes' out/VFU-3.2.0-stage7-subscription-scan.apk > reports/APK_SIZE.txt
       - uses: actions/upload-artifact@v4
         with:
           name: VFU-3.2.0-stage7-subscription-scan-test-apk
           path: |
-            out/VFU-3.2.0-stage4-6-subscriptions.apk
+            out/VFU-3.2.0-stage7-subscription-scan.apk
             reports/
           compression-level: 6
           retention-days: 30
