@@ -97,7 +97,7 @@ put("com/vlessforu/vpn/net/YandexTranslateInterceptor.smali", r""".class public 
  move-result-object v1
  move-object v9, v1
 
- # Request.Builder is R8-merged into Dispatcher; constructor tag 0x0b is the verified Builder constructor.
+ # Use the public OkHttp Request.Builder API; Dispatcher is a different class.
  new-instance v2, Lokhttp3/Request$Builder;
  invoke-direct {v2}, Lokhttp3/Request$Builder;-><init>()V
  invoke-virtual {v2, v1}, Lokhttp3/Request$Builder;->url(Ljava/lang/String;)Lokhttp3/Request$Builder;
@@ -106,13 +106,13 @@ put("com/vlessforu/vpn/net/YandexTranslateInterceptor.smali", r""".class public 
  invoke-virtual {v2, v3, v4}, Lokhttp3/Request$Builder;->header(Ljava/lang/String;Ljava/lang/String;)Lokhttp3/Request$Builder;
  const-string v3, "Accept"
  const-string v4, "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"
- invoke-virtual {v2, v3, v4}, Lokhttp3/Dispatcher;->header(Ljava/lang/String;Ljava/lang/String;)V
+ invoke-virtual {v2, v3, v4}, Lokhttp3/Request$Builder;->header(Ljava/lang/String;Ljava/lang/String;)V
  const-string v3, "Accept-Language"
  const-string v4, "en-US,en;q=0.9,ru;q=0.8"
- invoke-virtual {v2, v3, v4}, Lokhttp3/Dispatcher;->header(Ljava/lang/String;Ljava/lang/String;)V
+ invoke-virtual {v2, v3, v4}, Lokhttp3/Request$Builder;->header(Ljava/lang/String;Ljava/lang/String;)V
  const-string v3, "Referer"
  const-string v4, "https://translate.yandex.com/"
- invoke-virtual {v2, v3, v4}, Lokhttp3/Dispatcher;->header(Ljava/lang/String;Ljava/lang/String;)V
+ invoke-virtual {v2, v3, v4}, Lokhttp3/Request$Builder;->header(Ljava/lang/String;Ljava/lang/String;)V
  invoke-virtual {v2}, Lokhttp3/Request$Builder;->build()Lokhttp3/Request;
  move-result-object v1
  invoke-virtual {v6, v1}, Lokhttp3/internal/http/RealInterceptorChain;->proceed(Lokhttp3/Request;)Lokhttp3/Response;
@@ -238,15 +238,15 @@ put("com/vlessforu/vpn/net/YandexTranslateInterceptor.smali", r""".class public 
  invoke-virtual {v11, v12, v13}, Lokhttp3/Request$Builder;->header(Ljava/lang/String;Ljava/lang/String;)Lokhttp3/Request$Builder;
  const-string v12, "Accept"
  const-string v13, "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"
- invoke-virtual {v11, v12, v13}, Lokhttp3/Dispatcher;->header(Ljava/lang/String;Ljava/lang/String;)V
+ invoke-virtual {v11, v12, v13}, Lokhttp3/Request$Builder;->header(Ljava/lang/String;Ljava/lang/String;)V
  const-string v12, "Accept-Language"
  const-string v13, "en-US,en;q=0.9,ru;q=0.8"
- invoke-virtual {v11, v12, v13}, Lokhttp3/Dispatcher;->header(Ljava/lang/String;Ljava/lang/String;)V
+ invoke-virtual {v11, v12, v13}, Lokhttp3/Request$Builder;->header(Ljava/lang/String;Ljava/lang/String;)V
  const-string v12, "Referer"
  const-string v13, "https://translate.yandex.com/"
- invoke-virtual {v11, v12, v13}, Lokhttp3/Dispatcher;->header(Ljava/lang/String;Ljava/lang/String;)V
+ invoke-virtual {v11, v12, v13}, Lokhttp3/Request$Builder;->header(Ljava/lang/String;Ljava/lang/String;)V
  const-string v12, "Cookie"
- invoke-virtual {v11, v12, v10}, Lokhttp3/Dispatcher;->header(Ljava/lang/String;Ljava/lang/String;)V
+ invoke-virtual {v11, v12, v10}, Lokhttp3/Request$Builder;->header(Ljava/lang/String;Ljava/lang/String;)V
  invoke-virtual {v11}, Lokhttp3/Request$Builder;->build()Lokhttp3/Request;
  move-result-object v14
  invoke-virtual {v6, v14}, Lokhttp3/internal/http/RealInterceptorChain;->proceed(Lokhttp3/Request;)Lokhttp3/Response;
@@ -342,8 +342,8 @@ if retry_start < 0 or retry_end < 0:
     raise SystemExit("Yandex CAPTCHA retry block boundaries changed")
 retry = interceptor[retry_start:retry_end]
 interceptor = (smali / "com/vlessforu/vpn/net/YandexTranslateInterceptor.smali").read_text(encoding="utf-8")
-if "Lokhttp3/Dispatcher;" in interceptor:
-    raise SystemExit("ERROR: Yandex request builder still incorrectly references OkHttp Dispatcher")
+if "Lokhttp3/Dispatcher;" in interceptor or "Lokhttp3/Dispatcher;-><init>(I)V" in interceptor:
+    raise SystemExit("ERROR: Yandex interceptor contains an invalid OkHttp Dispatcher linkage")
 if interceptor.count("Lokhttp3/Request$Builder;-><init>()V") != 2 or interceptor.count("Lokhttp3/Request$Builder;->build()Lokhttp3/Request;") != 2:
     raise SystemExit("ERROR: both Yandex request paths must use the real Request.Builder API")
 if "goto :decode_html" not in retry:
