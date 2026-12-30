@@ -159,7 +159,7 @@ jobs:
           set -euo pipefail
           python3 -m py_compile tools/vlessforu-build/patch_stage5_6_v22.py tools/vlessforu-build/patch_stage7_ui_v22.py tools/vlessforu-port/stage7_performance.py
           python3 tools/vlessforu-build/patch_stage7_ui_v22.py work/decoded | tee reports/STAGE8_UI.txt
-          grep -F "STAGE7_UI_OK:" reports/STAGE7_UI.txt
+          grep -F "STAGE7_UI_OK:" reports/STAGE8_UI.txt
       - name: Optimize warm-start and failover timing
         shell: bash
         run: |
