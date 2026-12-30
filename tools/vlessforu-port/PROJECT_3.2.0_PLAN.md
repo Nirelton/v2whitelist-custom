@@ -173,3 +173,12 @@ Never describe STATIC, BUILT or LAUNCH as proof of feature behaviour.
 - The current source audit does not prove that the long scan is caused by a particular loop or that the secondary URL path is the dominant delay. Stage 4 implementation should add low-risk observability first or use user-provided scan logs to distinguish queue wait, per-server timeout, secondary URL retry, and tunnel-establishment time. Do not remove the secondary probe, shorten the 4 s timeout, or change race deadlines speculatively.
 - Source inspection artifact: workflow run `52734133621`, artifact `18233644226`; local audit copy `/mnt/data/stage3-scan-source.zip`. No new APK was produced in Stage 4A.
 - Next: inspect the complete `establishPrimary`/race timing boundaries and existing diagnostic log events; implement a narrow Stage 4 scan-priority/timeout optimization only where a redundant wait is confirmed. Preserve current TUN reuse and the Stage 3G reconnect/Yandex fixes.
+
+
+## Stage 4A warm-start priority candidate (2026-12-30; build triggered)
+- Based on the Stage 4A static audit, added a narrowly scoped patch that expands the existing warm-start shortlist from 2 to 4 profiles. The existing ordering, last-pool lookup, 15-minute alive window, de-duplication, remaining candidate pool, 4-second probe timeout, 9-permit semaphore, retry 0/5/10 seconds, and TUN lifecycle are unchanged.
+- Patcher: `tools/vlessforu-port/stage4a_warm_priority.py`. It targets only `VlessForUVpnService.warmCandidates` and requires the exact original `take(2)` smali anchor; unexpected bytecode fails closed.
+- Patcher was locally dry-run against the exact 2.2.0 source extracted from inspection artifact `18233644226`; exactly one original anchor was found. No unrelated `take(2)` call sites are modified.
+- Workflow: `.github/workflows/vfu-320-stage4-warm-priority-build.yml`; rebuilds from the immutable 2.2.0 APK and reapplies Stage 2A, Stage 2D/Yandex, Stage 3 reconnect/probe/TUN guards, then Stage 4A. It restores the retained Stage 2 signing key and verifies signature/package/version before upload.
+- Patcher commit: `1b84eb41e7207b08ca278679d57baa8b41f25cf7`; workflow commit: `ccee41faa7ab212171ce25acd8107f12a8290a57`. Build result and APK hash are pending.
+- This is a conservative test candidate, not a proven speedup. It adds two more previously successful/recently alive profiles to the early shortlist without reducing the full scan pool or removing fallback probes.
