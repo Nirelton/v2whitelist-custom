@@ -113,10 +113,14 @@
   ],
   "status": {
     "completed_stage": "identity",
-    "stage1": "built_signed_package_version_verified",
-    "stage1_workflow_run": 52690647951,
-    "stage1_artifact_id": 18215244977,
-    "stage1_apk_sha256": "00a83d5988d65f11b949343b5782f2aa887d140f7a36473e9bd95b6d6a13402c",
+    "stage1": "corrected_build_signed_package_version_verified",
+    "stage1_workflow_run": 52693768749,
+    "stage1_artifact_id": 18216153872,
+    "stage1_apk_sha256": "35a96933144a365769dd87d891358a3f0a3ba77f391c055b0c8854941639e4a8",
+    "visible_identity": {
+      "title": "VFU",
+      "short_version": "v3.2.c"
+    },
     "next_stage": "yandex_refresh_fallback",
     "user_device_launch_verification": "pending"
   }
