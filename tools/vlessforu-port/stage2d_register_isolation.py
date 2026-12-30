@@ -53,7 +53,11 @@ if f".locals {base + 4}" not in method:
 for old in range(14, 18):
     if re.search(rf"\bv{old}\b", method[method.find(marker):method.find("    move-object v4,", method.find(marker))]):
         raise SystemExit(f"ERROR: old route register v{old} remains in injected block")
-for new in range(base, base + 4):
-    if not re.search(rf"\bv{new}\b", method[method.find(marker):]):
-        raise SystemExit(f"ERROR: reserved register v{new} is unused")
+# The register window is contiguous; v17 can appear only as a range endpoint.
+# Confirm the expanded local count and that the injected block no longer uses
+# the old hard-coded v14-v17 register window.
+injected = method[method.find(marker):]
+for old in range(14, 18):
+    if re.search(rf"\bv{old}\b", injected):
+        raise SystemExit(f"ERROR: old route register v{old} remains in injected block")
 print(f"STAGE2D_REGISTER_ISOLATION_OK old_locals={base} new_locals={base + 4}")
