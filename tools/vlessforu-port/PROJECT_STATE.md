@@ -97,15 +97,12 @@ The above are warnings about approaches, not instructions to patch unrelated cod
 - Plan commit: `7f39e170132c3236fb32ce674fc74fae5b1591a7`
 - Added `tools/vlessforu-port/patch-registry.json` (schema v2) with immutable base, output identity, approved stages, and prohibition on historical 2.1.1 patches.
 - Added `tools/vlessforu-port/PROJECT_3.2.0_PLAN.md` with staged plan and evidence levels.
-- No new APK has been confirmed or delivered for this clean 3.2.0 track yet.
-- Exact 2.2.0 APK source/download location and reproducible build pipeline still need to be verified. Do not assume the branch's current files contain the exact APK.
+- Stage 1 corrected identity APK and Stage 2 combined Yandex/Telegram APK have both been built and signed from the verified original 2.2.0 input.
 
 ## Next action
-1. Verify branch contents and find the authoritative original 2.2.0 APK source/location.
-2. Create a completely fresh Stage 0 workflow that downloads the APK and verifies the exact SHA-256 before extraction.
-3. Extract and inspect manifest/resources/DEX/smali; record evidence.
-4. Implement Stage 1 identity only, build/sign/verify/launch, and produce a test APK.
-5. Continue one approved feature stage at a time, updating this file after each meaningful result.
+1. Stage 1 identity is built; Stage 2 Yandex fallback + Telegram promo removal is built and signed. Phone launch/feature acceptance is pending.
+2. Proceed to Stage 3: inspect exact 2.2.0 scanner/reconnect flow, confirm whether 30s/60s backoff tiers exist, and preserve the active TUN while probing.
+3. Continue one approved feature stage at a time; update this checkpoint with every build, hash, workflow result and failure.
 
 
 ## Stage 2 scope update (2026-12-30)
@@ -114,3 +111,18 @@ The above are warnings about approaches, not instructions to patch unrelated cod
 - Preserve functional Telegram links/import/open actions and Telegram-related error/help guidance. Do not blanket-delete all Telegram strings or disable unrelated Telegram functionality.
 - Static inspection of the exact 2.2.0 UI bytecode found explicit promotional entry points: `MainActivityKt` invokes `TelegramChannelButton(...)` and `ModeBarKt.TelegramPromoDialog(...)`; the dialog title resolves through resource `tg_title` (`0x7f0c01e9`). `MainActivityKt` also collects `MainViewModel.showTelegramPromo`. Resources include `telegram_button`, `tg_subscribe`, and `tg_title`. These are confirmed promo-related UI candidates, but exact `ModeBarKt` and `MainViewModel` implementation/call paths still need full decode before patching. Remove both the channel promo button and popup, and prevent the promo state from reopening it; preserve unrelated Telegram import/open/error flows.
 - The current Stage 2 implementation is not yet started or built. Next action: inspect exact 2.2.0 subscription refresh call graph plus full `ModeBarKt`/`MainViewModel` Telegram promo paths, then implement both in one Stage 2 patch/build.
+
+
+## Stage 2 combined APK completed (2026-12-30)
+- Scope: Yandex subscription-refresh fallback plus Telegram promotion removal, combined at the user's request.
+- Base remains immutable original 2.2.0; workflow re-downloads it and verifies SHA-256 `0b57c690a36dcfde6d130c2931063e6c6f4cf8d6397f85115d9dab74e0ec927f` before decode.
+- Source call path: `ServerRepository.refreshFromNetwork` tries native `tunnel` and `direct` routes; added `yandex-fallback` as the final route in that route list. Existing `ServerRepository.syncMutex` remains in place.
+- Yandex route uses `translate.yandex.ru/translate?lang=en-ru&view=compact&url=...`, extracts subscription content from `<pre>` or sanitized plain text, validates that supported config URIs exist, stores Yandex session cookies, detects SmartCaptcha and uses a WebView silent pass plus foreground interactive dialog when an Activity is available. If captcha is not solved or response has no supported configs, the route fails closed rather than importing HTML.
+- Telegram promo UI: removed exactly 2 `TelegramChannelButton` invocations and 3 `TelegramPromoDialog` invocations from the confirmed main-screen call paths. Telegram import and non-promotional functionality remain untouched.
+- Stage 2 patch report: `STAGE2_PATCH_OK`; helper compiled into secondary `classes2.dex`; APK rebuild, signing and verification succeeded.
+- Workflow run: `52696774365`; artifact ID `18218317225`; artifact name `VFU-3.2.0-stage2-yandex-telegram-test-apk`.
+- APK size: 44,832,201 bytes. SHA-256: `90649239c333b5df646208de22c38a9a5e7ea81e8c1b8e2b06131278c439f5ef`.
+- Package: `com.vlessforu.vpn.custom`; versionCode 320; versionName 3.2.0; app label `VFU`; visible short version remains `v3.2.c`.
+- Local verified artifact path: `/mnt/data/VFU-3.2.0-stage2-built.apk`.
+- Evidence: BUILT + SIGNED + PACKAGE/VERSION VERIFIED. Emulator launch is not confirmed. Yandex fallback and Telegram removal still require user phone testing; do not mark USER-VERIFIED.
+- Next: Stage 3 conservative scanner/reconnect optimization, preserving the existing TUN and checking whether 30s/60s backoff tiers exist before modifying anything.
