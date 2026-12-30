@@ -129,3 +129,11 @@ Never describe STATIC, BUILT or LAUNCH as proof of feature behaviour.
 - New APK SHA-256: `be3608469eb26f441be76acd9a2267aa1686635bc5524a82901fc0eb4b4a0811`.
 - The build-time patch assertion now requires exactly two `Dispatcher;-><init>()V` calls and rejects `Dispatcher;-><init>(I)V`. This directly addresses the reported APP-01 linkage crash.
 - User-device validation of the corrected APK remains pending. Do not mark Yandex fallback or reconnect stability as USER-VERIFIED until retested.
+
+
+## Stage 3G Yandex crash fix (2026-12-30; build triggered)
+- User supplied crash report APP-01 / incident 3W4CQY. Fatal linkage error: `NoSuchMethodError: okhttp3.Dispatcher.<init>(I)V` from `YandexTranslateInterceptor.intercept` during subscription refresh.
+- Root cause in generated legacy smali: request construction had an invalid/obfuscated class mapping, using `okhttp3.Dispatcher` as a request builder. The code must use the actual public `okhttp3.Request$Builder` API. This is independent of the TUN retry changes; the crash occurs in the subscription HTTP path on the main worker thread.
+- Corrected both normal and CAPTCHA-cookie retry request paths to use `Request$Builder()`, `url`, `header`, and `build()`, with exact method descriptors. Added build-time assertions rejecting any Dispatcher reference, invalid constructor, missing build call, or invalid header descriptor.
+- Kept Stage 3F behavior: failover 0/5/10 seconds, probe concurrency 9, TUN reuse guard. No retry/TUN code changes in this crash fix.
+- Stage 3G workflow rebuilds from immutable 2.2.0, reapplies Stage 2A/2D and Stage 3F, then signs with the retained Stage 2 key. Build must pass all smali linkage guards, signing and metadata checks before APK distribution. Do not treat static checks as runtime proof; the next phone test must include subscription refresh and app idle/scan stability.
