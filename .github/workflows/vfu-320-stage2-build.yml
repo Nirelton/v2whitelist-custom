@@ -150,3 +150,5 @@ jobs:
             reports/
           compression-level: 6
           retention-days: 30
+
+# Re-run after switching D8 input to the generated class list.
