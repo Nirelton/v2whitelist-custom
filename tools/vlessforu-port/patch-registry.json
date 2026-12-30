@@ -103,7 +103,7 @@
     }
   ],
   "status": {
-    "completed_stage": "stage2_built_signed",
+    "completed_stage": "stage2a_telegram_only_built_signed",
     "stage1": "corrected_build_signed_package_version_verified",
     "stage1_workflow_run": 52693768749,
     "stage1_artifact_id": 18216153872,
@@ -112,7 +112,7 @@
       "title": "VFU",
       "short_version": "v3.2.c"
     },
-    "next_stage": "scanner-reconnect-soft-optimization",
+    "next_stage": "yandex-refresh-fallback-separate-stage",
     "user_device_launch_verification": "pending",
     "stage2": "built_signed_package_version_verified",
     "stage2_workflow_run": 52697095000,
@@ -126,6 +126,11 @@
     },
     "stage2_signing_keystore_artifact_id": 18217298886,
     "stage2_signing_keystore_path_in_artifact": "work/vfu-test.keystore",
-    "stage1_stage2_signing_certificates_differ": true
+    "stage1_stage2_signing_certificates_differ": true,
+    "stage2a_workflow_run": 52702506217,
+    "stage2a_artifact_id": 18219818515,
+    "stage2a_apk_sha256": "4214910633f172106c5fdb3da75ad4be6fce5e8f9f718561320df141ea2e89c5",
+    "stage2a_local_path": "/mnt/data/VFU-3.2.0-stage2a-telegram-only.apk",
+    "stage2a_launch_smoke": "pending"
   }
 }
