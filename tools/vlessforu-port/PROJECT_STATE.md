@@ -120,9 +120,9 @@ The above are warnings about approaches, not instructions to patch unrelated cod
 - Yandex route uses `translate.yandex.ru/translate?lang=en-ru&view=compact&url=...`, extracts subscription content from `<pre>` or sanitized plain text, validates that supported config URIs exist, stores Yandex session cookies, detects SmartCaptcha and uses a WebView silent pass plus foreground interactive dialog when an Activity is available. If captcha is not solved or response has no supported configs, the route fails closed rather than importing HTML.
 - Telegram promo UI: removed exactly 2 `TelegramChannelButton` invocations and 3 `TelegramPromoDialog` invocations from the confirmed main-screen call paths. Telegram import and non-promotional functionality remain untouched.
 - Stage 2 patch report: `STAGE2_PATCH_OK`; helper compiled into secondary `classes2.dex`; APK rebuild, signing and verification succeeded.
-- Workflow run: `52696774365`; artifact ID `18218317225`; artifact name `VFU-3.2.0-stage2-yandex-telegram-test-apk`.
-- APK size: 44,832,201 bytes. SHA-256: `90649239c333b5df646208de22c38a9a5e7ea81e8c1b8e2b06131278c439f5ef`.
+- Final retained-key workflow run: `52697095000`; artifact ID `18217298886`; artifact name `VFU-3.2.0-stage2-yandex-telegram-test-apk` (contains the APK, reports and test keystore for subsequent stages).
+- APK size: 44,832,201 bytes. SHA-256: `e9e055a7be0a2186a8da50da7d63d57a621345b30a1b0eff238e161a630ff886`.
 - Package: `com.vlessforu.vpn.custom`; versionCode 320; versionName 3.2.0; app label `VFU`; visible short version remains `v3.2.c`.
-- Local verified artifact path: `/mnt/data/VFU-3.2.0-stage2-built.apk`.
-- Evidence: BUILT + SIGNED + PACKAGE/VERSION VERIFIED. Emulator launch is not confirmed. Yandex fallback and Telegram removal still require user phone testing; do not mark USER-VERIFIED.
+- Local verified artifact path: `/mnt/data/VFU-3.2.0-stage2-built.apk`. The Stage 2 test signing keystore is included in artifact `18217298886` as `work/vfu-test.keystore`; Stage 3+ must reuse it for update compatibility.
+- Signing note: Stage 1 and Stage 2 were signed with different ephemeral keys; if Stage 1 was installed, uninstall it before installing Stage 2. Stage 2's key is retained in artifact `18217298886` for later stages. Evidence: BUILT + SIGNED + PACKAGE/VERSION VERIFIED. Emulator launch is not confirmed. Yandex fallback and Telegram removal still require user phone testing; do not mark USER-VERIFIED.
 - Next: Stage 3 conservative scanner/reconnect optimization, preserving the existing TUN and checking whether 30s/60s backoff tiers exist before modifying anything.
