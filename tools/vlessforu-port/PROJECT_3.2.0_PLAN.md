@@ -211,4 +211,12 @@ Never describe STATIC, BUILT or LAUNCH as proof of feature behaviour.
 - SHA-256: 49ca81a9b29083c59f9d82fc093983d235e9771223af073c5675af49c08ddabf.
 - Verified local path: /mnt/data/vfu-stage5-6/out/VFU-3.2.0-stage4-6-subscriptions.apk.
 - Evidence: BUILT + SIGNED + PACKAGE/VERSION VERIFIED + source-level integration guards passed. Runtime behavior of the new multi-subscription pool, toggles, destination filter and ping persistence still requires phone validation.
-?
+
+
+## Stage 7 correction and performance build (2026-12-30; build pending)
+- User reported Stage 5/6 UI mismatch: per-subscription scan toggle was rendered below each source instead of replacing its radio selection; ЧС/БС assignment control was not visible in the add-subscription form.
+- Root cause confirmed in 2.2.0 Compose bytecode: Stage 5/6 inserted a second switch after SubscriptionRow, and the destination picker was gated by the add-button enabled condition.
+- Stage 7 patcher: tools/vlessforu-build/patch_stage7_ui_v22.py. It replaces the non-local subscription radio with a compact scan switch in the same row position; tapping the row still selects the active source. Local tunnels retain their original radio selector. It removes the extra below-row switch and makes the ЧС/БС/both destination row unconditional inside the add-subscription form, between the input fields and action button.
+- Scanner patcher: tools/vlessforu-port/stage7_performance.py. It expands the warm-candidate shortlist from 4 to 8, preserving ordering and the full fallback pool, and reduces failover backoff tiers from 0/5/10 seconds to 0/2/4 seconds. Native probe concurrency remains 9. Primary URL timeout (4s) and Cloudflare secondary retry (up to 2s) remain unchanged to avoid false negatives.
+- Workflow applies Stage 7 after Stage 5/6 and captures nested VlessForUVpnService, ServerTester, ServerRace, FetchTunnel and ServerSelector smali classes in diagnostics.
+- New APK build and runtime validation are pending. Do not treat Stage 7 as successful until the workflow build/signature checks pass and the user tests the APK on-device.
