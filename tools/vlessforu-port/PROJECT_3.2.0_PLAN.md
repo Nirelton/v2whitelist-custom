@@ -113,3 +113,10 @@ Never describe STATIC, BUILT or LAUNCH as proof of feature behaviour.
 - APK: `VFU-3.2.0-stage3f-tun-stability.apk`; package `com.vlessforu.vpn.custom`; versionCode `320`; versionName `3.2.0`; app label `VFU`.
 - Size: 44,832,201 bytes. SHA-256: `c03e4e3aa916379e464bb769763eaa9bc32c7dda03d545c69b9a8508bb6878bc`.
 - Verified build reports: failover values exactly 0/5000/10000 ms; probe semaphore 6→8→9; TUN continuity static guard passed. No runtime phone test is implied by these build checks.
+
+
+## Stage 3F crash report and Yandex OkHttp linkage fix (2026-12-30)
+- User supplied APP-01 incident 3W4CQY from the Stage 3F APK. Exact fatal linkage error: `NoSuchMethodError: No direct method <init>(I)V in class Lokhttp3/Dispatcher;` at `YandexTranslateInterceptor.intercept`.
+- Root cause confirmed in generated smali: both the normal Yandex request and CAPTCHA-cookie retry instantiated the R8-renamed `Request.Builder` class (`Lokhttp3/Dispatcher`) using a nonexistent integer constructor `<init>(I)V`. The request builder constructor is no-argument. The invalid integer argument was a hand-written smali error, not a tunnel/network failure.
+- Fixed both constructor calls in `tools/vlessforu-build/patch_yandex.py` to `<init>()V`. Added postflight assertions requiring exactly two no-argument constructor calls and rejecting any remaining `Dispatcher;-><init>(I)V`.
+- Rebuild is triggered from immutable VlessForU 2.2.0 and reapplies Stage 2A, Stage 2D/Yandex, Stage 3F 0/5/10s backoff, Stage 3D concurrency 9, and the static TUN continuity guard. Do not treat Stage 3F as stable until the replacement APK is installed and exercised on-device.
