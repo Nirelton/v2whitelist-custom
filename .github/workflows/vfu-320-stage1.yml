@@ -36,18 +36,13 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Install inspection tools
+      - name: Install Apktool
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p tools
-          JAD=$(curl -fsSL https://api.github.com/repos/skylot/jadx/releases/latest)
-          JAD_URL=$(echo "$JAD" | jq -r '.assets[] | select(.name | test("jadx-.*\\.zip$")) | .browser_download_url' | head -n1)
-          test -n "$JAD_URL"
-          curl -fL --retry 3 "$JAD_URL" -o tools/jadx.zip
-          unzip -q tools/jadx.zip -d tools/jadx
           APKTOOL=$(curl -fsSL https://api.github.com/repos/iBotPeaches/Apktool/releases/latest)
-          APKTOOL_URL=$(echo "$APKTOOL" | jq -r '.assets[] | select(.name | test("apktool_.*\\.jar$")) | .browser_download_url' | head -n1)
+          APKTOOL_URL=$(echo "$APKTOOL" | jq -r '.assets[] | select(.name | test("apktool_.*\\\\.jar$")) | .browser_download_url' | head -n1)
           test -n "$APKTOOL_URL"
           curl -fL --retry 3 "$APKTOOL_URL" -o tools/apktool.jar
 
@@ -55,14 +50,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          chmod +x tools/jadx/bin/jadx
           java -jar tools/apktool.jar d -f work/vlessforu-2.2.0.apk -o work/decoded
-          tools/jadx/bin/jadx --show-bad-code --deobf -d work/jadx work/vlessforu-2.2.0.apk > reports/jadx.log 2>&1 || true
           cp work/decoded/AndroidManifest.xml reports/AndroidManifest.xml
-          grep -RInaE '2\\.2\\.0|version_name|versionName|app_name|com\\.vlessforu\\.vpn\\.debug' work/decoded/res work/decoded/smali* > reports/identity-references.txt || true
-          grep -RIn -C 6 -E '2\\.2\\.0|VERSION_NAME|versionName|version_name|3\\.2\\.c' --include='*.java' work/jadx/sources > reports/version-code-candidates.txt || true
-          find work/jadx/sources -type f \\( -iname '*Main*' -o -iname '*Home*' -o -iname '*Version*' \\) | sort > reports/ui-source-candidates.txt
-          find work/decoded -maxdepth 3 -type f | sort > reports/decoded-files.txt
+          grep -RIn -C 5 -E '2\\\\.2\\\\.0|3\\\\.2\\\\.c|VERSION_NAME|versionName|version_name|versionCode' --include='*.smali' work/decoded/smali* > reports/version-code-candidates.txt || true
+          find work/decoded/smali* -type f \\( -iname '*MainActivity*' -o -iname '*MainScreen*' -o -iname '*Home*' -o -iname '*Version*' \\) | sort > reports/ui-smali-candidates.txt
+          grep -RInaE '2\\\\.2\\\\.0|version_name|versionName|app_name|com\\\\.vlessforu\\\\.vpn\\\\.debug' work/decoded/res > reports/identity-references.txt || true
           {
             echo "# VFU 2.2.0 identity inspection"
             echo "- APK SHA-256: $(sha256sum work/vlessforu-2.2.0.apk | cut -d' ' -f1)"
@@ -71,7 +63,13 @@ jobs:
             echo "## Manifest identity"
             grep -E '<manifest|<application|android:label|android:version' reports/AndroidManifest.xml || true
             echo
-            echo "## Candidate identity references"
+            echo "## Version-related smali references"
+            cat reports/version-code-candidates.txt
+            echo
+            echo "## Main UI candidates"
+            cat reports/ui-smali-candidates.txt
+            echo
+            echo "## Resource identity references"
             cat reports/identity-references.txt
           } > reports/INSPECTION.md
 
