@@ -538,6 +538,25 @@ if "ServerRepository;->rebuildScanPool()V" not in fetch_body:
     )
     s = s[:fa] + fetch_body + s[fb:]
 
+# Rebuild category-filtered sources immediately when the app switches BLACKLIST/WHITELIST.
+np_path, np = read("com/vlessforu/vpn/net/NetworkProbe.smali")
+apply_sig = ".method public static applyMode(Ljava/lang/String;Z)V"
+na = np.find(apply_sig)
+nb = np.find(".end method", na)
+if na < 0 or nb < 0:
+    raise SystemExit("NetworkProbe.applyMode method not found")
+apply_body = np[na:nb]
+if "ServerRepository;->rebuildScanPool()V" not in apply_body:
+    if apply_body.count("    return-void") != 1:
+        raise SystemExit("NetworkProbe.applyMode return anchor changed")
+    apply_body = apply_body.replace(
+        "    return-void",
+        "    invoke-static {}, Lcom/vlessforu/vpn/data/ServerRepository;->rebuildScanPool()V\n    return-void",
+        1
+    )
+    np = np[:na] + apply_body + np[nb:]
+    np_path.write_text(np, encoding="utf-8")
+
 # serversOf(activeId) must now return that source's own persisted list, not the merged _servers pool.
 servers_of = r""".method public static serversOf(Ljava/lang/String;)Ljava/util/List;
     .locals 4
@@ -661,6 +680,10 @@ assert "ServerRepository;->rebuildScanPool()V" in repo_text[load_a:load_b]
 fetch_a = repo_text.index(".method public static fetchAndStore(")
 fetch_b = repo_text.index(".end method", fetch_a)
 assert "ServerRepository;->rebuildScanPool()V" in repo_text[fetch_a:fetch_b]
+np_text = find("com/vlessforu/vpn/net/NetworkProbe.smali").read_text(encoding="utf-8")
+mode_a = np_text.index(".method public static applyMode(Ljava/lang/String;Z)V")
+mode_b = np_text.index(".end method", mode_a)
+assert "ServerRepository;->rebuildScanPool()V" in np_text[mode_a:mode_b]
 pool_a = repo_text.index(".method public static getAllSubscriptionServers()Ljava/util/List;")
 pool_b = repo_text.index(".end method", pool_a)
 pool = repo_text[pool_a:pool_b]
