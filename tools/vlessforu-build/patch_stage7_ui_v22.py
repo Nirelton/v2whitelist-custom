@@ -18,21 +18,21 @@ write=find("com/vlessforu/vpn/ui/SubscriptionScanRowUi.smali")
 write.write_text(r""".class public final Lcom/vlessforu/vpn/ui/SubscriptionScanRowUi;
 .super Ljava/lang/Object;
 .method public static show(Lcom/vlessforu/vpn/data/Subscription;Landroidx/compose/runtime/GapComposer;)V
-    .locals 8
-    const v0, 0x6f1b3a23
+    .locals 10
+    const v0, 0x53a1b20a
     invoke-virtual {p1, v0}, Landroidx/compose/runtime/GapComposer;->startReplaceGroup(I)V
     invoke-virtual {p1}, Landroidx/compose/runtime/GapComposer;->rememberedValue()Ljava/lang/Object;
     move-result-object v1
-    sget-object v2, Landroidx/compose/runtime/Composer$Companion;->Empty:Landroidx/compose/runtime/NeverEqualPolicy;
-    if-ne v1, v2, :state_ready
+    sget-object v0, Landroidx/compose/runtime/Composer$Companion;->Empty:Landroidx/compose/runtime/NeverEqualPolicy;
+    if-ne v1, v0, :scan_inline_state_ready
     invoke-static {p0}, Lcom/vlessforu/vpn/data/SubscriptionScanStore;->isEnabled(Lcom/vlessforu/vpn/data/Subscription;)Z
-    move-result v2
-    invoke-static {v2}, Ljava/lang/Boolean;->valueOf(Z)Ljava/lang/Boolean;
-    move-result-object v2
-    invoke-static {v2}, Landroidx/compose/runtime/Updater;->mutableStateOf$default(Ljava/lang/Object;)Landroidx/compose/runtime/ParcelableSnapshotMutableState;
+    move-result v1
+    invoke-static {v1}, Ljava/lang/Boolean;->valueOf(Z)Ljava/lang/Boolean;
+    move-result-object v1
+    invoke-static {v1}, Landroidx/compose/runtime/Updater;->mutableStateOf$default(Ljava/lang/Object;)Landroidx/compose/runtime/ParcelableSnapshotMutableState;
     move-result-object v1
     invoke-virtual {p1, v1}, Landroidx/compose/runtime/GapComposer;->updateRememberedValue(Ljava/lang/Object;)V
-    :state_ready
+    :scan_inline_state_ready
     check-cast v1, Landroidx/compose/runtime/MutableState;
     invoke-interface {v1}, Landroidx/compose/runtime/State;->getValue()Ljava/lang/Object;
     move-result-object v2
@@ -40,12 +40,16 @@ write.write_text(r""".class public final Lcom/vlessforu/vpn/ui/SubscriptionScanR
     invoke-virtual {v2}, Ljava/lang/Boolean;->booleanValue()Z
     move-result v2
     invoke-virtual {p0}, Lcom/vlessforu/vpn/data/Subscription;->getId()Ljava/lang/String;
-    move-result-object v3
-    new-instance v4, Lcom/vlessforu/vpn/ui/SubscriptionScanToggleCallback;
-    invoke-direct {v4, v3, v1}, Lcom/vlessforu/vpn/ui/SubscriptionScanToggleCallback;-><init>(Ljava/lang/String;Landroidx/compose/runtime/MutableState;)V
-    const/4 v3, 0x0
-    const/16 v5, 0x30
-    invoke-static {v2, v4, v3, p1, v5}, Lcom/vlessforu/vpn/ui/components/ModeBarKt;->ModeToggleSwitch(ZLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/GapComposer;I)V
+    move-result-object v6
+    new-instance v3, Lcom/vlessforu/vpn/ui/SubscriptionScanToggleCallback;
+    invoke-direct {v3, v6, v1}, Lcom/vlessforu/vpn/ui/SubscriptionScanToggleCallback;-><init>(Ljava/lang/String;Landroidx/compose/runtime/MutableState;)V
+    const/4 v4, 0x0
+    const/4 v5, 0x1
+    const/4 v6, 0x0
+    move-object v7, p1
+    const/4 v8, 0x0
+    const/16 v9, 0x6c
+    invoke-static/range {v2 .. v9}, Landroidx/compose/material3/SwitchKt;->Switch(ZLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;ZLandroidx/compose/material3/SwitchColors;Landroidx/compose/runtime/GapComposer;II)V
     const/4 v0, 0x0
     invoke-virtual {p1, v0}, Landroidx/compose/runtime/GapComposer;->end(Z)V
     return-void
@@ -107,6 +111,9 @@ assert row.index("CardKt;->RadioButton") < row.index("SubscriptionScanRowUi;->sh
 assert "move-object/from16 v26, p0" in row
 assert "move-object/from16 v0, v26" in row
 assert "invoke-static {v0, v7}, Lcom/vlessforu/vpn/ui/SubscriptionScanRowUi;->show" in row
+helper_text=write.read_text(encoding="utf-8")
+assert "SwitchKt;->Switch(" in helper_text
+assert "ModeToggleSwitch" not in helper_text
 assert "SubscriptionScanToggleUi;->show" not in s
 assert "SubscriptionFilterUi;->show" in s
 assert "if-eqz v4, :subscription_filter_picker_skip" in s
