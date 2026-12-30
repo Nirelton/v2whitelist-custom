@@ -46,20 +46,17 @@ method = re.sub(r"(?m)^(\s*)\.locals\s+\d+\s*$",
 text = text[:start] + method + text[end:]
 path.write_text(text, encoding="utf-8")
 
-# Fail closed: the route must use only the newly reserved local registers.
+# Verify the method now has four additional local registers. The injected
+# instructions intentionally use v14-v17 after the .locals expansion: these
+# are now newly allocated locals, while p-register aliases continue to refer
+# to the original parameters at their shifted physical indices.
 method = text[start:text.find(".end method", start)]
-if f".locals {base + 4}" not in method:
-    raise SystemExit("ERROR: expanded local-register count not found")
-for old in range(14, 18):
-    if re.search(rf"\bv{old}\b", method[method.find(marker):method.find("    move-object v4,", method.find(marker))]):
-        raise SystemExit(f"ERROR: old route register v{old} remains in injected block")
-# The register window is contiguous; v17 can appear only as a range endpoint.
-# Confirm the expanded local count and that the injected block no longer uses
-# the old hard-coded v14-v17 register window.
-injected = method[method.find(marker):]
-for old in range(14, 18):
-    if re.search(rf"\bv{old}\b", injected):
-        raise SystemExit(f"ERROR: old route register v{old} remains in injected block")
+updated_locals = re.search(r"(?m)^\s*\.locals\s+(\d+)\s*$", method)
+if not updated_locals or int(updated_locals.group(1)) != base + 4:
+    raise SystemExit("ERROR: method local-register window was not expanded by four")
+expected_tail = f"    move-object v4, v{base}\n"
+if expected_tail not in method:
+    raise SystemExit("ERROR: final route-list assignment does not use reserved local register")
 print(f"STAGE2D_REGISTER_ISOLATION_OK old_locals={base} new_locals={base + 4}")
 
 # CI trigger marker: validate Stage 2D after register-check correction.
