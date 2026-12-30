@@ -151,20 +151,20 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 tools/vlessforu-build/patch_stage5_6_v22.py work/decoded | tee reports/STAGE5_6_V22_INTEGRATION.txt
+          python3 tools/vlessforu-build/patch_stage5_6_v22.py work/decoded | tee reports/STAGE8_SUBSCRIPTION_POOL_INTEGRATION.txt
           grep -F "STAGE5_6_V22_OK:" reports/STAGE5_6_V22_INTEGRATION.txt
       - name: Correct subscription row controls and add-form destination picker
         shell: bash
         run: |
           set -euo pipefail
-          python3 -m py_compile tools/vlessforu-build/patch_stage7_ui_v22.py tools/vlessforu-port/stage7_performance.py
-          python3 tools/vlessforu-build/patch_stage7_ui_v22.py work/decoded | tee reports/STAGE7_UI.txt
+          python3 -m py_compile tools/vlessforu-build/patch_stage5_6_v22.py tools/vlessforu-build/patch_stage7_ui_v22.py tools/vlessforu-port/stage7_performance.py
+          python3 tools/vlessforu-build/patch_stage7_ui_v22.py work/decoded | tee reports/STAGE8_UI.txt
           grep -F "STAGE7_UI_OK:" reports/STAGE7_UI.txt
       - name: Optimize warm-start and failover timing
         shell: bash
         run: |
           set -euo pipefail
-          python3 tools/vlessforu-port/stage7_performance.py work/decoded | tee reports/STAGE7_PERFORMANCE.txt
+          python3 tools/vlessforu-port/stage7_performance.py work/decoded | tee reports/STAGE8_PERFORMANCE.txt
           grep -F "STAGE8_PERFORMANCE_OK:" reports/STAGE7_PERFORMANCE.txt
       - name: Compile legacy CAPTCHA WebView helper
         shell: bash
@@ -180,10 +180,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          java -jar tools/apktool.jar b work/decoded -o out/VFU-3.2.0-stage7-subscription-scan-unsigned.apk
-          (cd work && zip -q ../out/VFU-3.2.0-stage7-subscription-scan-unsigned.apk classes2.dex)
-          unzip -l out/VFU-3.2.0-stage7-subscription-scan-unsigned.apk | grep -F 'classes2.dex'
-          sha256sum out/VFU-3.2.0-stage7-subscription-scan-unsigned.apk > reports/UNSIGNED_SHA256.txt
+          java -jar tools/apktool.jar b work/decoded -o out/VFU-3.2.0-stage8-rollback-subscriptions-unsigned.apk
+          (cd work && zip -q ../out/VFU-3.2.0-stage8-rollback-subscriptions-unsigned.apk classes2.dex)
+          unzip -l out/VFU-3.2.0-stage8-rollback-subscriptions-unsigned.apk | grep -F 'classes2.dex'
+          sha256sum out/VFU-3.2.0-stage8-rollback-subscriptions-unsigned.apk > reports/UNSIGNED_SHA256.txt
       - name: Restore retained Stage 2 signing key
         env:
           GH_TOKEN: ${{ github.token }}
@@ -198,18 +198,18 @@ jobs:
         run: |
           set -euo pipefail
           SDK_ROOT="$ANDROID_SDK_ROOT"
-          "$SDK_ROOT/build-tools/35.0.0/apksigner" sign --ks work/vfu-test.keystore --ks-key-alias vfu --ks-pass pass:android --key-pass pass:android --out out/VFU-3.2.0-stage7-subscription-scan.apk out/VFU-3.2.0-stage7-subscription-scan-unsigned.apk
-          "$SDK_ROOT/build-tools/35.0.0/apksigner" verify --verbose out/VFU-3.2.0-stage7-subscription-scan.apk
-          "$SDK_ROOT/build-tools/35.0.0/aapt" dump badging out/VFU-3.2.0-stage7-subscription-scan.apk > reports/APK_BADGING.txt
+          "$SDK_ROOT/build-tools/35.0.0/apksigner" sign --ks work/vfu-test.keystore --ks-key-alias vfu --ks-pass pass:android --key-pass pass:android --out out/VFU-3.2.0-stage8-rollback-subscriptions.apk out/VFU-3.2.0-stage8-rollback-subscriptions-unsigned.apk
+          "$SDK_ROOT/build-tools/35.0.0/apksigner" verify --verbose out/VFU-3.2.0-stage8-rollback-subscriptions.apk
+          "$SDK_ROOT/build-tools/35.0.0/aapt" dump badging out/VFU-3.2.0-stage8-rollback-subscriptions.apk > reports/APK_BADGING.txt
           grep -F "package: name='com.vlessforu.vpn.custom' versionCode='320' versionName='3.2.0'" reports/APK_BADGING.txt
           grep -F "application-label:'VFU'" reports/APK_BADGING.txt
-          sha256sum out/VFU-3.2.0-stage7-subscription-scan.apk > reports/SIGNED_SHA256.txt
-          stat -c '%n %s bytes' out/VFU-3.2.0-stage7-subscription-scan.apk > reports/APK_SIZE.txt
+          sha256sum out/VFU-3.2.0-stage8-rollback-subscriptions.apk > reports/SIGNED_SHA256.txt
+          stat -c '%n %s bytes' out/VFU-3.2.0-stage8-rollback-subscriptions.apk > reports/APK_SIZE.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: VFU-3.2.0-stage7-subscription-scan-test-apk
+          name: VFU-3.2.0-stage8-rollback-subscriptions-test-apk
           path: |
-            out/VFU-3.2.0-stage7-subscription-scan.apk
+            out/VFU-3.2.0-stage8-rollback-subscriptions.apk
             reports/
           compression-level: 6
           retention-days: 30
