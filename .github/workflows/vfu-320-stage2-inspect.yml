@@ -35,17 +35,17 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p reports/classes
-          rg -l -i 'TelegramPromoDialog|TelegramChannelButton|showTelegramPromo|tg_subscribe|telegram_button|tg_title' work/decoded/smali > reports/telegram-files.txt || true
-          rg -l -i 'subscription|subscribe|refresh|update' work/decoded/smali/com/vlessforu/vpn > reports/subscription-candidate-files.txt || true
+          rg -l -i 'TelegramPromoDialog|TelegramChannelButton|showTelegramPromo|tg_subscribe|telegram_button|tg_title' work/decoded/smali* > reports/telegram-files.txt || true
+          rg -l -i 'subscription|subscribe|refresh|update' work/decoded/smali*/com/vlessforu/vpn > reports/subscription-candidate-files.txt || true
           {
             echo "## Telegram promo call sites"
-            rg -n -C 5 'TelegramPromoDialog|TelegramChannelButton|showTelegramPromo|tg_subscribe|telegram_button|tg_title' work/decoded/smali/com/vlessforu/vpn || true
+            rg -n -C 5 'TelegramPromoDialog|TelegramChannelButton|showTelegramPromo|tg_subscribe|telegram_button|tg_title' work/decoded/smali*/com/vlessforu/vpn || true
             echo
             echo "## Subscription refresh candidates"
-            rg -n -i -C 3 'refresh|updateSubscription|updateAll|fetchSubscription|subscription.*update|update.*subscription' work/decoded/smali/com/vlessforu/vpn || true
+            rg -n -i -C 3 'refresh|updateSubscription|updateAll|fetchSubscription|subscription.*update|update.*subscription' work/decoded/smali*/com/vlessforu/vpn || true
             echo
             echo "## Yandex candidates"
-            rg -n -i -C 3 'yandex|ya\.ru|yandex\.ru|yastatic' work/decoded/smali/com/vlessforu/vpn || true
+            rg -n -i -C 3 'yandex|ya\.ru|yandex\.ru|yastatic' work/decoded/smali*/com/vlessforu/vpn || true
           } > reports/STAGE2_CALLGRAPH.txt
           while IFS= read -r f; do
             [ -f "$f" ] && cp --parents "$f" reports/classes/
