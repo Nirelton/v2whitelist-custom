@@ -59,3 +59,4 @@ Never describe STATIC, BUILT or LAUNCH as proof of feature behaviour.
 - TUN reuse guard: existing tun != null, hevRunning == true, and requested TunSpec equals current tunSpec. In that case ensureTunnel returns without replacing TUN.
 - startCoreLocked calls stopCoreLocked before starting the next Xray CoreController; this is intentional serialization, not TUN teardown. No speculative patch made.
 - Stage 3C inspection workflow definition repaired at commit 014940fac8f761956d07da8a82bd6533afb6f8f7; execution not yet confirmed.
+- Stage 3C server-race inspection workflow refreshed at commit `20e9bde2083fd728f37ebfd73cb1287325577b75`; exact ServerRace/ServerTester classes will be collected before any timeout change.
