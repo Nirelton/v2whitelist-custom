@@ -155,3 +155,11 @@ Never describe STATIC, BUILT or LAUNCH as proof of feature behaviour.
 - APK: `VFU-3.2.0-stage3g-yandex-okhttp-fix.apk`; package `com.vlessforu.vpn.custom`; versionCode 320; versionName 3.2.0; label VFU; size 44,832,201 bytes.
 - SHA-256: `cb8a8f38bbde4c1f42e36d825bcd5841fbd049473cfea4387e0f9faa6e225cd2`.
 - Build, signing, package/version checks and static guards passed. It includes Stage 3F 0/5/10 second failover backoff, Stage 3D concurrency 9, and TUN continuity static guard. Phone validation of Stage 3G remains pending.
+
+
+## Stage 3G build result (2026-12-30)
+- Workflow run: 52758606648; artifact: 18244467354; workflow commit: be56857d41e0ca8617d1cbd06231fc47944a5c3d.
+- Build, Yandex linkage guards, APK signing and metadata checks passed.
+- APK: `VFU-3.2.0-stage3g-yandex-okhttp-fix.apk`; package `com.vlessforu.vpn.custom`; versionCode `320`; versionName `3.2.0`; label `VFU`.
+- Size: 44,832,201 bytes. SHA-256: `cb8a8f38bbde4c1f42e36d825bcd5841fbd049473cfea4387e0f9faa6e225cd2`.
+- Stage 3F behavior retained: retry 0/5/10 s, probe concurrency 9, TUN reuse guard. The Yandex interceptor now uses actual `Request$Builder` descriptors for both initial and CAPTCHA-cookie retry requests. Runtime phone validation is pending.
