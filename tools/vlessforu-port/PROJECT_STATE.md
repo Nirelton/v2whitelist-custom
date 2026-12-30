@@ -203,3 +203,15 @@ The above are warnings about approaches, not instructions to patch unrelated cod
 - APK SHA-256 `e2dcefeba8e1e19322c76307a03260f8f710f6091b02cb59490351d0dc248710`; size 44,832,201 bytes; package `com.vlessforu.vpn.custom`; versionCode 320; versionName 3.2.0; label VFU.
 - Build, signature, package/version checks passed. User phone validation pending.
 - Next: use phone test results to validate warm-start benefit and reconnect behavior. Then proceed to per-subscription scan toggles (Stage 5), per-subscription routing (Stage 6), and WARP/BLACK/WHITE/AUTO isolation and selector (Stage 7).
+
+
+## Current checkpoint: Stage 4A + Stage 5/6 candidate (2026-12-30)
+- Current test APK: VFU-3.2.0-stage4-6-subscriptions.apk.
+- Stage 4A: warm-start candidate shortlist 2→4. Retry 0/5/10 seconds, DNS/Google semaphore 9, 4-second URL probe timeout and TUN lifecycle preserved.
+- Stage 5: persistent per-subscription scan enable/disable, all enabled non-local subscription profiles merged into the common scan pool, namespaced IDs, per-source ping persistence, refresh/mode-change pool rebuilds. Active-source radio retained.
+- Stage 6: add-form selector for BLACKLIST / WHITELIST / both; per-source assignment persisted and applied against current global mode. Duplicate URL does not overwrite an existing assignment.
+- Four-position WARP/BLACK/WHITE/AUTO selector intentionally not implemented. No WARP-mode rewrite in this build.
+- Workflow run 52773758072, artifact 18249299672, commit 9e94e59b64f976dc8fc3bc8c3ece1e3bca90840d.
+- APK SHA-256 49ca81a9b29083c59f9d82fc093983d235e9771223af073c5675af49c08ddabf; size 44,832,201 bytes; package com.vlessforu.vpn.custom; versionCode 320; versionName 3.2.0; label VFU.
+- Build, signature, package/version and static integration checks passed. Phone validation pending; do not claim new controls or multi-source scanning are runtime-verified yet.
+- Next checkpoint after phone validation: if Stage 5/6 behavior is stable, begin the deferred four-position WARP/BLACK/WHITE/AUTO selector. Keep all future builds rooted in immutable original 2.2.0 plus ordered patch scripts.
