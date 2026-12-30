@@ -40,19 +40,22 @@ end = smali.index(".end method", start) + len(".end method")
 method = smali[start:end]
 if method.count(".locals 17") != 1:
     raise SystemExit("ERROR: refreshFromNetwork local-register anchor mismatch")
-method = method.replace(".locals 17", ".locals 20", 1)
 route_anchor = "    filled-new-array {v6, v7}, [Lkotlin/Pair;"
-route_patch = """    const-string v18, "yandex-fallback"
+route_patch = """    const-string v8, "yandex-fallback"
 
     invoke-static {}, Lcom/vlessforu/vpn/net/YandexTranslateInterceptor;->createClient()Lokhttp3/OkHttpClient;
 
-    move-result-object v19
+    move-result-object v9
 
-    new-instance v17, Lkotlin/Pair;
+    new-instance v4, Lkotlin/Pair;
 
-    invoke-direct {v17, v18, v19}, Lkotlin/Pair;-><init>(Ljava/lang/Object;Ljava/lang/Object;)V
+    invoke-direct {v4, v8, v9}, Lkotlin/Pair;-><init>(Ljava/lang/Object;Ljava/lang/Object;)V
 
-    filled-new-array {v6, v7, v17}, [Lkotlin/Pair;"""
+    const/4 v8, 0x4
+
+    const/4 v9, 0x3
+
+    filled-new-array {v6, v7, v4}, [Lkotlin/Pair;"""
 if method.count(route_anchor) != 1:
     raise SystemExit("ERROR: expected one direct/tunnel route-list anchor")
 method = method.replace(route_anchor, route_patch, 1)
