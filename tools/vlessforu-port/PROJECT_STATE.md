@@ -82,6 +82,14 @@ The above are warnings about approaches, not instructions to patch unrelated cod
 - APK: 44,828,023 bytes; SHA-256 `00a83d5988d65f11b949343b5782f2aa887d140f7a36473e9bd95b6d6a13402c`. Apktool rebuild succeeded, `apksigner verify` succeeded, `aapt dump badging` confirmed package/version/label. Local current-turn copy: `/mnt/data/VFU-3.2.0-stage1.apk`.
 - Status: BUILT + SIGNED + PACKAGE/VERSION VERIFIED. App launch on emulator not yet confirmed. Feature acceptance on user's phone is not yet confirmed. This APK contains only Stage 1 identity changes; no Stage 2+ features are included.
 
+## Corrected Stage 1 APK r2 (2026-12-30)
+- User clarified the main-screen identity layout: app title must be exactly `VFU`; short version must be a separate line/value `v3.2.c`, replacing `v2.2.0`. No version suffix appended to the `VFU` title.
+- Patcher now changes `MainActivityKt` title to `VFU` and `AppUpdateManager` short-version fallback from `v2.2.0` to `v3.2.c`. Technical manifest `versionName=3.2.0` remains unchanged.
+- Corrected workflow run `52693768749` succeeded; artifact `VFU-3.2.0-stage1-r2-test-apk`, artifact ID `18216153872`.
+- Corrected APK size 44,828,023 bytes; SHA-256 `35a96933144a365769dd87d891358a3f0a3ba77f391c055b0c8854941639e4a8`. Signature verified; `aapt` confirmed package `com.vlessforu.vpn.custom`, versionCode 320, versionName 3.2.0, app label VFU. Patcher's strict checks confirmed main title `VFU` and short-version literal `v3.2.c`.
+- Local APK: `/mnt/data/VFU-3.2.0-stage1.apk` (verified present in current runtime).
+- Status: BUILT + SIGNED + PACKAGE/VERSION VERIFIED. Emulator launch and real-phone display are not yet confirmed. This is still identity-only Stage 1.
+
 ## Current checkpoint (last confirmed)
 - Branch: `vfu-3.2.0-2.2.0-clean`
 - Repository: `Nirelton/v2whitelist-custom`
