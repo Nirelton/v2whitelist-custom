@@ -1,4 +1,4 @@
-name: VFU 3.2.0 Stage 3A conservative reconnect backoff build
+name: VFU 3.2.0 Stage 3A conservative reconnect backoff build v2
 
 on:
   push:
