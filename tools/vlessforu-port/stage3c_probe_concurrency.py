@@ -20,7 +20,7 @@ old = (
     "    .line 11\n"
     "    invoke-direct {v0, v1}, Lkotlinx/coroutines/sync/SemaphoreAndMutexImpl;-><init>(I)V"
 )
-new = old.replace("const/4 v1, 0x6", "const/4 v1, 0x8")
+new = old.replace("const/4 v1, 0x6", "const/16 v1, 0x8")
 if method.count(old) != 1:
     raise SystemExit(f"ERROR: expected one exact six-permit semaphore initializer, found {method.count(old)}")
 method = method.replace(old, new, 1)
