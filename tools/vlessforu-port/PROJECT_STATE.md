@@ -172,3 +172,12 @@ The above are warnings about approaches, not instructions to patch unrelated cod
 - Local APK path: `/mnt/data/VFU-3.2.0-stage2b-yandex.apk`.
 - Evidence: original source hash verified; Stage 2B patcher passed; helper compiled; DEX guard passed; APK rebuilt, signed and package/version checked. Emulator startup/self-test pending at checkpoint. User-device Yandex network fallback still needs real subscription testing; parser+OkHttp self-test is not a live Yandex network test.
 - Keep Yandex fallback as last route only; do not alter native refresh routes unless device logs prove a defect.
+
+
+## Stage 2B revision 2: expanded OkHttp runtime self-test (2026-12-30)
+- Extended startup self-test to exercise OkHttp `Request.Builder().url().header().build()` and `ResponseBody.create(null, String).string()` in addition to parser vectors and `OkHttpClient.Builder.addInterceptor().build()`. This catches the common runtime ABI linkage points before any real subscription refresh is attempted.
+- Corrected Stage 2B patcher file after CI found an accidental literal escaped newline at EOF; corrected patcher now passes the decode/patch job.
+- Workflow run: `52707039450`; build job `163119863668` succeeded; emulator job `163120326788` still in progress at checkpoint.
+- Artifact ID: `18221289150`; artifact name `VFU-3.2.0-stage2b-yandex-test-apk`.
+- Updated APK: 44,836,297 bytes; SHA-256 `1857458e729d82221594c288503416cc524f5e614974767fe54f3caa49bb6d24`; local path `/mnt/data/VFU-3.2.0-stage2b-yandex.apk`.
+- DEX static guard and patcher passed; APK signature and metadata checks passed. User-device Yandex network fallback is still not verified until an actual subscription update is tested.
