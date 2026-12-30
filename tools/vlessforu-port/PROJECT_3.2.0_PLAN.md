@@ -60,3 +60,5 @@ Never describe STATIC, BUILT or LAUNCH as proof of feature behaviour.
 - startCoreLocked calls stopCoreLocked before starting the next Xray CoreController; this is intentional serialization, not TUN teardown. No speculative patch made.
 - Stage 3C inspection workflow definition repaired at commit 014940fac8f761956d07da8a82bd6533afb6f8f7; execution not yet confirmed.
 - Stage 3C server-race inspection workflow refreshed at commit `20e9bde2083fd728f37ebfd73cb1287325577b75`; exact ServerRace/ServerTester classes will be collected before any timeout change.
+
+- Stage 3C source collection fix committed: `7a08af92abe1c6a98fb2f35b1b25756500d154fe`; switched from fragile grep path matching to exact filename matching across all smali roots.
