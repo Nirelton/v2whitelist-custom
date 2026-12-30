@@ -210,7 +210,8 @@ jobs:
         run: |
           set -euo pipefail
           echo "Installing Android 15 emulator image"
-          timeout 360s sdkmanager "emulator" "system-images;android-35;google_apis;x86_64"
+          export PATH="$ANDROID_SDK_ROOT/cmdline-tools/latest/bin:$ANDROID_SDK_ROOT/platform-tools:$PATH"
+          timeout 360s "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "emulator" "system-images;android-35;google_apis;x86_64"
           export ANDROID_AVD_HOME="$HOME/.android/avd"
           mkdir -p "$ANDROID_AVD_HOME"
           echo "no" | "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/avdmanager" create avd --force --name vfu-stage8-smoke --package "system-images;android-35;google_apis;x86_64" --device "pixel_2" --path "$ANDROID_AVD_HOME/vfu-stage8-smoke.avd"
