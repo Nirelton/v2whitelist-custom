@@ -99,8 +99,7 @@ put("com/vlessforu/vpn/net/YandexTranslateInterceptor.smali", r""".class public 
 
  # Request.Builder is R8-merged into Dispatcher; constructor tag 0x0b is the verified Builder constructor.
  new-instance v2, Lokhttp3/Dispatcher;
- const/16 v3, 0xb
- invoke-direct {v2, v3}, Lokhttp3/Dispatcher;-><init>(I)V
+ invoke-direct {v2}, Lokhttp3/Dispatcher;-><init>()V
  invoke-virtual {v2, v1}, Lokhttp3/Dispatcher;->url(Ljava/lang/String;)V
  const-string v3, "User-Agent"
  const-string v4, "Mozilla/5.0 (Linux; Android 16) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36"
@@ -232,8 +231,7 @@ put("com/vlessforu/vpn/net/YandexTranslateInterceptor.smali", r""".class public 
 
  # Retry the same Yandex translation URL with the session cookies acquired by WebView.
  new-instance v11, Lokhttp3/Dispatcher;
- const/16 v12, 0xb
- invoke-direct {v11, v12}, Lokhttp3/Dispatcher;-><init>(I)V
+ invoke-direct {v11}, Lokhttp3/Dispatcher;-><init>()V
  invoke-virtual {v11, v9}, Lokhttp3/Dispatcher;->url(Ljava/lang/String;)V
  const-string v12, "User-Agent"
  const-string v13, "Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 Chrome/126.0 Mobile Safari/537.36"
@@ -347,4 +345,8 @@ if "goto :decode_html" not in retry:
     raise SystemExit("Successful Yandex CAPTCHA-cookie retry does not rejoin the subscription parser")
 if retry.find("goto :decode_html") < retry.rfind("if-nez v12, :captcha_error"):
     raise SystemExit("Yandex retry parser jump is placed before CAPTCHA checks")
+if interceptor.count("Lokhttp3/Dispatcher;-><init>()V") != 2:
+    raise SystemExit("ERROR: Yandex request builder must use the no-argument constructor on both normal and retry paths")
+if "Lokhttp3/Dispatcher;-><init>(I)V" in interceptor:
+    raise SystemExit("ERROR: incompatible Dispatcher(int) constructor remains")
 print("Yandex fallback patched: normal and CAPTCHA-cookie retry both feed the same HTML/URI parser.")
