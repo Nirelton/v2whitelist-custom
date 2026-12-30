@@ -113,6 +113,9 @@ jobs:
             smali/com/vlessforu/vpn/data/Subscription.smali \
             smali/com/vlessforu/vpn/ui/MainViewModel.smali \
             'smali/com/vlessforu/vpn/ui/MainViewModel$addTunnels$2.smali' \
+            'smali/com/vlessforu/vpn/ui/MainViewModel$ExternalSyntheticLambda1.smali' \
+            smali/com/vlessforu/vpn/net/NetworkProbe.smali \
+            smali/com/vlessforu/vpn/data/Prefs.smali \
             smali/com/vlessforu/vpn/ui/MainActivityKt.smali \
             smali/com/vlessforu/vpn/ui/components/ModeBarKt.smali \
             res/values/strings.xml \
