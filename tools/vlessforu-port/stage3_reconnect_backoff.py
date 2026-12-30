@@ -54,7 +54,7 @@ if n != 1:
 source = source[:start] + method + source[end:]
 path.write_text(source, encoding="utf-8")
 
-# Postflight: exactly three delays, with the original 0/5/15 second values.
+# Postflight: exactly three delays: 0, 5 and 10 seconds.
 check = path.read_text(encoding="utf-8")
 if "0x7530" in method or "0xea60" in method:
     raise SystemExit("ERROR: 30s/60s backoff tiers remain")
