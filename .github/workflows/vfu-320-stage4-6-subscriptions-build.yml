@@ -1,4 +1,4 @@
-name: VFU 3.2.0 Stage 4-6 scan and subscription controls build
+name: VFU 3.2.0 Stage 7 subscription UI and scanner speed build
 
 on:
   push:
@@ -17,6 +17,8 @@ on:
       - "tools/vlessforu-build/patch_subscription_ui_cleanup.py"
       - "tools/vlessforu-build/patch_subscription_scenario_picker.py"
       - "tools/vlessforu-build/patch_stage5_6_v22.py"
+      - "tools/vlessforu-build/patch_stage7_ui_v22.py"
+      - "tools/vlessforu-port/stage7_performance.py"
       - "tools/vlessforu-port/PROJECT_3.2.0_PLAN.md"
       - "tools/vlessforu-build/patch_yandex.py"
       - "tools/vlessforu-build/YandexCaptchaWebView.java"
@@ -130,6 +132,11 @@ jobs:
             mkdir -p "reports/source-v22/$(dirname "$rel")"
             cp "$f" "reports/source-v22/$rel"
           done
+          find work/decoded/smali -type f \\( -name 'VlessForUVpnService*.smali' -o -name 'ServerTester*.smali' -o -name 'ServerRace*.smali' -o -name 'FetchTunnel*.smali' -o -name 'ServerSelector*.smali' \\) -print0 | while IFS= read -r -d '' f; do
+            rel=\"${f#work/decoded/}\"
+            mkdir -p \"reports/source-v22/$(dirname \"$rel\")\"
+            cp \"$f\" \"reports/source-v22/$rel\"
+          done
           find work/decoded/smali/com/vlessforu/vpn/ui/components -maxdepth 1 -type f -printf '%f\\n' | sort > reports/source-v22/UI_COMPONENT_CLASS_LIST.txt
           echo "SOURCE_DIAGNOSTICS_CAPTURED"
 
@@ -146,6 +153,18 @@ jobs:
           set -euo pipefail
           python3 tools/vlessforu-build/patch_stage5_6_v22.py work/decoded | tee reports/STAGE5_6_V22_INTEGRATION.txt
           grep -F "STAGE5_6_V22_OK:" reports/STAGE5_6_V22_INTEGRATION.txt
+      - name: Correct subscription row controls and add-form destination picker
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/vlessforu-build/patch_stage7_ui_v22.py work/decoded | tee reports/STAGE7_UI.txt
+          grep -F "STAGE7_UI_OK:" reports/STAGE7_UI.txt
+      - name: Optimize warm-start and failover timing
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/vlessforu-port/stage7_performance.py work/decoded | tee reports/STAGE7_PERFORMANCE.txt
+          grep -F "STAGE7_PERFORMANCE_OK:" reports/STAGE7_PERFORMANCE.txt
       - name: Compile legacy CAPTCHA WebView helper
         shell: bash
         run: |
@@ -160,7 +179,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          java -jar tools/apktool.jar b work/decoded -o out/VFU-3.2.0-stage4-6-unsigned.apk
+          java -jar tools/apktool.jar b work/decoded -o out/VFU-3.2.0-stage7-subscription-scan-unsigned.apk
           (cd work && zip -q ../out/VFU-3.2.0-stage4-6-unsigned.apk classes2.dex)
           unzip -l out/VFU-3.2.0-stage4-6-unsigned.apk | grep -F 'classes2.dex'
           sha256sum out/VFU-3.2.0-stage4-6-unsigned.apk > reports/UNSIGNED_SHA256.txt
@@ -178,7 +197,7 @@ jobs:
         run: |
           set -euo pipefail
           SDK_ROOT="$ANDROID_SDK_ROOT"
-          "$SDK_ROOT/build-tools/35.0.0/apksigner" sign --ks work/vfu-test.keystore --ks-key-alias vfu --ks-pass pass:android --key-pass pass:android --out out/VFU-3.2.0-stage4-6-subscriptions.apk out/VFU-3.2.0-stage4-6-unsigned.apk
+          "$SDK_ROOT/build-tools/35.0.0/apksigner" sign --ks work/vfu-test.keystore --ks-key-alias vfu --ks-pass pass:android --key-pass pass:android --out out/VFU-3.2.0-stage7-subscription-scan.apk out/VFU-3.2.0-stage4-6-unsigned.apk
           "$SDK_ROOT/build-tools/35.0.0/apksigner" verify --verbose out/VFU-3.2.0-stage4-6-subscriptions.apk
           "$SDK_ROOT/build-tools/35.0.0/aapt" dump badging out/VFU-3.2.0-stage4-6-subscriptions.apk > reports/APK_BADGING.txt
           grep -F "package: name='com.vlessforu.vpn.custom' versionCode='320' versionName='3.2.0'" reports/APK_BADGING.txt
@@ -187,7 +206,7 @@ jobs:
           stat -c '%n %s bytes' out/VFU-3.2.0-stage4-6-subscriptions.apk > reports/APK_SIZE.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: VFU-3.2.0-stage4-6-subscriptions-test-apk
+          name: VFU-3.2.0-stage7-subscription-scan-test-apk
           path: |
             out/VFU-3.2.0-stage4-6-subscriptions.apk
             reports/
