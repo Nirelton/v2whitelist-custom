@@ -235,3 +235,11 @@ The above are warnings about approaches, not instructions to patch unrelated cod
 - Verified local path: /mnt/data/VFU-3.2.0-stage7-subscription-scan.apk.
 - Stage 7 source guards passed: scan switch replaces the non-local subscription radio; the separate below-row switch is removed; the add-form destination picker is unconditional within the add form; warm shortlist 4→8; failover delays 0/5/10→0/2/4 seconds; native DNS/Google probe permits 9→12. Primary URL timeout and Cloudflare secondary retry remain unchanged.
 - Evidence: BUILT + SIGNED + PACKAGE/VERSION VERIFIED + APK ZIP integrity verified. Phone runtime validation of the UI, source assignment, merged scan pool and actual speed improvement is still pending.
+
+
+## Stage 7.1 destination wording refinement (2026-12-30)
+- Destination control label refined to the exact user-facing wording "Куда добавить: " with description "Выбрать: ЧС, БС или оба режима".
+- Final build run: 52777841251; artifact: 18252492112; commit: 2098150d9c2efe7868dc44e7ae4ff45855b6b7f5.
+- Final APK SHA-256: 1e042e9ff508437d41783091d592fd78def10f5ded4c3d90951002b458b4696b.
+- Final verified path: /mnt/data/VFU-3.2.0-stage7-subscription-scan.apk; size 44,832,201 bytes. Apktool rebuild, helper DEX injection, signing, apksigner and package/version checks passed; ZIP integrity passed.
+- Phone runtime validation remains pending.
