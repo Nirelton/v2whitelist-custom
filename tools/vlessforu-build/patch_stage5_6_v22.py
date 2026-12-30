@@ -768,6 +768,17 @@ assert "WarpProfile;" not in pool
 pings_a = repo_text.index(".method public static updatePingsAllSubscriptions(Ljava/util/Map;Z)V")
 pings_b = repo_text.index(".end method", pings_a)
 assert "updatePings$lambda$0$update" in repo_text[pings_a:pings_b]
+sources_a = repo_text.index(".method public static getAllSourceSubscriptions()Ljava/util/List;")
+sources_b = repo_text.index(".end method", sources_a)
+sources_body = repo_text[sources_a:sources_b]
+assert sources_body.index("SubscriptionStore;->builtin()") < sources_body.index("SubscriptionStore;->_subscriptions")
+assert "SubscriptionStore;->_custom" in sources_body
+assert "Subscription;->isLocal()Z" in sources_body
+ping_body = repo_text[pings_a:pings_b]
+assert "ServerRepository;->rebuildScanPool()V" in ping_body
+assert "SubscriptionStore;->getActive()" not in ping_body
+assert "ServerRepository;->_servers" not in ping_body
+assert "SubscriptionPoolProfile;->mapPingsForSubscription" in ping_body
 assert ".method public static serversOf(Ljava/lang/String;)Ljava/util/List;" in repo_text
 assert "SubscriptionFilterUi;->show" in find("com/vlessforu/vpn/ui/components/SubscriptionsSheetKt$$ExternalSyntheticLambda0.smali").read_text(encoding="utf-8")
 assert "SubscriptionScanToggleUi;->show" in find("com/vlessforu/vpn/ui/components/SubscriptionsSheetKt$$ExternalSyntheticLambda0.smali").read_text(encoding="utf-8")
