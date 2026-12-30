@@ -54,6 +54,10 @@ jobs:
           cp work/decoded/AndroidManifest.xml reports/AndroidManifest.xml
           grep -RIn -C 5 -F -e '2.2.0' -e '3.2.c' -e 'VERSION_NAME' -e 'versionName' -e 'version_name' -e 'versionCode' --include='*.smali' work/decoded/smali* > reports/version-code-candidates.txt || true
           find work/decoded/smali* -type f \( -iname '*MainActivity*' -o -iname '*MainScreen*' -o -iname '*Home*' -o -iname '*Version*' \) | sort > reports/ui-smali-candidates.txt
+          mkdir -p reports/main-ui-smali
+          find work/decoded/smali* -type f -name 'MainActivityKt*' -exec cp --parents {} reports/main-ui-smali/ \\\;
+          cp --parents work/decoded/smali/com/vlessforu/vpn/ui/MainActivity.smali reports/main-ui-smali/ 2>/dev/null || true
+          grep -RIn -C 8 -F -e 'VlessForU' -e '2.2.0' -e 'versionName' -e 'version_name' reports/main-ui-smali > reports/main-ui-version-context.txt || true
           grep -RInaF -e '2.2.0' -e 'version_name' -e 'versionName' -e 'app_name' -e 'com.vlessforu.vpn.debug' work/decoded/res > reports/identity-references.txt || true
           {
             echo "# VFU 2.2.0 identity inspection"
