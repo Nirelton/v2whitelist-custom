@@ -8,7 +8,8 @@ on:
       - ".github/workflows/vfu-320-stage2d-registerfix-build.yml"
       - "tools/vlessforu-port/stage1_identity.py"
       - "tools/vlessforu-port/stage2a_telegram_only.py"
-      - "tools/vlessforu-build/patch_yandex.py"\n      - "tools/vlessforu-port/stage2d_register_isolation.py"
+      - "tools/vlessforu-build/patch_yandex.py"
+      - "tools/vlessforu-port/stage2d_register_isolation.py"
       - "tools/vlessforu-build/YandexCaptchaWebView.java"
       - "tools/vlessforu-build/compile_yandex_webview.sh"
   workflow_dispatch:
