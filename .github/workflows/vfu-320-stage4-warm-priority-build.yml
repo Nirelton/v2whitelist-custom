@@ -13,6 +13,7 @@ on:
       - "tools/vlessforu-port/stage3c_probe_concurrency.py"
       - "tools/vlessforu-port/stage3f_tun_continuity.py"
       - "tools/vlessforu-port/stage4a_warm_priority.py"
+      - "tools/vlessforu-port/PROJECT_3.2.0_PLAN.md"
       - "tools/vlessforu-build/patch_yandex.py"
       - "tools/vlessforu-build/YandexCaptchaWebView.java"
       - "tools/vlessforu-build/compile_yandex_webview.sh"
