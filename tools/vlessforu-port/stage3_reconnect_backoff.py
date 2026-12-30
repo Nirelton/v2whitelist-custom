@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Stage 3A: shorten VlessForU 2.2.0 failover backoff without changing tunnel lifecycle."""
+"""Stage 3F: use 0/5/10s failover backoff; preserve the existing TUN lifecycle."""
 from pathlib import Path
 import re
 import sys
@@ -62,4 +62,4 @@ if method.count("0x1388") != 1 or method.count("0x3a98") != 1:
     raise SystemExit("ERROR: unexpected failover backoff values")
 if "FAILOVER_BACKOFF_MS:[J" not in check:
     raise SystemExit("ERROR: failover field missing after patch")
-print("STAGE3A_BACKOFF_OK values_ms=0,5000,15000; tunnel lifecycle unchanged")
+print("STAGE3F_BACKOFF_OK values_ms=0,5000,10000; tunnel lifecycle unchanged")
