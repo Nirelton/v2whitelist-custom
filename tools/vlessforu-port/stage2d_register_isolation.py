@@ -1,59 +1,50 @@
 #!/usr/bin/env python3
-"""Stage 2D: reserve fresh local registers for the legacy Yandex route.
-
-The Stage 2C route used v14-v17 directly. If any of those registers overlap
-live coroutine/exception temporaries in the 2.2.0 method, ART can reject the
-class before Application.onCreate completes. This patch allocates four locals
-above the method's existing local-register range and rewrites only the injected
-route block. All original register indices and p-register aliases stay intact.
-"""
+"""Stage 2D: safe high-register Yandex route insertion."""
 from pathlib import Path
-import re
-import subprocess
-import sys
-
+import re, subprocess, sys
 root = Path(sys.argv[1]).resolve()
 script = Path(__file__).resolve().parents[1] / "vlessforu-build" / "patch_yandex.py"
 subprocess.run([sys.executable, str(script), str(root)], check=True)
-
 path = root / "smali/com/vlessforu/vpn/data/ServerRepository.smali"
-text = path.read_text(encoding="utf-8")
-start = text.find(".method public final refreshFromNetwork-yxL6bBk(")
-end = text.find(".end method", start)
-if start < 0 or end < 0:
-    raise SystemExit("ERROR: refreshFromNetwork method anchor missing")
-method = text[start:end]
-locals_match = re.search(r"(?m)^(\s*)\.locals\s+(\d+)\s*$", method)
-if not locals_match:
-    raise SystemExit("ERROR: expected .locals declaration; refusing to guess register layout")
-base = int(locals_match.group(2))
+source = path.read_text(encoding="utf-8")
+start = source.find(".method public final refreshFromNetwork-yxL6bBk(")
+end = source.find(".end method", start)
+if start < 0 or end < 0: raise SystemExit("ERROR: refreshFromNetwork method missing")
+method = source[start:end]
+m = re.search(r"(?m)^(\s*)\.locals\s+(\d+)\s*$", method)
+if not m: raise SystemExit("ERROR: .locals declaration missing")
+base = int(m.group(2))
 marker = "    # Append only after the normal tunnel/direct ordering is finalized.\n"
-block_start = method.find(marker)
-block_end_marker = "    move-object v4, v14\n"
-block_end = method.find(block_end_marker, block_start)
-if block_start < 0 or block_end < 0:
-    raise SystemExit("ERROR: Stage 2C route block anchors missing or ambiguous")
-block_end += len(block_end_marker)
-block = method[block_start:block_end]
-for old in range(14, 18):
-    if f"v{old}" not in block:
-        raise SystemExit(f"ERROR: expected v{old} in injected route block")
-for old, new in zip(range(14, 18), range(base, base + 4)):
-    block = re.sub(rf"\bv{old}\b", f"v{new}", block)
-method = method[:block_start] + block + method[block_end:]
-method = re.sub(r"(?m)^(\s*)\.locals\s+\d+\s*$",
-                lambda m: f"{m.group(1)}.locals {base + 4}", method, count=1)
-text = text[:start] + method + text[end:]
-path.write_text(text, encoding="utf-8")
-
-# Verify the method now has four additional local registers. The injected
-# instructions intentionally use v14-v17 after the .locals expansion: these
-# are now newly allocated locals, while p-register aliases continue to refer
-# to the original parameters at their shifted physical indices.
-method = text[start:text.find(".end method", start)]
-updated_locals = re.search(r"(?m)^\s*\.locals\s+(\d+)\s*$", method)
-if not updated_locals or int(updated_locals.group(1)) != base + 4:
-    raise SystemExit("ERROR: method local-register window was not expanded by four")
-print(f"STAGE2D_REGISTER_ISOLATION_OK old_locals={base} new_locals={base + 4}")
-
-# CI trigger marker: validate Stage 2D after register-check correction.
+bs = method.find(marker)
+be = method.find("    move-object v4, v14\n", bs)
+if bs < 0 or be < 0: raise SystemExit("ERROR: Stage 2C route block missing")
+be += len("    move-object v4, v14\n")
+# Reserve v(base)..v(base+3). All invokes use /range, which supports
+# register indices above v15. The argument pairs are deliberately contiguous.
+block = f"""    :goto_1
+    # Append only after the normal tunnel/direct ordering is finalized.
+    const-wide/16 v{base}, 0x3a98
+    invoke-static/range {{v{base} .. v{base+1}}}, Lcom/vlessforu/vpn/net/YandexTranslate;->createClient(J)Lokhttp3/OkHttpClient;
+    move-result-object v{base+1}
+    new-instance v{base}, Lkotlin/Pair;
+    const-string v{base+1}, "yandex-fallback"
+    invoke-direct/range {{v{base} .. v{base+1}}}, Lkotlin/Pair;-><init>(Ljava/lang/Object;Ljava/lang/Object;)V
+    new-instance v{base+2}, Ljava/util/ArrayList;
+    invoke-direct/range {{v{base+2} .. v{base+2}}}, Ljava/util/ArrayList;-><init>()V
+    move-object/from16 v{base+3}, v4
+    invoke-virtual/range {{v{base+2} .. v{base+3}}}, Ljava/util/ArrayList;->addAll(Ljava/util/Collection;)Z
+    move-object/from16 v{base+3}, v{base}
+    invoke-virtual/range {{v{base+2} .. v{base+3}}}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z
+    move-object/from16 v4, v{base+2}
+"""
+method = method[:bs] + block + method[be:]
+method = re.sub(r"(?m)^(\s*)\.locals\s+\d+\s*$", lambda x: f"{x.group(1)}.locals {base+4}", method, count=1)
+source = source[:start] + method + source[end:]
+path.write_text(source, encoding="utf-8")
+# Structural guard: every invoke with the newly allocated high registers is /range.
+injected = method[method.find(marker):]
+if re.search(r"invoke-(?:static|direct|virtual)\s+\{v(?:1[6-9]|[2-9]\d)", injected):
+    raise SystemExit("ERROR: high register used in a non-range invoke")
+if method.count("YandexTranslate;->createClient(J)") != 1:
+    raise SystemExit("ERROR: Yandex client call is not unique")
+print(f"STAGE2D_DALVIK_RANGE_ENCODING_OK locals={base+4}")
