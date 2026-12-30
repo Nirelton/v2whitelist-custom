@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Stage 7 UI correction for VlessForU 2.2.0: inline scan switch + visible add-form filter."""
+"""Stage 8 UI restoration based on the working VlessForU 2.1.1 / 3.1.c row layout."""
 from pathlib import Path
+import re
 import sys
 
 root=Path(sys.argv[1]).resolve()
@@ -11,8 +12,8 @@ def find(rel):
     if hits: return hits[0]
     p=dirs[0]/rel; p.parent.mkdir(parents=True,exist_ok=True); return p
 
-# A compact switch replaces the subscription radio selector. Tapping the row itself
-# still selects the active source; local tunnels retain their original radio button.
+# Compact per-source scan switch helper. The original active-source radio remains
+# intact; the switch is placed at the trailing edge of the same subscription row.
 write=find("com/vlessforu/vpn/ui/SubscriptionScanRowUi.smali")
 write.write_text(r""".class public final Lcom/vlessforu/vpn/ui/SubscriptionScanRowUi;
 .super Ljava/lang/Object;
@@ -60,13 +61,14 @@ a=s.find(sig); b=s.find(".end method",a)
 if a<0 or b<0: raise SystemExit("SubscriptionRow method missing")
 body=s[a:b]
 save="    move-object/from16 v1, p0"
-if body.count(save)!=1: raise SystemExit(f"Expected one SubscriptionRow source capture, found {body.count(save)}")
+if body.count(save)<1: raise SystemExit("SubscriptionRow source capture missing")
 if "move-object/from16 v26, p0" not in body:
     if re.search(r"(?m)^\s*(?:move|const|new|invoke).*\bv26\b",body):
         raise SystemExit("v26 is already used; refusing register collision")
     body=body.replace(save,save+"\n    move-object/from16 v26, p0",1)
 row_end="    invoke-virtual {v7, v12}, Landroidx/compose/runtime/GapComposer;->end(Z)V"
-if body.count(row_end)!=1: raise SystemExit(f"Expected one outer SubscriptionRow end, found {body.count(row_end)}")
+if body.count(row_end)<1: raise SystemExit("SubscriptionRow outer end missing")
+row_end_at=body.rfind(row_end)
 inline="""    invoke-virtual {v26}, Lcom/vlessforu/vpn/data/Subscription;->isLocal()Z
     move-result v0
     if-nez v0, :vfu_local_tunnel_no_scan_switch
@@ -74,7 +76,7 @@ inline="""    invoke-virtual {v26}, Lcom/vlessforu/vpn/data/Subscription;->isLoc
     :vfu_local_tunnel_no_scan_switch
 """+row_end
 if "SubscriptionScanRowUi;->show" not in body:
-    body=body.replace(row_end,inline,1)
+    body=body[:row_end_at]+inline+body[row_end_at+len(row_end):]
 p.write_text(s[:a]+body+s[b:],encoding="utf-8")
 
 # Remove the previous extra switch row below the subscription.
