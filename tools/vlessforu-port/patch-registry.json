@@ -1,86 +1,114 @@
 {
-  "schema_version": 1,
-  "policy": "No historical patch is ported by default. Require explicit feature approval and a 2.2.0-specific adapter.",
+  "schema_version": 2,
+  "baseline": {
+    "upstream": "VlessForU 2.2.0",
+    "sha256": "0b57c690a36dcfde6d130c2931063e6c6f4cf8d6397f85115d9dab74e0ec927f",
+    "package": "com.vlessforu.vpn.debug",
+    "version_code": 221,
+    "version_name": "2.2.0"
+  },
+  "output_identity": {
+    "package": "com.vlessforu.vpn.custom",
+    "label": "VFU",
+    "version_name": "3.2.0",
+    "home_screen_version": "3.2.c"
+  },
+  "policy": "Fresh 2.2.0 implementation only. Historical 2.1.1 patch scripts, Compose helpers, old CI assertions and old build workflows are not executable inputs. One approved feature per stage; fail closed on mismatched anchors. APK build/sign/launch are minimum gates; user device confirmation is the feature acceptance gate.",
   "items": [
     {
-      "id": "custom-app-identity",
-      "scope": "manifest/resources/update metadata",
-      "status": "candidate",
-      "evidence": "2.1.1 CI build/signature/runtime launch; no known user-visible regression",
-      "port_to_2_2_0": "yes-after-preflight",
-      "notes": "Preserve com.vlessforu.vpn.custom, VFU, UI 3.1.c, Android 3.1.1, versionCode 311. Recheck providers, authorities and native specialUse declaration."
+      "id": "identity",
+      "status": "approved-stage-1",
+      "scope": "manifest, package, app label, version metadata",
+      "requirements": [
+        "package com.vlessforu.vpn.custom",
+        "label VFU",
+        "versionName 3.2.0",
+        "versionCode to be assigned after checking update/install compatibility",
+        "home screen display string 3.2.c"
+      ],
+      "implementation": "new 2.2.0-specific adapter"
     },
     {
-      "id": "stock-mode-button-labels-and-four-mode-selector",
-      "scope": "Compose UI and mode callbacks",
-      "status": "deferred",
-      "evidence": "User observed blank clickable targets but reported mode mapping drift; later labelled variants were non-responsive",
-      "port_to_2_2_0": "no",
-      "notes": "Explicitly defer four-position selector. Preserve only as historical reference."
+      "id": "yandex-refresh-fallback",
+      "status": "approved-stage-2",
+      "scope": "subscription refresh networking",
+      "requirements": [
+        "refresh all enabled subscriptions",
+        "use primary refresh path first",
+        "invoke Yandex fallback only when primary fails or cannot connect",
+        "do not replace successful primary path",
+        "preserve subscription identity and update result independently"
+      ],
+      "implementation": "new 2.2.0-specific adapter"
     },
     {
-      "id": "refresh-all-subscriptions",
-      "scope": "subscription refresh",
-      "status": "superseded",
-      "evidence": "2.1.1 patch existed; 2.2.0 upstream release already refreshes all subscriptions from the main update action",
-      "port_to_2_2_0": "no",
-      "notes": "Test upstream behaviour first; do not duplicate it."
+      "id": "scanner-reconnect-soft-optimization",
+      "status": "approved-stage-3",
+      "scope": "scanner, server selection, VPN recovery",
+      "requirements": [
+        "remove 30s and 60s reconnect backoff tiers if present",
+        "do not tear down the current working TUN while probing/reconnecting",
+        "optimize repeated server search on weak networks conservatively",
+        "preserve current stable connection until replacement is ready",
+        "avoid broad algorithm replacement"
+      ],
+      "implementation": "new narrow patches; inspect 2.2.0 first"
     },
     {
-      "id": "yandex-translation-captcha-fallback",
-      "scope": "subscription networking",
-      "status": "unverified",
-      "evidence": "CI patch/build checks only; real URL/network fallback not confirmed",
-      "port_to_2_2_0": "approval-and-network-test-required",
-      "notes": "Do not port automatically."
+      "id": "telegram-promo-removal",
+      "status": "approved-stage-4",
+      "scope": "UI strings, dialogs, promotional entry points",
+      "requirements": [
+        "remove Telegram ads/promotional dialogs/subscription prompts where present",
+        "keep unrelated connection and subscription UI"
+      ],
+      "implementation": "new 2.2.0-specific UI patch"
     },
     {
-      "id": "builtin-feed-url-and-first-run-refresh",
-      "scope": "subscription networking/onboarding",
-      "status": "unverified",
-      "evidence": "Static checks only; upstream 2.2.0 changed first-run flow and refresh behaviour",
-      "port_to_2_2_0": "approval-and-diff-required",
-      "notes": "Re-evaluate against native 2.2.0 implementation."
+      "id": "multi-subscription-scan-toggle",
+      "status": "approved-stage-5",
+      "scope": "subscription model, persistence, scan candidate collection",
+      "requirements": [
+        "per-subscription scan enabled/disabled",
+        "multiple subscriptions can be included simultaneously",
+        "do not physically merge subscriptions",
+        "display only servers eligible for current scan"
+      ],
+      "implementation": "new 2.2.0-specific feature"
     },
     {
-      "id": "all-subscriptions-scan-pool-and-per-source-switches",
-      "scope": "scanner/repository/subscription state",
-      "status": "excluded",
-      "evidence": "Static assertions only; no reliable user-device end-to-end confirmation",
-      "port_to_2_2_0": "no",
-      "notes": "Scanner logic is out of scope; preserve upstream 2.2.0 scanner."
+      "id": "subscription-destination",
+      "status": "approved-stage-6",
+      "scope": "subscription creation/edit UI and filter routing",
+      "requirements": [
+        "choose whitelist, blacklist or both when adding a subscription",
+        "persist selection per subscription",
+        "maintain backward-compatible default for existing subscriptions"
+      ],
+      "implementation": "new 2.2.0-specific feature"
     },
     {
-      "id": "custom-warp-store-and-warp-mode",
-      "scope": "WARP profile storage/selection/UI",
-      "status": "superseded-or-unverified",
-      "evidence": "Historical custom implementation not established as user-tested; 2.2.0 has native WarpGenerator/WarpSync",
-      "port_to_2_2_0": "no-as-is",
-      "notes": "Inspect native WARP flow first; only add a missing capability if explicitly requested."
+      "id": "four-mode-warp-filter",
+      "status": "approved-stage-7",
+      "scope": "mode selector, scan candidate routing, WARP isolation",
+      "requirements": [
+        "WARP, BLACK, WHITE, AUTO modes",
+        "WARP configs isolated from normal subscriptions and normal server lists",
+        "WARP mode scans/connects only WARP configs and maintains tunnel",
+        "BLACK/WHITE exclude WARP configs",
+        "AUTO uses native 2.2.0 behavior plus all enabled subscription sources and optionally prioritized local configs",
+        "visible server list reflects exactly current eligible scan candidates"
+      ],
+      "implementation": "design after stages 1-6; do not reuse historical Compose selector"
     },
     {
-      "id": "local-tunnel-delete-ui",
-      "scope": "subscription/profile UI",
-      "status": "CI-only",
-      "evidence": "Static/compile/emulator checks; no user-device confirmation",
-      "port_to_2_2_0": "approval-required",
-      "notes": "Re-map against 2.2.0 list-row composables before any change."
-    },
-    {
-      "id": "reconnect-watchdog-backoff-changes",
-      "scope": "VPN service/network recovery",
-      "status": "unverified",
-      "evidence": "Structural checks only; no sustained real-network validation",
-      "port_to_2_2_0": "no-as-is",
-      "notes": "Only address a reproduced 2.2.0 defect with a narrow version-specific patch."
-    },
-    {
-      "id": "telegram-promo-ui-removal",
-      "scope": "UI",
-      "status": "CI-only",
-      "evidence": "Static patch checks; not confirmed as a requested/verified feature",
-      "port_to_2_2_0": "approval-required",
-      "notes": "Optional cosmetic change only."
+      "id": "historical-2.1.1-patches",
+      "status": "prohibited",
+      "scope": "all old patch scripts and old CI checks",
+      "requirements": [
+        "do not execute or copy as implementation"
+      ],
+      "implementation": "reference only"
     }
   ]
 }
