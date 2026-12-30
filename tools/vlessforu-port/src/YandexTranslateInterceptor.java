@@ -29,6 +29,10 @@ public final class YandexTranslateInterceptor implements Interceptor {
             if (!containsSupportedConfig(extract("vmess://eyJ2IjoiMiJ9"))) return "FAIL:plain-parser";
             if (containsSupportedConfig(extract("<html><body>SmartCaptcha challenge</body></html>"))) return "FAIL:captcha-rejection";
             if (containsSupportedConfig(extract(""))) return "FAIL:empty-rejection";
+            Request requestProbe = new Request.Builder().url("https://translate.yandex.ru/").header("User-Agent", USER_AGENT).build();
+            if (!requestProbe.url().toString().contains("translate.yandex.ru")) return "FAIL:okhttp-request-builder";
+            ResponseBody bodyProbe = ResponseBody.create(null, "vless://probe");
+            if (bodyProbe == null || !bodyProbe.string().contains("vless://probe")) return "FAIL:okhttp-responsebody";
             if (createClient() == null) return "FAIL:okhttp-client-null";
             return "OK";
         } catch (Throwable t) {
