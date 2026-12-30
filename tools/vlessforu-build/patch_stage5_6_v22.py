@@ -228,14 +228,14 @@ write("com/vlessforu/vpn/ui/SubscriptionFilterUi.smali", r""".class public final
     invoke-static {v0}, Lcom/vlessforu/vpn/ui/SubscriptionFilterState;->setSelected(I)V
     invoke-static {v0}, Lcom/vlessforu/vpn/ui/SubscriptionFilterState;->label(I)Ljava/lang/String;
     move-result-object v0
-    const-string v1, "Добавлять подписку: "
+    const-string v1, "Куда добавить: "
     new-instance v2, Ljava/lang/StringBuilder;
     invoke-direct {v2, v1}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
     invoke-virtual {v2, v0}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
     move-result-object v2
     invoke-virtual {v2}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
     move-result-object v0
-    const-string v1, "Нажми, чтобы переключить ЧС / БС / оба режима"
+    const-string v1, "Выбрать: ЧС, БС или оба режима"
     new-instance v2, Lcom/vlessforu/vpn/ui/SubscriptionFilterCycleAction;
     invoke-direct {v2, p0}, Lcom/vlessforu/vpn/ui/SubscriptionFilterCycleAction;-><init>(Landroidx/compose/runtime/MutableState;)V
     const/4 v3, 0x1
