@@ -31,8 +31,8 @@ Keep native tunnel/direct refresh routes. Add Yandex Translate as the final rout
 
 ### Stage 3 — conservative scan/reconnect optimization (in progress)
 - Stage 3A (BUILT): reduced the native failover backoff tiers from 0/5/15/30/60 seconds to 0/5/15 seconds. The retry coroutine, TUN lifecycle, selector and scanner architecture were not changed. APK is signed with the retained Stage 2 key; phone validation pending.
-- Stage 3B (next): inspect the exact connect coroutine and TUN replacement path in 2.2.0 before changing it. Keep the existing working TUN alive while probing replacement candidates; do not modify TUN lifecycle without a precise call-path proof.
-- Stage 3C: inspect repeated-search and weak-network retry flow; optimize only measured redundant work and preserve one in-flight reconnect.
+- Stage 3B (STATIC AUDIT COMPLETE, NO PATCH): inspected the exact connect coroutine, startCoreLocked/stopCoreLocked, ensureTunnel and teardownLocked. The native implementation already preserves the existing TUN descriptor during server probing/switching when TunSpec is unchanged and HEV is running; ensureTunnel explicitly logs "Reusing existing TUN (server switch only)". Candidate core replacement is serialized under tunnelLock and the old core is stopped before starting the candidate core. Removing that stop would risk overlapping Xray controllers and local-port conflicts, so no Stage 3B code change is justified.
+- Stage 3C (inspection in progress): inspect ServerRace, per-candidate probe timeouts, gather/verify windows and retry scheduling. Only change a proven redundant delay or duplicate retry path; preserve single-flight generation guards and the current TUN reuse logic.
 
 
 ### Stage 5 — per-subscription scan toggles
@@ -52,3 +52,10 @@ Implement WARP / BLACK / WHITE / AUTO only after the underlying subscription rou
 
 Never describe STATIC, BUILT or LAUNCH as proof of feature behaviour.
 \n\n## Current accepted baseline (2026-12-30)\n- Stage 2D APK: `VFU-3.2.0-stage2d-registerfix.apk`; package `com.vlessforu.vpn.custom`; versionCode `320`; versionName `3.2.0`; signed with retained Stage 2 test key. User confirmed app launch and subscription refresh. Yandex fallback not yet tested on-device.\n- Stage 3A candidate: `VFU-3.2.0-stage3a-reconnect.apk`; same package/version/signing identity; backoff values 0/5000/15000 ms. Built and signature/metadata checked; phone validation pending.\n- Latest build run: `52732045466`; artifact `18233102939`; APK SHA-256 `1ed389760ae4e5d35e91c032f85d22b7952a175f23222a10e8b3667901de53f4`.\n
+
+## Stage 3B source audit evidence (2026-12-30)
+- Inspection workflow run: 52732298349; artifact: 18233325924.
+- Exact source paths inspected: VlessForUVpnService.runConnect, establishPrimary coroutine, ensureTunnel, startCoreLocked, stopCoreLocked, teardownLocked.
+- TUN reuse guard: existing tun != null, hevRunning == true, and requested TunSpec equals current tunSpec. In that case ensureTunnel returns without replacing TUN.
+- startCoreLocked calls stopCoreLocked before starting the next Xray CoreController; this is intentional serialization, not TUN teardown. No speculative patch made.
+- Stage 3C inspection workflow definition repaired at commit 014940fac8f761956d07da8a82bd6533afb6f8f7; execution not yet confirmed.
