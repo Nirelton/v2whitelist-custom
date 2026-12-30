@@ -132,12 +132,20 @@
     "stage2a_apk_sha256": "4214910633f172106c5fdb3da75ad4be6fce5e8f9f718561320df141ea2e89c5",
     "stage2a_local_path": "/mnt/data/VFU-3.2.0-stage2a-telegram-only.apk",
     "stage2a_launch_smoke": "pending",
-    "stage2b_workflow_run": 52706651134,
-    "stage2b_artifact_id": 18222846290,
-    "stage2b_apk_sha256": "d55ace75fa27979238e3cca47fa8558a45cfa4772a8d981612ca0378f41c6ea7",
+    "stage2b_workflow_run": 52707039450,
+    "stage2b_artifact_id": 18221289150,
+    "stage2b_apk_sha256": "1857458e729d82221594c288503416cc524f5e614974767fe54f3caa49bb6d24",
     "stage2b_apk_size_bytes": 44836297,
     "stage2b_local_path": "/mnt/data/VFU-3.2.0-stage2b-yandex.apk",
     "stage2b_emulator_launch_selftest": "pending",
-    "stage2b_user_device_yandex_network_test": "pending"
+    "stage2b_user_device_yandex_network_test": "pending",
+    "stage2b_selftest_coverage": [
+      "HTML pre parser",
+      "plain-text VMess parser",
+      "CAPTCHA/empty rejection",
+      "OkHttp Request.Builder",
+      "OkHttp ResponseBody.create/string",
+      "OkHttpClient.Builder.addInterceptor/build"
+    ]
   }
 }
