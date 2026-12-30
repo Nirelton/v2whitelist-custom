@@ -20,9 +20,9 @@ if not MANIFEST.is_file():
     raise SystemExit("ERROR: decoded AndroidManifest.xml not found")
 
 raw = MANIFEST.read_text(encoding="utf-8")
-if raw.count(EXPECTED_PACKAGE) != 4:
+if raw.count(EXPECTED_PACKAGE) != 5:
     raise SystemExit(
-        f"ERROR: expected exactly 4 manifest package references, found {raw.count(EXPECTED_PACKAGE)}"
+        f"ERROR: expected exactly 5 manifest package references, found {raw.count(EXPECTED_PACKAGE)}"
     )
 if 'package="com.vlessforu.vpn.debug"' not in raw:
     raise SystemExit("ERROR: original manifest package anchor missing")
