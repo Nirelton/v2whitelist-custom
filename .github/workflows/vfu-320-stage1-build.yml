@@ -60,21 +60,17 @@ jobs:
           test -s out/VFU-3.2.0-stage1-unsigned.apk
           sha256sum out/VFU-3.2.0-stage1-unsigned.apk > reports/UNSIGNED_SHA256.txt
 
-      - name: Set up Android SDK signing tools
-        uses: android-actions/setup-android@v3
-        with:
-          packages: |
-            platform-tools
-            build-tools;35.0.0
-            platforms;android-35
-
-      - name: Install Android build tools
+      - name: Install Android SDK signing tools
         shell: bash
         run: |
           set -euo pipefail
-          sdkmanager "platform-tools" "build-tools;35.0.0" "platforms;android-35"
-          yes | sdkmanager --licenses >/dev/null || true
-          echo "$ANDROID_HOME/build-tools/35.0.0" >> "$GITHUB_PATH"
+          SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          SDKMANAGER=$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n1)
+          test -x "$SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          "$SDKMANAGER" --install "platform-tools" "build-tools;35.0.0" "platforms;android-35"
+          echo "$SDK_ROOT/build-tools/35.0.0" >> "$GITHUB_PATH"
+          echo "$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
 
       - name: Sign and verify APK
         shell: bash
