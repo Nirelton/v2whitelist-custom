@@ -123,9 +123,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh run download 52697095000 --repo "$GITHUB_REPOSITORY" \\
-            --name "VFU-3.2.0-stage2-yandex-telegram-test-apk" \\
-            --dir work/stage2-artifact
+          gh run download 52697095000 --repo "$GITHUB_REPOSITORY" --name "VFU-3.2.0-stage2-yandex-telegram-test-apk" --dir work/stage2-artifact
           test -s work/stage2-artifact/work/vfu-test.keystore
           cp work/stage2-artifact/work/vfu-test.keystore work/vfu-test.keystore
 
