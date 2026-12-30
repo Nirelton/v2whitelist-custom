@@ -579,7 +579,7 @@ write("com/vlessforu/vpn/data/ServerRepository.smali", s)
 # ---------- UI wiring ----------
 p, ui = read("com/vlessforu/vpn/ui/components/SubscriptionsSheetKt$$ExternalSyntheticLambda0.smali")
 row_call = "    invoke-static/range {v2 .. v10}, Lcom/vlessforu/vpn/ui/components/ModeBarKt;->SubscriptionRow(Lcom/vlessforu/vpn/data/Subscription;ZILkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ILkotlin/jvm/functions/Function0;Landroidx/compose/runtime/GapComposer;I)V"
-row_tail = row_call + "\n\n    .line 493\n    .line 494\n    move-object v6, v9"
+row_tail = row_call + "\n\n    .line 492\n    .line 493\n    .line 494\n    move-object v6, v9"
 if "SubscriptionScanToggleUi;->show" not in ui:
     if ui.count(row_tail) != 1:
         raise SystemExit("2.2.0 subscription row insertion anchor changed")
