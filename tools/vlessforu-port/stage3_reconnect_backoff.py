@@ -58,8 +58,8 @@ path.write_text(source, encoding="utf-8")
 check = path.read_text(encoding="utf-8")
 if "0x7530" in method or "0xea60" in method:
     raise SystemExit("ERROR: 30s/60s backoff tiers remain")
-if method.count("0x1388") != 1 or method.count("0x3a98") != 1:
-    raise SystemExit("ERROR: unexpected failover backoff values")
+if method.count("0x1388") != 1 or method.count("0x2710") != 1 or "0x3a98" in method:
+    raise SystemExit("ERROR: expected exact failover backoff values 0/5/10 seconds")
 if "FAILOVER_BACKOFF_MS:[J" not in check:
     raise SystemExit("ERROR: failover field missing after patch")
 print("STAGE3F_BACKOFF_OK values_ms=0,5000,10000; tunnel lifecycle unchanged")
