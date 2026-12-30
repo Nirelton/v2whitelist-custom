@@ -26,11 +26,13 @@ Create a new workflow and new 2.2.0-specific scripts. Download and verify upstre
 ### Stage 1 — identity
 Set package to `com.vlessforu.vpn.custom`, label to `VFU`, Android versionName to `3.2.0`, and the main-screen version label to `3.2.c`. Choose versionCode only after checking install/update compatibility. Build and launch.
 
-### Stage 2 — subscription refresh fallback + Telegram promotion removal (built, phone test pending)
-Keep native tunnel/direct refresh routes. Add Yandex Translate as the final route after those routes fail. Extract subscription content from translator HTML, validate supported config URIs, persist Yandex session cookies, detect SmartCaptcha and use WebView silent/interactive handling. Fail closed on CAPTCHA or non-config HTML. Remove confirmed Telegram channel button and promo dialog invocation paths; preserve Telegram import and unrelated functionality. APK built and signed from immutable 2.2.0; user phone acceptance pending.
+### Stage 2 — subscription refresh fallback + Telegram promotion removal (Stage 2D: phone launch/refresh verified; Yandex unverified)
+Keep native tunnel/direct refresh routes. Add Yandex Translate as the final route after those routes fail. Extract subscription content from translator HTML, validate supported config URIs, persist Yandex session cookies, detect SmartCaptcha and use WebView silent/interactive handling. Fail closed on CAPTCHA or non-config HTML. Remove confirmed Telegram channel button and promo dialog invocation paths; preserve Telegram import and unrelated functionality. APK built and signed from immutable 2.2.0. Stage 2D register-isolation correction is the current baseline. User confirmed the app launches and subscriptions refresh on-device; Yandex route itself remains unverified.
 
-### Stage 3 — conservative scan/reconnect optimization (next)
-Inspect the 2.2.0 reconnect path and timeout tiers. Remove 30s/60s tiers if present. Keep the existing working TUN alive while probing replacement candidates. Improve repeated search and weak-network retry efficiency without replacing the selector or scanner architecture.
+### Stage 3 — conservative scan/reconnect optimization (in progress)
+- Stage 3A (BUILT): reduced the native failover backoff tiers from 0/5/15/30/60 seconds to 0/5/15 seconds. The retry coroutine, TUN lifecycle, selector and scanner architecture were not changed. APK is signed with the retained Stage 2 key; phone validation pending.
+- Stage 3B (next): inspect the exact connect coroutine and TUN replacement path in 2.2.0 before changing it. Keep the existing working TUN alive while probing replacement candidates; do not modify TUN lifecycle without a precise call-path proof.
+- Stage 3C: inspect repeated-search and weak-network retry flow; optimize only measured redundant work and preserve one in-flight reconnect.
 
 
 ### Stage 5 — per-subscription scan toggles
@@ -49,3 +51,4 @@ Implement WARP / BLACK / WHITE / AUTO only after the underlying subscription rou
 - USER-VERIFIED: user confirmed the feature on the phone.
 
 Never describe STATIC, BUILT or LAUNCH as proof of feature behaviour.
+\n\n## Current accepted baseline (2026-12-30)\n- Stage 2D APK: `VFU-3.2.0-stage2d-registerfix.apk`; package `com.vlessforu.vpn.custom`; versionCode `320`; versionName `3.2.0`; signed with retained Stage 2 test key. User confirmed app launch and subscription refresh. Yandex fallback not yet tested on-device.\n- Stage 3A candidate: `VFU-3.2.0-stage3a-reconnect.apk`; same package/version/signing identity; backoff values 0/5000/15000 ms. Built and signature/metadata checked; phone validation pending.\n- Latest build run: `52732045466`; artifact `18233102939`; APK SHA-256 `1ed389760ae4e5d35e91c032f85d22b7952a175f23222a10e8b3667901de53f4`.\n
