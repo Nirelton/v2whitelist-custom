@@ -165,7 +165,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 tools/vlessforu-port/stage7_performance.py work/decoded | tee reports/STAGE7_PERFORMANCE.txt
-          grep -F "STAGE7_PERFORMANCE_OK:" reports/STAGE7_PERFORMANCE.txt
+          grep -F "STAGE8_PERFORMANCE_OK:" reports/STAGE7_PERFORMANCE.txt
       - name: Compile legacy CAPTCHA WebView helper
         shell: bash
         run: |
