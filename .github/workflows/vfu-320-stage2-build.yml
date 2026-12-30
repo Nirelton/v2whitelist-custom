@@ -133,11 +133,7 @@ jobs:
           set -euo pipefail
           SDK_ROOT="$ANDROID_SDK_ROOT"
           if [ -z "$SDK_ROOT" ]; then SDK_ROOT="$ANDROID_HOME"; fi
-          keytool -genkeypair -v \
-            -keystore work/vfu-test.keystore \
-            -storepass android -keypass android \
-            -alias vfu -keyalg RSA -keysize 2048 -validity 10000 \
-            -dname "CN=VFU Test,O=VFU,C=US"
+          test -s work/vfu-test.keystore
           "$SDK_ROOT/build-tools/35.0.0/apksigner" sign \
             --ks work/vfu-test.keystore \
             --ks-key-alias vfu \
