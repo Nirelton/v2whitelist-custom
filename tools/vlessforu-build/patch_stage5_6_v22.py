@@ -73,10 +73,12 @@ write("com/vlessforu/vpn/ui/SubscriptionScanToggleCallback.smali", r""".class pu
 .super Ljava/lang/Object;
 .implements Lkotlin/jvm/functions/Function1;
 .field private final subscriptionId:Ljava/lang/String;
-.method public constructor <init>(Ljava/lang/String;)V
+.field private final enabledState:Landroidx/compose/runtime/MutableState;
+.method public constructor <init>(Ljava/lang/String;Landroidx/compose/runtime/MutableState;)V
     .locals 0
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
     iput-object p1, p0, Lcom/vlessforu/vpn/ui/SubscriptionScanToggleCallback;->subscriptionId:Ljava/lang/String;
+    iput-object p2, p0, Lcom/vlessforu/vpn/ui/SubscriptionScanToggleCallback;->enabledState:Landroidx/compose/runtime/MutableState;
     return-void
 .end method
 .method public final invoke(Ljava/lang/Object;)Ljava/lang/Object;
@@ -86,6 +88,10 @@ write("com/vlessforu/vpn/ui/SubscriptionScanToggleCallback.smali", r""".class pu
     move-result v0
     iget-object v1, p0, Lcom/vlessforu/vpn/ui/SubscriptionScanToggleCallback;->subscriptionId:Ljava/lang/String;
     invoke-static {v1, v0}, Lcom/vlessforu/vpn/data/SubscriptionScanStore;->setEnabled(Ljava/lang/String;Z)V
+    invoke-static {v0}, Ljava/lang/Boolean;->valueOf(Z)Ljava/lang/Boolean;
+    move-result-object v0
+    iget-object v1, p0, Lcom/vlessforu/vpn/ui/SubscriptionScanToggleCallback;->enabledState:Landroidx/compose/runtime/MutableState;
+    invoke-interface {v1, v0}, Landroidx/compose/runtime/MutableState;->setValue(Ljava/lang/Object;)V
     sget-object v0, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;
     return-object v0
 .end method
@@ -94,21 +100,41 @@ write("com/vlessforu/vpn/ui/SubscriptionScanToggleCallback.smali", r""".class pu
 write("com/vlessforu/vpn/ui/SubscriptionScanToggleUi.smali", r""".class public final Lcom/vlessforu/vpn/ui/SubscriptionScanToggleUi;
 .super Ljava/lang/Object;
 .method public static show(Lcom/vlessforu/vpn/data/Subscription;Landroidx/compose/runtime/GapComposer;)V
-    .locals 6
+    .locals 8
     invoke-virtual {p0}, Lcom/vlessforu/vpn/data/Subscription;->isLocal()Z
     move-result v0
     if-nez v0, :done
-    const-string v0, "Сканировать подписку"
-    const-string v1, "Включать её серверы в общий поиск"
+    const v0, 0x6f1b3a22
+    invoke-virtual {p1, v0}, Landroidx/compose/runtime/GapComposer;->startReplaceGroup(I)V
+    invoke-virtual {p1}, Landroidx/compose/runtime/GapComposer;->rememberedValue()Ljava/lang/Object;
+    move-result-object v1
+    sget-object v2, Landroidx/compose/runtime/Composer$Companion;->Empty:Landroidx/compose/runtime/NeverEqualPolicy;
+    if-ne v1, v2, :state_ready
     invoke-static {p0}, Lcom/vlessforu/vpn/data/SubscriptionScanStore;->isEnabled(Lcom/vlessforu/vpn/data/Subscription;)Z
     move-result v2
+    invoke-static {v2}, Ljava/lang/Boolean;->valueOf(Z)Ljava/lang/Boolean;
+    move-result-object v2
+    invoke-static {v2}, Landroidx/compose/runtime/Updater;->mutableStateOf$default(Ljava/lang/Object;)Landroidx/compose/runtime/ParcelableSnapshotMutableState;
+    move-result-object v1
+    invoke-virtual {p1, v1}, Landroidx/compose/runtime/GapComposer;->updateRememberedValue(Ljava/lang/Object;)V
+    :state_ready
+    check-cast v1, Landroidx/compose/runtime/MutableState;
+    invoke-interface {v1}, Landroidx/compose/runtime/State;->getValue()Ljava/lang/Object;
+    move-result-object v2
+    check-cast v2, Ljava/lang/Boolean;
+    invoke-virtual {v2}, Ljava/lang/Boolean;->booleanValue()Z
+    move-result v2
     invoke-virtual {p0}, Lcom/vlessforu/vpn/data/Subscription;->getId()Ljava/lang/String;
-    move-result-object v3
-    new-instance v4, Lcom/vlessforu/vpn/ui/SubscriptionScanToggleCallback;
-    invoke-direct {v4, v3}, Lcom/vlessforu/vpn/ui/SubscriptionScanToggleCallback;-><init>(Ljava/lang/String;)V
+    move-result-object v6
+    new-instance v3, Lcom/vlessforu/vpn/ui/SubscriptionScanToggleCallback;
+    invoke-direct {v3, v6, v1}, Lcom/vlessforu/vpn/ui/SubscriptionScanToggleCallback;-><init>(Ljava/lang/String;Landroidx/compose/runtime/MutableState;)V
+    const-string v0, "Сканировать подписку"
+    const-string v1, "Включать её серверы в общий поиск"
     move-object v4, p1
     const/16 v5, 0x30
     invoke-static/range {v0 .. v5}, Lcom/vlessforu/vpn/ui/components/ModeBarKt;->LocalTunnelsSwitch(Ljava/lang/String;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;Landroidx/compose/runtime/GapComposer;I)V
+    const/4 v0, 0x0
+    invoke-virtual {p1, v0}, Landroidx/compose/runtime/GapComposer;->end(Z)V
     :done
     return-void
 .end method
