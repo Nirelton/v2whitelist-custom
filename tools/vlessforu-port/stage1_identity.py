@@ -61,9 +61,21 @@ if smali.count(title_anchor) != 1:
     raise SystemExit(f"ERROR: expected one main title anchor, found {smali.count(title_anchor)}")
 if smali.count(logo_anchor) != 1:
     raise SystemExit(f"ERROR: expected one logo description anchor, found {smali.count(logo_anchor)}")
-smali = smali.replace(title_anchor, 'const-string v6, "VFU 3.2.c"')
+smali = smali.replace(title_anchor, 'const-string v6, "VFU"')
 smali = smali.replace(logo_anchor, 'const-string v7, "VFU Logo"')
 main_ui.write_text(smali, encoding="utf-8")
+
+# The 2.2.0 build's visible short version is returned by AppUpdateManager.
+# Change only its explicit fallback label; keep the technical manifest versionName 3.2.0.
+update_manager = ROOT / "smali/com/vlessforu/vpn/core/AppUpdateManager.smali"
+if not update_manager.is_file():
+    raise SystemExit("ERROR: expected AppUpdateManager.smali not found")
+update_smali = update_manager.read_text(encoding="utf-8")
+version_anchor = 'const-string v0, "v2.2.0"'
+if update_smali.count(version_anchor) != 1:
+    raise SystemExit(f"ERROR: expected one visible short-version anchor, found {update_smali.count(version_anchor)}")
+update_smali = update_smali.replace(version_anchor, 'const-string v0, "v3.2.c"')
+update_manager.write_text(update_smali, encoding="utf-8")
 
 # Verify all expected output values before allowing the build to continue.
 check = MANIFEST.read_text(encoding="utf-8")
@@ -79,13 +91,17 @@ for token in (
         raise SystemExit(f"ERROR: output manifest verification failed: {token}")
 if EXPECTED_PACKAGE in check:
     raise SystemExit("ERROR: old application package remains in manifest")
-if 'const-string v6, "VFU 3.2.c"' not in main_ui.read_text(encoding="utf-8"):
-    raise SystemExit("ERROR: main-screen version label verification failed")
+if 'const-string v6, "VFU"' not in main_ui.read_text(encoding="utf-8"):
+    raise SystemExit("ERROR: main-screen app title verification failed")
+if 'const-string v0, "v3.2.c"' not in update_manager.read_text(encoding="utf-8"):
+    raise SystemExit("ERROR: short version label verification failed")
+if 'const-string v0, "v2.2.0"' in update_manager.read_text(encoding="utf-8"):
+    raise SystemExit("ERROR: old short version label remains")
 
 print("STAGE1_PATCH_OK")
 print(f"package={OUTPUT_PACKAGE}")
 print("app_label=VFU")
 print("version_code=320")
 print("version_name=3.2.0")
-print("main_screen_title=VFU 3.2.c")
+print("main_screen_title=VFU")\nprint("visible_short_version=v3.2.c")
 print(f"app_name_resources_updated={updated_labels}")
