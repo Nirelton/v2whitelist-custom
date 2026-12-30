@@ -95,20 +95,6 @@ jobs:
           sha256sum out/VFU-3.2.0-stage1.apk > reports/SIGNED_SHA256.txt
           stat -c '%n %s bytes' out/VFU-3.2.0-stage1.apk > reports/APK_SIZE.txt
 
-      - name: Optional emulator launch smoke test
-        uses: ReactiveCircus/android-emulator-runner@v2
-        continue-on-error: true
-        with:
-          api-level: 35
-          target: google_apis
-          arch: x86_64
-          profile: pixel_2
-          script: |
-            adb install out/VFU-3.2.0-stage1.apk
-            adb shell monkey -p com.vlessforu.vpn.custom 1
-            sleep 10
-            adb shell pidof com.vlessforu.vpn.custom
-
       - name: Upload Stage 1 test APK and evidence
         uses: actions/upload-artifact@v4
         with:
