@@ -14,6 +14,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   build-stage2:
@@ -116,6 +117,18 @@ jobs:
           unzip -l out/VFU-3.2.0-stage2-unsigned.apk | grep -F "classes2.dex"
           sha256sum out/VFU-3.2.0-stage2-unsigned.apk > reports/UNSIGNED_SHA256.txt
 
+      - name: Restore the Stage 2 signing key
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh run download 52697095000 --repo "$GITHUB_REPOSITORY" \\
+            --name "VFU-3.2.0-stage2-yandex-telegram-test-apk" \\
+            --dir work/stage2-artifact
+          test -s work/stage2-artifact/work/vfu-test.keystore
+          cp work/stage2-artifact/work/vfu-test.keystore work/vfu-test.keystore
+
       - name: Sign and verify APK
         shell: bash
         run: |
@@ -138,6 +151,7 @@ jobs:
           "$SDK_ROOT/build-tools/35.0.0/aapt" dump badging out/VFU-3.2.0-stage2.apk > reports/APK_BADGING.txt
           grep -F "package: name='com.vlessforu.vpn.custom' versionCode='320' versionName='3.2.0'" reports/APK_BADGING.txt
           grep -F "application-label:'VFU'" reports/APK_BADGING.txt
+          keytool -list -keystore work/vfu-test.keystore -storepass android -alias vfu >/dev/null
           sha256sum out/VFU-3.2.0-stage2.apk > reports/SIGNED_SHA256.txt
           stat -c '%n %s bytes' out/VFU-3.2.0-stage2.apk > reports/APK_SIZE.txt
 
