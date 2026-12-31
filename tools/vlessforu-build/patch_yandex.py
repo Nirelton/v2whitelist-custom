@@ -114,8 +114,8 @@ put("com/vlessforu/vpn/net/YandexTranslateInterceptor.smali", r""".class public 
  const-string v3, "Referer"
  const-string v4, "https://translate.yandex.com/"
  invoke-virtual {v2, v3, v4}, Lokhttp3/Request$Builder;->header(Ljava/lang/String;Ljava/lang/String;)V
- invoke-virtual {v2}, Lokhttp3/Request$Builder;->build()Lokhttp3/Request;
- move-result-object v1
+ new-instance v1, Lokhttp3/Request;
+ invoke-direct {v1, v2}, Lokhttp3/Request;-><init>(Lokhttp3/Request$Builder;)V
  invoke-virtual {v6, v1}, Lokhttp3/internal/http/RealInterceptorChain;->proceed(Lokhttp3/Request;)Lokhttp3/Response;
  move-result-object v1
  iget-boolean v2, v1, Lokhttp3/Response;->isSuccessful:Z
@@ -249,8 +249,8 @@ put("com/vlessforu/vpn/net/YandexTranslateInterceptor.smali", r""".class public 
  invoke-virtual {v11, v12, v13}, Lokhttp3/Request$Builder;->header(Ljava/lang/String;Ljava/lang/String;)V
  const-string v12, "Cookie"
  invoke-virtual {v11, v12, v10}, Lokhttp3/Request$Builder;->header(Ljava/lang/String;Ljava/lang/String;)V
- invoke-virtual {v11}, Lokhttp3/Request$Builder;->build()Lokhttp3/Request;
- move-result-object v14
+ new-instance v14, Lokhttp3/Request;
+ invoke-direct {v14, v11}, Lokhttp3/Request;-><init>(Lokhttp3/Request$Builder;)V
  invoke-virtual {v6, v14}, Lokhttp3/internal/http/RealInterceptorChain;->proceed(Lokhttp3/Request;)Lokhttp3/Response;
  move-result-object v1
  iget-boolean v11, v1, Lokhttp3/Response;->isSuccessful:Z
@@ -353,10 +353,14 @@ if interceptor.count("Lokhttp3/Request$Builder;->url(Ljava/lang/String;)V") != 2
     raise SystemExit("ERROR: Request.Builder.url must use the exact base void descriptor")
 if interceptor.count("Lokhttp3/Request$Builder;->header(Ljava/lang/String;Ljava/lang/String;)V") != 9:
     raise SystemExit("ERROR: Request.Builder.header must use the exact base void descriptor")
-if interceptor.count("Lokhttp3/Request$Builder;->build()Lokhttp3/Request;") != 2:
-    raise SystemExit("ERROR: expected two Request.Builder.build calls")
+if "Lokhttp3/Request$Builder;->build()Lokhttp3/Request;" in interceptor:
+    raise SystemExit("ERROR: Request.Builder.build is absent in the embedded OkHttp ABI")
+if interceptor.count("Lokhttp3/Request;-><init>(Lokhttp3/Request$Builder;)V") != 2:
+    raise SystemExit("ERROR: expected two base-compatible Request(Builder) constructors")
+if interceptor.count("Lokhttp3/Response$Builder;->build()Lokhttp3/Response;") != 1:
+    raise SystemExit("ERROR: expected one valid Response.Builder.build call")
 if "goto :decode_html" not in retry:
     raise SystemExit("Successful Yandex CAPTCHA-cookie retry does not rejoin the subscription parser")
 if retry.find("goto :decode_html") < retry.rfind("if-nez v12, :captcha_error"):
     raise SystemExit("Yandex retry parser jump is placed before CAPTCHA checks")
-print("Yandex fallback patched: base OkHttp ABI verified (Builder(int), url(String)V, header(String,String)V) and retry parser verified.")
+print("Yandex fallback patched: base OkHttp ABI verified (Builder(int), url(String)V, header(String,String)V, Request(Builder)) and retry parser verified.")
