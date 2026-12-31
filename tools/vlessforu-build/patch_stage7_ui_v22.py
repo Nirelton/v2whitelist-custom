@@ -63,6 +63,10 @@ sig=".method public static final SubscriptionRow("
 a=s.find(sig); b=s.find(".end method",a)
 if a<0 or b<0: raise SystemExit("SubscriptionRow method missing")
 body=s[a:b]
+radio_call="    invoke-static/range {v2 .. v8}, Landroidx/compose/material3/CardKt;->RadioButton(ZLkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;ZLandroidx/compose/material3/RadioButtonColors;Landroidx/compose/runtime/GapComposer;I)V"
+if body.count(radio_call) != 1:
+    raise SystemExit(f"Expected exactly one active-source RadioButton call, found {body.count(radio_call)}")
+body=body.replace(radio_call, "", 1)
 save="    move-object/from16 v1, p0"
 if body.count(save)<1: raise SystemExit("SubscriptionRow source capture missing")
 if "    .locals 39" not in body: raise SystemExit("SubscriptionRow locals count changed")
