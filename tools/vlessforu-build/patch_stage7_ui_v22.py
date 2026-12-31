@@ -94,11 +94,11 @@ s=s.replace(extra,"",1)
 
 # Destination selection is independent of WARP generation and add-button enablement.
 # Always render it in the add-subscription form before the action button.
-gate = "    if-eqz v4, :subscription_filter_picker_skip\\n"
+gate = "    if-eqz v4, :subscription_filter_picker_skip\n"
 if s.count(gate) != 1:
     raise SystemExit("Expected one destination picker visibility gate")
 s = s.replace(gate, "", 1)
-label = "    :subscription_filter_picker_skip\\n"
+label = "    :subscription_filter_picker_skip\n"
 if s.count(label) != 1:
     raise SystemExit("Expected one destination picker skip label")
 s = s.replace(label, "", 1)
