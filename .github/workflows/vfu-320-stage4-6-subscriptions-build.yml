@@ -1,4 +1,4 @@
-name: VFU 3.2.0 Stage 7 subscription UI and scanner speed build
+name: VFU 3.2.0 Stage 9 subscription UI and OkHttp ABI fix
 
 on:
   push:
@@ -159,7 +159,7 @@ jobs:
           set -euo pipefail
           python3 -m py_compile tools/vlessforu-build/patch_stage5_6_v22.py tools/vlessforu-build/patch_stage7_ui_v22.py tools/vlessforu-port/stage7_performance.py
           python3 tools/vlessforu-build/patch_stage7_ui_v22.py work/decoded | tee reports/STAGE8_UI.txt
-          grep -F "STAGE7_UI_OK:" reports/STAGE8_UI.txt
+          grep -F "STAGE9_UI_OK:" reports/STAGE8_UI.txt
           cp work/decoded/smali/com/vlessforu/vpn/ui/components/ModeBarKt.smali reports/STAGE8_ModeBarKt.smali
           cp work/decoded/smali/com/vlessforu/vpn/ui/SubscriptionScanRowUi.smali reports/STAGE8_SubscriptionScanRowUi.smali
           cp work/decoded/smali/com/vlessforu/vpn/ui/SubscriptionScanToggleCallback.smali reports/STAGE8_SubscriptionScanToggleCallback.smali
@@ -185,7 +185,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          java -jar tools/apktool.jar b work/decoded -o out/VFU-3.2.0-stage8-rollback-subscriptions-unsigned.apk
+          java -jar tools/apktool.jar b work/decoded -o out/VFU-3.2.0-stage9-ui-okhttp-fix-unsigned.apk
           (cd work && zip -q ../out/VFU-3.2.0-stage8-rollback-subscriptions-unsigned.apk classes2.dex)
           unzip -l out/VFU-3.2.0-stage8-rollback-subscriptions-unsigned.apk | grep -F 'classes2.dex'
           sha256sum out/VFU-3.2.0-stage8-rollback-subscriptions-unsigned.apk > reports/UNSIGNED_SHA256.txt
