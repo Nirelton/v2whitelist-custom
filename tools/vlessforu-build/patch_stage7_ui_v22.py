@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Stage 8 UI restoration based on the working VlessForU 2.1.1 / 3.1.c row layout."""
+"""Stage 9 UI correction: no active-source radio; always-visible add destination selector."""
 from pathlib import Path
 import re
 import sys
@@ -12,8 +12,8 @@ def find(rel):
     if hits: return hits[0]
     p=dirs[0]/rel; p.parent.mkdir(parents=True,exist_ok=True); return p
 
-# Compact per-source scan switch helper. The original active-source radio remains
-# intact; the switch is placed at the trailing edge of the same subscription row.
+# Compact per-source scan switch helper. No active-source RadioButton is rendered;
+# the switch is placed at the trailing edge of the same subscription row.
 write=find("com/vlessforu/vpn/ui/SubscriptionScanRowUi.smali")
 write.write_text(r""".class public final Lcom/vlessforu/vpn/ui/SubscriptionScanRowUi;
 .super Ljava/lang/Object;
@@ -56,8 +56,7 @@ write.write_text(r""".class public final Lcom/vlessforu/vpn/ui/SubscriptionScanR
 .end method
 """,encoding="utf-8")
 
-# Recreate the proven 2.1.1/3.1.c layout: keep the active-source radio,
-# and put the per-source scan switch inside the same row, after its content.
+# Render only the per-source scan switch in the subscription row, after its content.
 p=find("com/vlessforu/vpn/ui/components/ModeBarKt.smali")
 s=p.read_text(encoding="utf-8")
 sig=".method public static final SubscriptionRow("
@@ -93,10 +92,16 @@ if s.count(extra)!=1:
     raise SystemExit(f"Expected one obsolete below-row switch, found {s.count(extra)}")
 s=s.replace(extra,"",1)
 
-# Keep the original 2.1.1/3.1.c visibility rule: show the destination selector
-# only when the add-subscription form is in its valid/enabled state.
-if "subscription_filter_picker_skip" not in s or "if-eqz v4, :subscription_filter_picker_skip" not in s:
-    raise SystemExit("Destination picker valid-link visibility gate is missing")
+# Destination selection is independent of WARP generation and add-button enablement.
+# Always render it in the add-subscription form before the action button.
+gate = "    if-eqz v4, :subscription_filter_picker_skip\\n"
+if s.count(gate) != 1:
+    raise SystemExit("Expected one destination picker visibility gate")
+s = s.replace(gate, "", 1)
+label = "    :subscription_filter_picker_skip\\n"
+if s.count(label) != 1:
+    raise SystemExit("Expected one destination picker skip label")
+s = s.replace(label, "", 1)
 if "SubscriptionFilterUi;->show" not in s:
     raise SystemExit("Destination selector call disappeared")
 p.write_text(s,encoding="utf-8")
@@ -106,8 +111,9 @@ mode=p.parent/"ModeBarKt.smali"
 ms=mode.read_text(encoding="utf-8")
 row=ms[ms.find(sig):ms.find(".end method",ms.find(sig))]
 assert "SubscriptionScanRowUi;->show" in row
-assert "CardKt;->RadioButton" in row
-assert row.index("CardKt;->RadioButton") < row.index("SubscriptionScanRowUi;->show")
+assert "CardKt;->RadioButton" not in row
+assert "RadioButton" not in row
+assert row.index("SubscriptionScanRowUi;->show") > row.index("invoke-virtual {v7, v12}")
 assert "    .locals 40" in row
 assert "move-object/from16 v39, p0" in row
 assert "move-object/from16 v2, v39" in row
@@ -117,5 +123,5 @@ assert "SwitchKt;->Switch(" in helper_text
 assert "ModeToggleSwitch" not in helper_text
 assert "SubscriptionScanToggleUi;->show" not in s
 assert "SubscriptionFilterUi;->show" in s
-assert "if-eqz v4, :subscription_filter_picker_skip" in s
-print("STAGE7_UI_OK: active-source radio preserved; scan switch inline at row end; add-form ЧС/БС selector gated by valid add state")
+assert "subscription_filter_picker_skip" not in s
+print("STAGE9_UI_OK: no RadioButton in subscription row; scan switch inline; add-form ЧС/БС selector unconditional and independent of WARP/add-button state")
