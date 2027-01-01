@@ -290,3 +290,12 @@ The above are warnings about approaches, not instructions to patch unrelated cod
 - Final APK: VFU-3.2.0-stage9-ui-okhttp-fix.apk; package com.vlessforu.vpn.custom; label VFU; versionName 3.2.0; versionCode 320; size 44,832,201 bytes; SHA-256 b2f9f6b617ab07c11285447a2ed577aac9c7b280f1e21782e43826250053b3ac.
 - UI assertions passed: no RadioButton invocation in SubscriptionRow; inline per-subscription scan Switch remains; add-form destination selector is unconditional and independent of WARP generation/add-button state.
 - Real-device acceptance remains: verify the add-form selector appears immediately on the Xiaomi Android 16 device, scan toggle is visible in each subscription row, and refresh works through the Yandex route when normal paths fail. Emulator launch smoke is not a full carrier-network test.
+
+
+## Stage 10 legacy subscription-cache sanitation (2027-01-01; implementation committed, build pending)
+- Rechecked the actual Stage 9 source and Stage 5/6 patch. The scan-toggle setter already calls `rebuildScanPool()`; this is not the missing invalidation.
+- Confirmed the real stale-data path: Stage 8 corrected future ping persistence but did not remove legacy `__pool__:` profile IDs already stored in per-subscription MMKV caches by earlier merged-pool writes.
+- Added `tools/vlessforu-build/stage10_cache_sanitizer.py`. It filters only synthetic `__pool__:` IDs from each source-local cache and persists the cleaned list using the original `ServerRepository.persist(subscription, list)` method, only when entries were actually removed.
+- Sanitization runs before aggregate pool construction, before per-source ping mapping, and when rendering active/custom source lists. Ordinary profile IDs and local tunnels are not targeted.
+- Workflow now builds a separately named Stage 10 APK from the immutable 2.2.0 base with the complete accepted Stage 2/3/4/5/6/7/8/9 patch chain, then performs signing, metadata checks and Android 15 launch smoke.
+- Local patcher syntax and a synthetic smali-anchor fixture passed. Full Apktool/DEX build and runtime smoke are pending; do not deliver an APK until CI succeeds and the downloaded artifact hash matches the workflow report.

@@ -1,4 +1,4 @@
-name: VFU 3.2.0 Stage 9 subscription UI and OkHttp ABI fix
+name: VFU 3.2.0 Stage 10 legacy subscription cache sanitizer
 
 on:
   push:
@@ -17,6 +17,7 @@ on:
       - "tools/vlessforu-build/patch_subscription_ui_cleanup.py"
       - "tools/vlessforu-build/patch_subscription_scenario_picker.py"
       - "tools/vlessforu-build/patch_stage5_6_v22.py"
+      - "tools/vlessforu-build/stage10_cache_sanitizer.py"
       - "tools/vlessforu-build/patch_stage7_ui_v22.py"
       - "tools/vlessforu-port/stage7_performance.py"
       - "tools/vlessforu-port/PROJECT_3.2.0_PLAN.md"
@@ -165,6 +166,16 @@ jobs:
           cp work/decoded/smali/com/vlessforu/vpn/ui/SubscriptionScanToggleCallback.smali reports/STAGE8_SubscriptionScanToggleCallback.smali
           cp work/decoded/smali/com/vlessforu/vpn/data/ServerRepository.smali reports/STAGE8_ServerRepository.smali
           cp work/decoded/smali/com/vlessforu/vpn/data/SubscriptionPoolProfile.smali reports/STAGE8_SubscriptionPoolProfile.smali
+      - name: Remove stale merged-pool records from per-source caches
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile tools/vlessforu-build/stage10_cache_sanitizer.py
+          python3 tools/vlessforu-build/stage10_cache_sanitizer.py work/decoded | tee reports/STAGE10_CACHE_SANITIZER.txt
+          grep -F "STAGE10_CACHE_SANITIZER_OK:" reports/STAGE10_CACHE_SANITIZER.txt
+          cp work/decoded/smali/com/vlessforu/vpn/data/ServerRepository.smali reports/STAGE10_ServerRepository.smali
+          cp work/decoded/smali/com/vlessforu/vpn/data/SubscriptionPoolProfile.smali reports/STAGE10_SubscriptionPoolProfile.smali
+
       - name: Optimize warm-start and failover timing
         shell: bash
         run: |
@@ -185,7 +196,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          java -jar tools/apktool.jar b work/decoded -o out/VFU-3.2.0-stage9-ui-okhttp-fix-unsigned.apk
+          java -jar tools/apktool.jar b work/decoded -o out/VFU-3.2.0-stage10-cache-sanitizer-unsigned.apk
           (cd work && zip -q ../out/VFU-3.2.0-stage9-ui-okhttp-fix-unsigned.apk classes2.dex)
           unzip -l out/VFU-3.2.0-stage9-ui-okhttp-fix-unsigned.apk | grep -F 'classes2.dex'
           sha256sum out/VFU-3.2.0-stage9-ui-okhttp-fix-unsigned.apk > reports/UNSIGNED_SHA256.txt
@@ -223,7 +234,7 @@ jobs:
           timeout 360s "$SDKMANAGER" "emulator" "system-images;android-35;google_apis;x86_64"
           export ANDROID_AVD_HOME="$HOME/.android/avd"
           mkdir -p "$ANDROID_AVD_HOME"
-          echo "no" | "$AVDMANAGER" create avd --force --name vfu-stage9-smoke --package "system-images;android-35;google_apis;x86_64" --device "pixel_2" --path "$ANDROID_AVD_HOME/vfu-stage9-smoke.avd"
+          echo "no" | "$AVDMANAGER" create avd --force --name vfu-stage10-smoke --package "system-images;android-35;google_apis;x86_64" --device "pixel_2" --path "$ANDROID_AVD_HOME/vfu-stage9-smoke.avd"
           if [ -e /dev/kvm ]; then sudo chmod 666 /dev/kvm; fi
           if [ ! -r /dev/kvm ] || [ ! -w /dev/kvm ]; then
             echo "KVM is unavailable; refusing to mark launch smoke as passed" >&2
