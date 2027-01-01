@@ -209,7 +209,7 @@ jobs:
           grep -F "STAGE13_OK:" reports/STAGE13_SOURCE_POOL_UI.txt
           cp work/decoded/smali/com/vlessforu/vpn/data/ServerRepository.smali reports/STAGE13_ServerRepository.smali
           cp work/decoded/smali/com/vlessforu/vpn/ui/MainViewModel.smali reports/STAGE13_MainViewModel.smali
-          cp 'work/decoded/smali/com/vlessforu/vpn/ui/components/SubscriptionsSheetKt$ExternalSyntheticLambda0.smali' reports/STAGE13_SubscriptionsSheetRow.smali
+          find work/decoded/smali -type f -name 'SubscriptionsSheetKt*ExternalSyntheticLambda0.smali' -print -quit | xargs -r -I{} cp '{}' reports/STAGE13_SubscriptionsSheetRow.smali
 
       - name: Optimize warm-start and failover timing
         shell: bash
