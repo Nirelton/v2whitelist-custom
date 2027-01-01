@@ -116,12 +116,10 @@ if "clickable-oSLSa3U$default" in ubody:
 elif "Subscription cards are display-only" not in ubody:
     raise SystemExit("Subscription row click call not found")
 
+# Preserve the first ID comparison and its Boolean result in v3. It feeds
+# a later Compose branch; replacing it caused the String/Boolean VerifyError.
+# Replace only the count-selection tail.
 count_instructions=[
-"invoke-virtual {v2}, Lcom/vlessforu/vpn/data/Subscription;->getId()Ljava/lang/String;",
-"move-result-object v3",
-"iget-object v4, v11, Lcom/vlessforu/vpn/ui/components/SubscriptionsSheetKt$$ExternalSyntheticLambda0;->f$8:Ljava/lang/String;",
-"invoke-static {v3, v4}, Lkotlin/jvm/internal/Intrinsics;->areEqual(Ljava/lang/Object;Ljava/lang/Object;)Z",
-"move-result v3",
 "invoke-virtual {v2}, Lcom/vlessforu/vpn/data/Subscription;->getId()Ljava/lang/String;",
 "move-result-object v5",
 "invoke-static {v5, v4}, Lkotlin/jvm/internal/Intrinsics;->areEqual(Ljava/lang/Object;Ljava/lang/Object;)Z",
