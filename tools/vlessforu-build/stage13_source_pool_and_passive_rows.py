@@ -18,7 +18,7 @@ def find(rel):
 def replace_sequence(body, instructions, replacement):
     # Smali inserts .line directives between bytecode instructions.
     parts=[re.escape(x.strip()) for x in instructions]
-    sep=r"\\s*(?:\\.line\\s+\\d+\\s*)*"
+    sep=r"\s*(?:\.line\s+\d+\s*)*"
     pattern=sep.join(parts)
     updated,n=re.subn(pattern,replacement,body,count=1)
     if n!=1:
