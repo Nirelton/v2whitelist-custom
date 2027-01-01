@@ -344,6 +344,7 @@ _stage_dir = Path(__file__).resolve().parent
 for _stage in (
     "stage18_unified_scan_visible_pool.py",
     "stage19_builtin_mode_filter.py",
+    "stage20_source_aware_selector.py",
 ):
     _stage_path = _stage_dir / _stage
     if not _stage_path.is_file():
