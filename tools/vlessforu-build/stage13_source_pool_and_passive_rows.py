@@ -156,10 +156,8 @@ if "ServerRepository;->serversOf(Ljava/lang/String;)Ljava/util/List;" not in ubo
 const_row_click = row_anchor
 if const_row_click not in ubody:
     raise SystemExit("SubscriptionRow callsite for full-row tap not found")
-tap_callback = """    invoke-virtual {v2}, Lcom/vlessforu/vpn/data/Subscription;->getId()Ljava/lang/String;
-    move-result-object v39
-    new-instance v38, Lcom/vlessforu/vpn/ui/SubscriptionScanTapCallback;
-    invoke-direct {v38, v39}, Lcom/vlessforu/vpn/ui/SubscriptionScanTapCallback;-><init>(Ljava/lang/String;)V
+tap_callback = """    new-instance v38, Lcom/vlessforu/vpn/ui/SubscriptionScanTapCallback;
+    invoke-direct {v38, v2}, Lcom/vlessforu/vpn/ui/SubscriptionScanTapCallback;-><init>(Lcom/vlessforu/vpn/data/Subscription;)V
     move-object/from16 v5, v38
 
 """
@@ -225,16 +223,18 @@ callback=smali_dir/"SubscriptionScanTapCallback.smali"
 callback.write_text(""".class public final Lcom/vlessforu/vpn/ui/SubscriptionScanTapCallback;
 .super Ljava/lang/Object;
 .implements Lkotlin/jvm/functions/Function0;
-.field private final subscriptionId:Ljava/lang/String;
-.method public constructor <init>(Ljava/lang/String;)V
+.field private final subscription:Lcom/vlessforu/vpn/data/Subscription;
+.method public constructor <init>(Lcom/vlessforu/vpn/data/Subscription;)V
     .locals 0
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
-    iput-object p1, p0, Lcom/vlessforu/vpn/ui/SubscriptionScanTapCallback;->subscriptionId:Ljava/lang/String;
+    iput-object p1, p0, Lcom/vlessforu/vpn/ui/SubscriptionScanTapCallback;->subscription:Lcom/vlessforu/vpn/data/Subscription;
     return-void
 .end method
 .method public final invoke()Ljava/lang/Object;
     .locals 1
-    iget-object v0, p0, Lcom/vlessforu/vpn/ui/SubscriptionScanTapCallback;->subscriptionId:Ljava/lang/String;
+    iget-object v0, p0, Lcom/vlessforu/vpn/ui/SubscriptionScanTapCallback;->subscription:Lcom/vlessforu/vpn/data/Subscription;
+    invoke-virtual {v0}, Lcom/vlessforu/vpn/data/Subscription;->getId()Ljava/lang/String;
+    move-result-object v0
     invoke-static {v0}, Lcom/vlessforu/vpn/ui/SubscriptionScanTapRegistry;->toggle(Ljava/lang/String;)V
     sget-object v0, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;
     return-object v0
@@ -271,7 +271,7 @@ row=ui[row_start:row_end]
 assert "ServerRepository;->serversOf(Ljava/lang/String;)Ljava/util/List;" in row
 assert "move-result-object v39" in row
 assert "move-result v3" in row  # existing Compose Boolean flow remains intact
-assert "SubscriptionScanTapCallback;-><init>(Ljava/lang/String;)V" in row
+assert "SubscriptionScanTapCallback;-><init>(Lcom/vlessforu/vpn/data/Subscription;)V" in row
 assert "SubscriptionScanTapRegistry;->bind" in scan_ui_path.read_text(encoding="utf-8")
 assert "SubscriptionScanTapRegistry;->toggle" in callback.read_text(encoding="utf-8")
 assert "Subscription;->getServerCount()I" not in row
