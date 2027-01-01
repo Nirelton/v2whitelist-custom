@@ -103,8 +103,15 @@ repo_path.write_text(repo,encoding="utf-8")
 # remains interactive and is the only control that changes scan inclusion.
 ui_path=find("com/vlessforu/vpn/ui/components/SubscriptionsSheetKt$$ExternalSyntheticLambda0.smali")
 ui=ui_path.read_text(encoding="utf-8")
-ui_sig=".method public final invoke("
-ua,ub,ubody=region(ui,ui_sig)
+row_anchor="invoke-static/range {v2 .. v10}, Lcom/vlessforu/vpn/ui/components/ModeBarKt;->SubscriptionRow("
+row_call=ui.find(row_anchor)
+if row_call<0:
+    raise SystemExit("SubscriptionRow callsite not found in subscription sheet lambda")
+ua=ui.rfind(".method ",0,row_call)
+ub=ui.find(".end method",row_call)
+if ua<0 or ub<0:
+    raise SystemExit("SubscriptionRow containing method boundaries not found")
+ubody=ui[ua:ub]
 click_instructions=[
 "invoke-static/range {v7 .. v12}, Landroidx/compose/foundation/ImageKt;->clickable-oSLSa3U$default(Landroidx/compose/ui/Modifier;ZLjava/lang/String;Landroidx/compose/ui/semantics/Role;Lkotlin/jvm/functions/Function0;I)Landroidx/compose/ui/Modifier;",
 "move-result-object v2"
@@ -146,7 +153,7 @@ if "ServerRepository;->serversOf(Ljava/lang/String;)Ljava/util/List;" not in ubo
 # D. Redirect the existing full-row click to the same scan-inclusion state as
 # the Switch. The callback is built with this row's subscription ID, not the
 # active-source ID. SubscriptionScanTapRegistry is bound by SubscriptionScanRowUi.
-const_row_click = "invoke-static/range {v2 .. v10}, Lcom/vlessforu/vpn/ui/components/ModeBarKt;->SubscriptionRow("
+const_row_click = row_anchor
 if const_row_click not in ubody:
     raise SystemExit("SubscriptionRow callsite for full-row tap not found")
 tap_callback = """    invoke-virtual {v2}, Lcom/vlessforu/vpn/data/Subscription;->getId()Ljava/lang/String;
@@ -251,7 +258,12 @@ for token in ("getAllSourceSubscriptions()Ljava/util/List;","servers_source_loop
 for forbidden in ("SubscriptionStore;->getActive()","SubscriptionStore;->get(Ljava/lang/String;)","ServerRepository;->_servers"):
     assert forbidden not in source_view
 ui=ui_path.read_text(encoding="utf-8")
-_,_,row=region(ui,ui_sig)
+row_call=ui.find(row_anchor)
+if row_call<0:
+    raise SystemExit("SubscriptionRow callsite missing after patch")
+row_start=ui.rfind(".method ",0,row_call)
+row_end=ui.find(".end method",row_call)
+row=ui[row_start:row_end]
 assert "ServerRepository;->serversOf(Ljava/lang/String;)Ljava/util/List;" in row
 assert "move-result-object v39" in row
 assert "move-result v3" in row  # existing Compose Boolean flow remains intact
