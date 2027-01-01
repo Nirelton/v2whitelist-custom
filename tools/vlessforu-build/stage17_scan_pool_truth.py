@@ -333,3 +333,22 @@ for token in ("SubscriptionScanStore;->isEnabled","SubscriptionFilterStore;->sho
     assert token in view
 assert "AppLog;->log" in diag_path.read_text(encoding="utf-8")
 print("STAGE18_OK: scanner, main list and per-source list share live enabled+BLACK/WHITE+country-filtered pool; diagnostics exported in app report")
+
+
+# STAGE19_PIPELINE_RUNNER: the existing workflow already executes this file.
+# Chain the previously unreferenced Stage18 patch and the builtin-aware Stage19
+# patch here, so the produced APK actually contains both stages.
+import runpy
+import sys as _sys
+_stage_dir = Path(__file__).resolve().parent
+for _stage in (
+    "stage18_unified_scan_visible_pool.py",
+    "stage19_builtin_mode_filter.py",
+    "patch_selector_lte_filter.py",
+):
+    _stage_path = _stage_dir / _stage
+    if not _stage_path.is_file():
+        raise SystemExit("Required stage missing: " + str(_stage_path))
+    print("STAGE19_PIPELINE_RUNNER: applying " + _stage)
+    _sys.argv = [str(_stage_path), str(root)]
+    runpy.run_path(str(_stage_path), run_name="__main__")
