@@ -95,11 +95,11 @@ race=find_one("com/vlessforu/vpn/service/VlessForUVpnService$establishPrimary$2.
 s=race.read_text(encoding="utf-8")
 sig=".method public final invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;"
 a,b,body=get_method(s,sig)
-old="    const/16 v0, 0xa\n\n    .line 898\n    invoke-static {v0, v3}, Lkotlin/collections/CollectionsKt;->take(ILjava/util/List;)Ljava/util/List;"
-new="    const/16 v0, 0xe\n\n    .line 898\n    invoke-static {v0, v3}, Lkotlin/collections/CollectionsKt;->take(ILjava/util/List;)Ljava/util/List;"
-if old in body:
+old="    const/16 v0, 0xa"
+new="    const/16 v0, 0xe"
+if body.count(old)==1:
     body=body.replace(old,new,1)
-elif "const/16 v0, 0xe" not in body:
+elif body.count(new)!=1:
     raise SystemExit("First failover measured wave (10) anchor changed")
 s=s[:a]+body+s[b:]
 race.write_text(s,encoding="utf-8")
