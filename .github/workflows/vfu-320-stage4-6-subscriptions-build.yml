@@ -143,10 +143,12 @@ jobs:
             mkdir -p "reports/source-v22/$(dirname "$rel")"
             cp "$f" "reports/source-v22/$rel"
           done
-          find work/decoded/smali -type f \\( -name 'ModeBarKt$ExternalSyntheticLambda*.smali' -o -name 'TextFieldScrollKt$ExternalSyntheticLambda0.smali' -o -name 'MainActivityKt$ExternalSyntheticLambda*.smali' -o -name 'MainViewModel*.smali' -o -name 'NetworkProbe.smali' -o -name 'SubscriptionFilterStore.smali' \\) -print0 | while IFS= read -r -d '' f; do
-            rel="${f#work/decoded/}"
-            mkdir -p "reports/source-v22/$(dirname "$rel")"
-            cp "$f" "reports/source-v22/$rel"
+          for pattern in 'ModeBarKt$ExternalSyntheticLambda*.smali' 'TextFieldScrollKt$ExternalSyntheticLambda0.smali' 'MainActivityKt$ExternalSyntheticLambda*.smali' 'MainViewModel*.smali' 'NetworkProbe.smali'; do
+            find work/decoded/smali -type f -name "$pattern" -print0 | while IFS= read -r -d '' f; do
+              rel="${f#work/decoded/}"
+              mkdir -p "reports/source-v22/$(dirname "$rel")"
+              cp "$f" "reports/source-v22/$rel"
+            done
           done
           echo "SOURCE_DIAGNOSTICS_CAPTURED"
 
@@ -224,6 +226,11 @@ jobs:
           python3 -m py_compile tools/vlessforu-build/stage17_scan_pool_truth.py
           python3 tools/vlessforu-build/stage17_scan_pool_truth.py work/decoded | tee reports/STAGE17_SCAN_POOL_TRUTH.txt
           grep -F "STAGE17_OK:" reports/STAGE17_SCAN_POOL_TRUTH.txt
+          find work/decoded/smali -type f -name 'SubscriptionFilterStore.smali' -print0 | while IFS= read -r -d '' f; do
+            rel="${f#work/decoded/}"
+            mkdir -p "reports/source-v22/$(dirname "$rel")"
+            cp "$f" "reports/source-v22/$rel"
+          done
           cp work/decoded/smali/com/vlessforu/vpn/data/ServerRepository.smali reports/STAGE17_ServerRepository.smali
           cp work/decoded/smali/com/vlessforu/vpn/data/ScanPoolDiagnostics.smali reports/STAGE17_ScanPoolDiagnostics.smali
           cp work/decoded/smali/com/vlessforu/vpn/ui/MainViewModel.smali reports/STAGE17_MainViewModel.smali
