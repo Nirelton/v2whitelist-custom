@@ -1,4 +1,4 @@
-name: VFU 3.2.0 Stage 14 isolated scan pool and subscription UI fix
+name: VFU 3.2.0 Stage 15 subscription row scan toggle
 
 on:
   push:
@@ -206,7 +206,7 @@ jobs:
           set -euo pipefail
           python3 -m py_compile tools/vlessforu-build/stage13_source_pool_and_passive_rows.py
           python3 tools/vlessforu-build/stage13_source_pool_and_passive_rows.py work/decoded | tee reports/STAGE14_SOURCE_POOL_UI.txt
-          grep -F "STAGE14_OK:" reports/STAGE14_SOURCE_POOL_UI.txt
+          grep -F "STAGE15_OK:" reports/STAGE14_SOURCE_POOL_UI.txt
           cp work/decoded/smali/com/vlessforu/vpn/data/ServerRepository.smali reports/STAGE14_ServerRepository.smali
           cp work/decoded/smali/com/vlessforu/vpn/ui/MainViewModel.smali reports/STAGE14_MainViewModel.smali
           find work/decoded/smali -type f -name 'SubscriptionsSheetKt*ExternalSyntheticLambda0.smali' -print -quit | xargs -r -I{} cp '{}' reports/STAGE14_SubscriptionsSheetRow.smali
@@ -231,7 +231,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          java -jar tools/apktool.jar b work/decoded -o out/VFU-3.2.0-stage14-dex-verify-fix-unsigned.apk
+          java -jar tools/apktool.jar b work/decoded -o out/VFU-3.2.0-stage15-row-scan-toggle-unsigned.apk
           (cd work && zip -q ../out/VFU-3.2.0-stage14-dex-verify-fix-unsigned.apk classes2.dex)
           unzip -l out/VFU-3.2.0-stage14-dex-verify-fix-unsigned.apk | grep -F 'classes2.dex'
           sha256sum out/VFU-3.2.0-stage14-dex-verify-fix-unsigned.apk > reports/UNSIGNED_SHA256.txt
@@ -249,7 +249,7 @@ jobs:
         run: |
           set -euo pipefail
           SDK_ROOT="$ANDROID_SDK_ROOT"
-          "$SDK_ROOT/build-tools/35.0.0/apksigner" sign --ks work/vfu-test.keystore --ks-key-alias vfu --ks-pass pass:android --key-pass pass:android --out out/VFU-3.2.0-stage14-dex-verify-fix.apk out/VFU-3.2.0-stage14-dex-verify-fix-unsigned.apk
+          "$SDK_ROOT/build-tools/35.0.0/apksigner" sign --ks work/vfu-test.keystore --ks-key-alias vfu --ks-pass pass:android --key-pass pass:android --out out/VFU-3.2.0-stage15-row-scan-toggle.apk out/VFU-3.2.0-stage14-dex-verify-fix-unsigned.apk
           "$SDK_ROOT/build-tools/35.0.0/apksigner" verify --verbose out/VFU-3.2.0-stage14-dex-verify-fix.apk
           "$SDK_ROOT/build-tools/35.0.0/aapt" dump badging out/VFU-3.2.0-stage14-dex-verify-fix.apk > reports/APK_BADGING.txt
           grep -F "package: name='com.vlessforu.vpn.custom' versionCode='320' versionName='3.2.0'" reports/APK_BADGING.txt
@@ -269,7 +269,7 @@ jobs:
           timeout 360s "$SDKMANAGER" "emulator" "system-images;android-35;google_apis;x86_64"
           export ANDROID_AVD_HOME="$HOME/.android/avd"
           mkdir -p "$ANDROID_AVD_HOME"
-          echo "no" | "$AVDMANAGER" create avd --force --name vfu-stage14-smoke --package "system-images;android-35;google_apis;x86_64" --device "pixel_2" --path "$ANDROID_AVD_HOME/vfu-stage14-smoke.avd"
+          echo "no" | "$AVDMANAGER" create avd --force --name vfu-stage15-smoke --package "system-images;android-35;google_apis;x86_64" --device "pixel_2" --path "$ANDROID_AVD_HOME/vfu-stage14-smoke.avd"
           if [ -e /dev/kvm ]; then sudo chmod 666 /dev/kvm; fi
           if [ ! -r /dev/kvm ] || [ ! -w /dev/kvm ]; then
             echo "KVM is unavailable; refusing to mark launch smoke as passed" >&2
@@ -340,7 +340,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: VFU-3.2.0-stage14-dex-verify-fix-test-apk
+          name: VFU-3.2.0-stage15-row-scan-toggle-test-apk
           path: |
             out/VFU-3.2.0-stage14-dex-verify-fix.apk
             reports/
