@@ -327,3 +327,15 @@ The above are warnings about approaches, not instructions to patch unrelated cod
 - Existing Stage 10 sanitation remains in place and is applied to every source-local view.
 - Android emulator smoke workflow AVD naming corrected (create path, AVD name, and launch name now agree).
 - Build from immutable VlessForU 2.2.0, complete patch chain, signing, package/version checks and emulator launch smoke are required before delivery.
+
+
+## Stage 11 build and smoke result (2027-01-01)
+- Workflow run: 53109771107; commit: `0043d535bb8ffdbd37a21e7a59c5c04ff4c7745b`; artifact ID: `18389811192`.
+- Stage 11 static patch checks passed on the immutable 2.2.0 source and the complete Stage 2A/2D/3/4A/5/6/7/8/9/10 patch chain.
+- Restored the 3.1.1 scan-entry rule: every `MainViewModel.testPingAll(List)` call now rebuilds the enabled-source pool and uses a fresh `ServerRepository.getUsable()` list instead of the caller's possibly stale active-source snapshot.
+- Compose scan-switch state is keyed by subscription ID. `ServerRepository.serversOf(id)` now resolves the exact source from `getAllSourceSubscriptions()`, then reads and sanitizes only that source's own cache. Builtin and custom subscriptions are handled by ID; local tunnels remain separate.
+- Apktool rebuild, helper DEX injection, signing with retained Stage 2 key, `apksigner verify`, package/version checks passed.
+- APK: `VFU-3.2.0-stage11-subscription-pool-fix.apk`; package `com.vlessforu.vpn.custom`; label `VFU`; versionCode `320`; versionName `3.2.0`.
+- APK size: 44,832,201 bytes. SHA-256: `ae6f64d518147b97dddab86427ea74e2be941eee429778c8521d34e62bff06e5`.
+- Android 15 emulator launch smoke passed: launcher activity started and app process `com.vlessforu.vpn.custom` appeared; no `VerifyError`, `FATAL EXCEPTION`, or activity-start failure markers in runtime log.
+- This is BUILT + SIGNED + LAUNCH. Actual multi-subscription behaviour, whitelist scan source counts, row-toggle interaction, and per-source server display still require confirmation on the user's Xiaomi Android 16 device.
