@@ -299,7 +299,7 @@ jobs:
           for node in root.iter("node"):
               label = (node.attrib.get("text", "") + " " + node.attrib.get("content-desc", "")).lower()
               if "подпис" in label or "subscription" in label:
-                  nums = [int(x) for x in re.findall(r"-?\\d+", node.attrib.get("bounds", ""))]
+                  nums = [int(x) for x in re.findall(r"-?\d+", node.attrib.get("bounds", ""))]
                   if len(nums) == 4:
                       print((nums[0]+nums[2])//2, (nums[1]+nums[3])//2)
                       break
@@ -312,7 +312,7 @@ jobs:
           for node in root.iter("node"):
               label = (node.attrib.get("text", "") + " " + node.attrib.get("content-desc", "")).lower()
               if "подпис" in label or "subscription" in label:
-                  nums = [int(x) for x in re.findall(r"-?\\d+", node.attrib.get("bounds", ""))]
+                  nums = [int(x) for x in re.findall(r"-?\d+", node.attrib.get("bounds", ""))]
                   if len(nums) == 4:
                       print((nums[0]+nums[2])//2, (nums[1]+nums[3])//2)
                       break
