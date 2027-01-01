@@ -143,7 +143,7 @@ jobs:
             mkdir -p "reports/source-v22/$(dirname "$rel")"
             cp "$f" "reports/source-v22/$rel"
           done
-          for pattern in '*ModeBarKt*ExternalSyntheticLambda*.smali' '*TextFieldScrollKt*ExternalSyntheticLambda0.smali' '*MainActivityKt*ExternalSyntheticLambda*.smali' '*MainViewModel*.smali' '*NetworkProbe.smali'; do
+          for pattern in '*ModeBarKt*ExternalSyntheticLambda*.smali' '*ModeToggleSwitchKt*ExternalSyntheticLambda*.smali' '*TextFieldScrollKt*ExternalSyntheticLambda0.smali' '*MainActivityKt*ExternalSyntheticLambda*.smali' '*MainViewModel*.smali' '*NetworkProbe.smali'; do
             find work/decoded -type f -name "$pattern" -print0 | while IFS= read -r -d '' f; do
               rel="${f#work/decoded/}"
               mkdir -p "reports/source-v22/$(dirname "$rel")"
