@@ -21,6 +21,7 @@ on:
       - "tools/vlessforu-build/stage11_311_scan_ui_fix.py"
       - "tools/vlessforu-build/stage12_source_and_mode_fix.py"
       - "tools/vlessforu-build/stage13_source_pool_and_passive_rows.py"
+      - "tools/vlessforu-build/stage17_scan_pool_truth.py"
       - "tools/vlessforu-build/patch_stage7_ui_v22.py"
       - "tools/vlessforu-port/stage7_performance.py"
       - "tools/vlessforu-port/PROJECT_3.2.0_PLAN.md"
@@ -210,6 +211,17 @@ jobs:
           cp work/decoded/smali/com/vlessforu/vpn/data/ServerRepository.smali reports/STAGE14_ServerRepository.smali
           cp work/decoded/smali/com/vlessforu/vpn/ui/MainViewModel.smali reports/STAGE14_MainViewModel.smali
           find work/decoded/smali -type f -name 'SubscriptionsSheetKt*ExternalSyntheticLambda0.smali' -print -quit | xargs -r -I{} cp '{}' reports/STAGE14_SubscriptionsSheetRow.smali
+
+      - name: Apply Stage 17 source eligibility and scan diagnostics
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile tools/vlessforu-build/stage17_scan_pool_truth.py
+          python3 tools/vlessforu-build/stage17_scan_pool_truth.py work/decoded | tee reports/STAGE17_SCAN_POOL_TRUTH.txt
+          grep -F "STAGE17_OK:" reports/STAGE17_SCAN_POOL_TRUTH.txt
+          cp work/decoded/smali/com/vlessforu/vpn/data/ServerRepository.smali reports/STAGE17_ServerRepository.smali
+          cp work/decoded/smali/com/vlessforu/vpn/data/ScanPoolDiagnostics.smali reports/STAGE17_ScanPoolDiagnostics.smali
+          cp work/decoded/smali/com/vlessforu/vpn/ui/MainViewModel.smali reports/STAGE17_MainViewModel.smali
 
       - name: Optimize warm-start and failover timing
         shell: bash
