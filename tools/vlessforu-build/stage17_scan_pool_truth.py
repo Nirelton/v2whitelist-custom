@@ -8,8 +8,11 @@ dirs=[p for p in root.iterdir() if p.is_dir() and p.name.startswith("smali")]
 if not dirs: raise SystemExit("No smali directories")
 def find(rel):
     hits=[d/rel for d in dirs if (d/rel).is_file()]
-    if len(hits)!=1: raise SystemExit(f"Expected one {rel}, found {hits}")
-    return hits[0]
+    if len(hits)>1: raise SystemExit(f"Expected at most one {rel}, found {hits}")
+    if hits: return hits[0]
+    p=dirs[0]/rel
+    p.parent.mkdir(parents=True,exist_ok=True)
+    return p
 def region(src,sig):
     a=src.find(sig); b=src.find(".end method",a)
     if a<0 or b<0: raise SystemExit("Missing "+sig)
