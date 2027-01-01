@@ -1,4 +1,4 @@
-name: VFU 3.2.0 Stage 11 subscription pool and source UI fix
+name: VFU 3.2.0 Stage 12 source isolation and live whitelist filter fix
 
 on:
   push:
@@ -19,6 +19,7 @@ on:
       - "tools/vlessforu-build/patch_stage5_6_v22.py"
       - "tools/vlessforu-build/stage10_cache_sanitizer.py"
       - "tools/vlessforu-build/stage11_311_scan_ui_fix.py"
+      - "tools/vlessforu-build/stage12_source_and_mode_fix.py"
       - "tools/vlessforu-build/patch_stage7_ui_v22.py"
       - "tools/vlessforu-port/stage7_performance.py"
       - "tools/vlessforu-port/PROJECT_3.2.0_PLAN.md"
@@ -188,6 +189,16 @@ jobs:
           cp work/decoded/smali/com/vlessforu/vpn/ui/SubscriptionScanRowUi.smali reports/STAGE11_SubscriptionScanRowUi.smali
           cp work/decoded/smali/com/vlessforu/vpn/data/ServerRepository.smali reports/STAGE11_ServerRepository.smali
 
+      - name: Apply Stage 12 exact source-view and live BLACK/WHITE filter fix
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile tools/vlessforu-build/stage12_source_and_mode_fix.py
+          python3 tools/vlessforu-build/stage12_source_and_mode_fix.py work/decoded | tee reports/STAGE12_SOURCE_AND_MODE.txt
+          grep -F "STAGE12_SOURCE_AND_MODE_OK:" reports/STAGE12_SOURCE_AND_MODE.txt
+          cp work/decoded/smali/com/vlessforu/vpn/data/ServerRepository.smali reports/STAGE12_ServerRepository.smali
+          cp work/decoded/smali/com/vlessforu/vpn/data/SubscriptionFilterStore.smali reports/STAGE12_SubscriptionFilterStore.smali
+
       - name: Optimize warm-start and failover timing
         shell: bash
         run: |
@@ -208,7 +219,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          java -jar tools/apktool.jar b work/decoded -o out/VFU-3.2.0-stage11-subscription-pool-fix-unsigned.apk
+          java -jar tools/apktool.jar b work/decoded -o out/VFU-3.2.0-stage12-source-mode-fix-unsigned.apk
           (cd work && zip -q ../out/VFU-3.2.0-stage11-subscription-pool-fix-unsigned.apk classes2.dex)
           unzip -l out/VFU-3.2.0-stage11-subscription-pool-fix-unsigned.apk | grep -F 'classes2.dex'
           sha256sum out/VFU-3.2.0-stage11-subscription-pool-fix-unsigned.apk > reports/UNSIGNED_SHA256.txt
@@ -226,7 +237,7 @@ jobs:
         run: |
           set -euo pipefail
           SDK_ROOT="$ANDROID_SDK_ROOT"
-          "$SDK_ROOT/build-tools/35.0.0/apksigner" sign --ks work/vfu-test.keystore --ks-key-alias vfu --ks-pass pass:android --key-pass pass:android --out out/VFU-3.2.0-stage11-subscription-pool-fix.apk out/VFU-3.2.0-stage11-subscription-pool-fix-unsigned.apk
+          "$SDK_ROOT/build-tools/35.0.0/apksigner" sign --ks work/vfu-test.keystore --ks-key-alias vfu --ks-pass pass:android --key-pass pass:android --out out/VFU-3.2.0-stage12-source-mode-fix.apk out/VFU-3.2.0-stage11-subscription-pool-fix-unsigned.apk
           "$SDK_ROOT/build-tools/35.0.0/apksigner" verify --verbose out/VFU-3.2.0-stage11-subscription-pool-fix.apk
           "$SDK_ROOT/build-tools/35.0.0/aapt" dump badging out/VFU-3.2.0-stage11-subscription-pool-fix.apk > reports/APK_BADGING.txt
           grep -F "package: name='com.vlessforu.vpn.custom' versionCode='320' versionName='3.2.0'" reports/APK_BADGING.txt
@@ -246,7 +257,7 @@ jobs:
           timeout 360s "$SDKMANAGER" "emulator" "system-images;android-35;google_apis;x86_64"
           export ANDROID_AVD_HOME="$HOME/.android/avd"
           mkdir -p "$ANDROID_AVD_HOME"
-          echo "no" | "$AVDMANAGER" create avd --force --name vfu-stage11-smoke --package "system-images;android-35;google_apis;x86_64" --device "pixel_2" --path "$ANDROID_AVD_HOME/vfu-stage11-smoke.avd"
+          echo "no" | "$AVDMANAGER" create avd --force --name vfu-stage12-smoke --package "system-images;android-35;google_apis;x86_64" --device "pixel_2" --path "$ANDROID_AVD_HOME/vfu-stage11-smoke.avd"
           if [ -e /dev/kvm ]; then sudo chmod 666 /dev/kvm; fi
           if [ ! -r /dev/kvm ] || [ ! -w /dev/kvm ]; then
             echo "KVM is unavailable; refusing to mark launch smoke as passed" >&2
@@ -282,7 +293,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: VFU-3.2.0-stage11-subscription-pool-fix-test-apk
+          name: VFU-3.2.0-stage12-source-mode-fix-test-apk
           path: |
             out/VFU-3.2.0-stage11-subscription-pool-fix.apk
             reports/
