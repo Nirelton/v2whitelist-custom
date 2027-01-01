@@ -206,3 +206,130 @@ main=main_path.read_text(encoding="utf-8")
 _,_,scan=region(main,scan_sig)
 assert "ScanPoolDiagnostics;->logScanInput" in scan
 print("STAGE17_OK: builtin/source server rows now use scan eligibility; per-source enabled/mode/profile counts logged; scan input count logged")
+
+# ---------- Stage 18: one live filtered source of truth for scanner and UI ----------
+repo_path=find("com/vlessforu/vpn/data/ServerRepository.smali")
+repo=repo_path.read_text(encoding="utf-8")
+
+# Do not read the cached aggregate _servers StateFlow here. It can lag behind
+# an individual subscription refresh. Rebuild candidates from every enabled
+# source and the current live BLACK/WHITE assignment, then merge local tunnels.
+get_usable=r""".method public static getUsable()Ljava/util/List;
+    .locals 4
+    sget-object v0, Lcom/vlessforu/vpn/data/ServerRepository;->_own:Lkotlinx/coroutines/flow/StateFlowImpl;
+    invoke-virtual {v0}, Lkotlinx/coroutines/flow/StateFlowImpl;->getValue()Ljava/lang/Object;
+    move-result-object v0
+    check-cast v0, Ljava/util/List;
+    sget-object v1, Lcom/vlessforu/vpn/data/ServerRepository;->_ownExcludedCountries:Lkotlinx/coroutines/flow/StateFlowImpl;
+    invoke-virtual {v1}, Lkotlinx/coroutines/flow/StateFlowImpl;->getValue()Ljava/lang/Object;
+    move-result-object v1
+    check-cast v1, Ljava/util/Set;
+    invoke-static {v0, v1}, Lcom/vlessforu/vpn/data/ServerRepository;->withoutExcluded(Ljava/util/List;Ljava/util/Set;)Ljava/util/List;
+    move-result-object v0
+    invoke-static {}, Lcom/vlessforu/vpn/data/ServerRepository;->getAllSubscriptionServers()Ljava/util/List;
+    move-result-object v2
+    sget-object v1, Lcom/vlessforu/vpn/data/ServerRepository;->_excludedCountries:Lkotlinx/coroutines/flow/StateFlowImpl;
+    invoke-virtual {v1}, Lkotlinx/coroutines/flow/StateFlowImpl;->getValue()Ljava/lang/Object;
+    move-result-object v1
+    check-cast v1, Ljava/util/Set;
+    invoke-static {v2, v1}, Lcom/vlessforu/vpn/data/ServerRepository;->withoutExcluded(Ljava/util/List;Ljava/util/Set;)Ljava/util/List;
+    move-result-object v2
+    invoke-static {v0, v2}, Lcom/vlessforu/vpn/data/ServerRepository;->join(Ljava/util/List;Ljava/util/List;)Ljava/util/List;
+    move-result-object v0
+    return-object v0
+.end method"""
+repo=replace_method(repo,".method public static getUsable()Ljava/util/List;",get_usable)
+
+# The main server list and NetworkProbe now read the exact same live pool.
+get_current=r""".method public static getCurrent()Ljava/util/List;
+    .locals 1
+    invoke-static {}, Lcom/vlessforu/vpn/data/ServerRepository;->getUsable()Ljava/util/List;
+    move-result-object v0
+    return-object v0
+.end method"""
+repo=replace_method(repo,".method public static getCurrent()Ljava/util/List;",get_current)
+
+# Source-specific list/count applies the same source enablement, BLACK/WHITE
+# assignment and country exclusions as the aggregate scan candidates.
+servers_sig=".method public static serversOf(Ljava/lang/String;)Ljava/util/List;"
+servers=r""".method public static serversOf(Ljava/lang/String;)Ljava/util/List;
+    .locals 7
+    const-string v0, "local"
+    invoke-virtual {v0, p0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    move-result v1
+    if-eqz v1, :source_lookup
+    invoke-static {}, Lcom/vlessforu/vpn/data/ServerRepository;->localServers()Ljava/util/List;
+    move-result-object v0
+    return-object v0
+    :source_lookup
+    invoke-static {}, Lcom/vlessforu/vpn/data/ServerRepository;->getAllSourceSubscriptions()Ljava/util/List;
+    move-result-object v0
+    invoke-interface {v0}, Ljava/util/List;->iterator()Ljava/util/Iterator;
+    move-result-object v1
+    :source_loop
+    invoke-interface {v1}, Ljava/util/Iterator;->hasNext()Z
+    move-result v2
+    if-eqz v2, :source_empty
+    invoke-interface {v1}, Ljava/util/Iterator;->next()Ljava/lang/Object;
+    move-result-object v2
+    check-cast v2, Lcom/vlessforu/vpn/data/Subscription;
+    invoke-virtual {v2}, Lcom/vlessforu/vpn/data/Subscription;->getId()Ljava/lang/String;
+    move-result-object v3
+    invoke-virtual {v3, p0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    move-result v3
+    if-eqz v3, :source_loop
+    invoke-static {v2}, Lcom/vlessforu/vpn/data/SubscriptionScanStore;->isEnabled(Lcom/vlessforu/vpn/data/Subscription;)Z
+    move-result v3
+    if-eqz v3, :source_empty
+    invoke-static {v2}, Lcom/vlessforu/vpn/data/SubscriptionFilterStore;->shouldInclude(Lcom/vlessforu/vpn/data/Subscription;)Z
+    move-result v3
+    if-eqz v3, :source_empty
+    sget-object v4, Lkotlin/collections/EmptyList;->INSTANCE:Lkotlin/collections/EmptyList;
+    invoke-static {v2, v4}, Lcom/vlessforu/vpn/data/ServerRepository;->loadServers(Lcom/vlessforu/vpn/data/Subscription;Ljava/util/List;)Ljava/util/List;
+    move-result-object v0
+    invoke-static {v2, v0}, Lcom/vlessforu/vpn/data/SubscriptionPoolProfile;->sanitizeSourceServers(Lcom/vlessforu/vpn/data/Subscription;Ljava/util/List;)Ljava/util/List;
+    move-result-object v0
+    sget-object v4, Lcom/vlessforu/vpn/data/ServerRepository;->_excludedCountries:Lkotlinx/coroutines/flow/StateFlowImpl;
+    invoke-virtual {v4}, Lkotlinx/coroutines/flow/StateFlowImpl;->getValue()Ljava/lang/Object;
+    move-result-object v4
+    check-cast v4, Ljava/util/Set;
+    invoke-static {v0, v4}, Lcom/vlessforu/vpn/data/ServerRepository;->withoutExcluded(Ljava/util/List;Ljava/util/Set;)Ljava/util/List;
+    move-result-object v0
+    return-object v0
+    :source_empty
+    sget-object v0, Lkotlin/collections/EmptyList;->INSTANCE:Lkotlin/collections/EmptyList;
+    return-object v0
+.end method"""
+repo=replace_method(repo,servers_sig,servers)
+repo_path.write_text(repo,encoding="utf-8")
+
+# Keep diagnostics in the in-app report so they are usable without root/logcat.
+diag_path=find("com/vlessforu/vpn/data/ScanPoolDiagnostics.smali")
+diag=diag_path.read_text(encoding="utf-8")
+for signature in (".method public static logSource(", ".method public static logScanInput("):
+    a=diag.find(signature); b=diag.find(".end method",a)
+    if a<0 or b<0: raise SystemExit("Missing diagnostic method "+signature)
+    body=diag[a:b]
+    if "AppLog;->log" not in body:
+        anchor="    invoke-static {v1, v0}, Landroid/util/Log;->i(Ljava/lang/String;Ljava/lang/String;)I"
+        if anchor not in body: raise SystemExit("Missing Log.i anchor "+signature)
+        body=body.replace(anchor,anchor+"\n    const/4 v2, 0x4\n    const/4 v3, 0x0\n    invoke-static {v2, v1, v0, v3}, Lcom/vlessforu/vpn/diagnostics/AppLog;->log(ILjava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)V",1)
+        if signature.endswith("logScanInput("): body=body.replace(".locals 3",".locals 4",1)
+        diag=diag[:a]+body+diag[b:]
+diag_path.write_text(diag,encoding="utf-8")
+
+repo=repo_path.read_text(encoding="utf-8")
+def method_body(src,sig):
+    a=src.find(sig); b=src.find(".end method",a)
+    if a<0 or b<0: raise SystemExit("Missing "+sig)
+    return src[a:b]
+usable=method_body(repo,".method public static getUsable()Ljava/util/List;")
+assert "getAllSubscriptionServers()Ljava/util/List;" in usable and "->_servers" not in usable
+assert "withoutExcluded" in usable and "join" in usable
+current=method_body(repo,".method public static getCurrent()Ljava/util/List;")
+assert "getUsable()Ljava/util/List;" in current and "->_servers" not in current
+view=method_body(repo,servers_sig)
+for token in ("SubscriptionScanStore;->isEnabled","SubscriptionFilterStore;->shouldInclude","withoutExcluded"):
+    assert token in view
+assert "AppLog;->log" in diag_path.read_text(encoding="utf-8")
+print("STAGE18_OK: scanner, main list and per-source list share live enabled+BLACK/WHITE+country-filtered pool; diagnostics exported in app report")
