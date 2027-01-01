@@ -360,3 +360,9 @@ The above are warnings about approaches, not instructions to patch unrelated cod
 - Signing step failed because several workflow commands still referenced the Stage 11 unsigned/signed APK filename after the build output had been renamed to Stage 12. The apksigner error was `Missing AndroidManifest.xml` because the stale path referred to a nonexistent/incorrect ZIP target. This is a workflow path mismatch, not a smali verifier failure.
 - Corrected every remaining `stage11-subscription-pool-fix` path to `stage12-source-mode-fix` in the workflow. Correction commit: `ec87d3d1714f1689901278004cbea2dff39c88c6`.
 - New push build is expected; do not deliver the partial Stage 12 artifact from failed run `53112900897`.
+
+
+### Stage 12 CI path corrections
+- The second attempt now uses consistent Stage 12 names for the unsigned APK, signed APK, verification input and artifact path (commit `ec87d3d1714f1689901278004cbea2dff39c88c6`).
+- A further workflow audit found the emulator AVD creation name had changed to `vfu-stage12-smoke`, while its directory and launch arguments still retained `vfu-stage11-smoke`. Corrected all remaining AVD name/path references to `vfu-stage12-smoke` in commit `7e772e6f33935b29222cd81981201a5dc417bbcd`.
+- The build from commit `ec87d3d1714f1689901278004cbea2dff39c88c6` may still complete APK signing but has a known emulator naming mismatch. The newest workflow run from `7e772e6f33935b29222cd81981201a5dc417bbcd` is the authoritative run for delivery.
