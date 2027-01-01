@@ -353,3 +353,10 @@ The above are warnings about approaches, not instructions to patch unrelated cod
 - Workflow updated to run Stage 12 after Stage 11, preserve Stage 11 behavior and retained signing key, and emit `VFU-3.2.0-stage12-source-mode-fix-test-apk`. Workflow commit: `a39506e2f1b680bbde9b93629541f79e5df639d1`.
 - Build status at checkpoint: workflow expected to trigger on the workflow-file push. Await run result before claiming APK build/sign/launch or delivering a file.
 - User-device acceptance remains pending. In particular, test selecting different subscription rows and verify their server lists remain source-local; then enable builtin + at least one other subscription and run WHITE scan; also test per-subscription destination assignments in both BLACK and WHITE.
+
+
+### Stage 12 first CI attempt: packaging-path failure
+- Run `53112900897` executed Stage 12 patcher successfully; all previous patch stages, helper compilation and Apktool rebuild passed.
+- Signing step failed because several workflow commands still referenced the Stage 11 unsigned/signed APK filename after the build output had been renamed to Stage 12. The apksigner error was `Missing AndroidManifest.xml` because the stale path referred to a nonexistent/incorrect ZIP target. This is a workflow path mismatch, not a smali verifier failure.
+- Corrected every remaining `stage11-subscription-pool-fix` path to `stage12-source-mode-fix` in the workflow. Correction commit: `ec87d3d1714f1689901278004cbea2dff39c88c6`.
+- New push build is expected; do not deliver the partial Stage 12 artifact from failed run `53112900897`.
