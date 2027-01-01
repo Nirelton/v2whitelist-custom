@@ -1,4 +1,4 @@
-name: VFU 3.2.0 Stage 17 scan eligibility and diagnostics
+name: VFU 3.2.0 Stage 23 AUTO segmented mode
 
 on:
   push:
@@ -23,6 +23,7 @@ on:
       - "tools/vlessforu-build/stage13_source_pool_and_passive_rows.py"
       - "tools/vlessforu-build/stage17_scan_pool_truth.py"
       - "tools/vlessforu-build/stage22_reconnect_discovery.py"
+      - "tools/vlessforu-build/stage23_auto_mode.py"
       - "tools/vlessforu-build/patch_stage7_ui_v22.py"
       - "tools/vlessforu-port/stage7_performance.py"
       - "tools/vlessforu-port/PROJECT_3.2.0_PLAN.md"
@@ -249,6 +250,13 @@ jobs:
           python3 -m py_compile tools/vlessforu-build/stage22_reconnect_discovery.py
           python3 tools/vlessforu-build/stage22_reconnect_discovery.py work/decoded | tee reports/STAGE22_RECONNECT_DISCOVERY.txt
           grep -F "STAGE22_RECONNECT_DISCOVERY_OK:" reports/STAGE22_RECONNECT_DISCOVERY.txt
+      - name: Extend existing BLACK/WHITE switch with AUTO
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile tools/vlessforu-build/stage23_auto_mode.py
+          python3 tools/vlessforu-build/stage23_auto_mode.py work/decoded | tee reports/STAGE23_AUTO_MODE.txt
+          grep -F "STAGE23_AUTO_MODE_OK:" reports/STAGE23_AUTO_MODE.txt
       - name: Compile legacy CAPTCHA WebView helper
         shell: bash
         run: |
@@ -263,7 +271,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          java -jar tools/apktool.jar b work/decoded -o out/VFU-3.2.0-stage17-scan-eligibility-unsigned.apk
+          java -jar tools/apktool.jar b work/decoded -o out/VFU-3.2.0-stage23-auto-mode-unsigned.apk
           (cd work && zip -q ../out/VFU-3.2.0-stage17-scan-eligibility-unsigned.apk classes2.dex)
           unzip -l out/VFU-3.2.0-stage17-scan-eligibility-unsigned.apk | grep -F 'classes2.dex'
           sha256sum out/VFU-3.2.0-stage17-scan-eligibility-unsigned.apk > reports/UNSIGNED_SHA256.txt
@@ -281,7 +289,7 @@ jobs:
         run: |
           set -euo pipefail
           SDK_ROOT="$ANDROID_SDK_ROOT"
-          "$SDK_ROOT/build-tools/35.0.0/apksigner" sign --ks work/vfu-test.keystore --ks-key-alias vfu --ks-pass pass:android --key-pass pass:android --out out/VFU-3.2.0-stage17-scan-eligibility.apk out/VFU-3.2.0-stage17-scan-eligibility-unsigned.apk
+          "$SDK_ROOT/build-tools/35.0.0/apksigner" sign --ks work/vfu-test.keystore --ks-key-alias vfu --ks-pass pass:android --key-pass pass:android --out out/VFU-3.2.0-stage23-auto-mode.apk out/VFU-3.2.0-stage17-scan-eligibility-unsigned.apk
           "$SDK_ROOT/build-tools/35.0.0/apksigner" verify --verbose out/VFU-3.2.0-stage17-scan-eligibility.apk
           "$SDK_ROOT/build-tools/35.0.0/aapt" dump badging out/VFU-3.2.0-stage17-scan-eligibility.apk > reports/APK_BADGING.txt
           grep -F "package: name='com.vlessforu.vpn.custom' versionCode='320' versionName='3.2.0'" reports/APK_BADGING.txt
@@ -301,7 +309,7 @@ jobs:
           timeout 360s "$SDKMANAGER" "emulator" "system-images;android-35;google_apis;x86_64"
           export ANDROID_AVD_HOME="$HOME/.android/avd"
           mkdir -p "$ANDROID_AVD_HOME"
-          echo "no" | "$AVDMANAGER" create avd --force --name vfu-stage16-smoke --package "system-images;android-35;google_apis;x86_64" --device "pixel_2" --path "$ANDROID_AVD_HOME/vfu-stage16-smoke.avd"
+          echo "no" | "$AVDMANAGER" create avd --force --name vfu-stage23-smoke --package "system-images;android-35;google_apis;x86_64" --device "pixel_2" --path "$ANDROID_AVD_HOME/vfu-stage16-smoke.avd"
           if [ -e /dev/kvm ]; then sudo chmod 666 /dev/kvm; fi
           if [ ! -r /dev/kvm ] || [ ! -w /dev/kvm ]; then
             echo "KVM is unavailable; refusing to mark launch smoke as passed" >&2
@@ -337,7 +345,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: VFU-3.2.0-stage17-scan-eligibility-test-apk
+          name: VFU-3.2.0-stage23-auto-mode-test-apk
           path: |
             out/VFU-3.2.0-stage17-scan-eligibility.apk
             reports/
