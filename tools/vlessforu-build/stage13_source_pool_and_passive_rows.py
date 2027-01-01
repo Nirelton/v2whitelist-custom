@@ -169,4 +169,4 @@ assert "move-result-object v39" in row
 assert "move-result-object v3" in row  # existing Compose Boolean flow remains intact
 assert "Subscription;->getServerCount()I" not in row
 assert "f$9:I" not in row
-print("STAGE13_OK: scan uses enabled-source pool only; subscription rows passive; exact per-source server counts; custom and builtin views resolve by source ID")
+print("STAGE14_OK: scan uses enabled-source pool only; subscription rows passive; exact per-source server counts; custom and builtin views resolve by source ID")
