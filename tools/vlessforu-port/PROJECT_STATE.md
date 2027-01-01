@@ -299,3 +299,9 @@ The above are warnings about approaches, not instructions to patch unrelated cod
 - Sanitization runs before aggregate pool construction, before per-source ping mapping, and when rendering active/custom source lists. Ordinary profile IDs and local tunnels are not targeted.
 - Workflow now builds a separately named Stage 10 APK from the immutable 2.2.0 base with the complete accepted Stage 2/3/4/5/6/7/8/9 patch chain, then performs signing, metadata checks and Android 15 launch smoke.
 - Local patcher syntax and a synthetic smali-anchor fixture passed. Full Apktool/DEX build and runtime smoke are pending; do not deliver an APK until CI succeeds and the downloaded artifact hash matches the workflow report.
+
+
+## Stage 10 first CI attempt and workflow correction (2027-01-01)
+- The new cache-sanitizer patch itself passed against the actual decoded 2.2.0 APK. The complete Stage 2A/2D/3/4/5/6/7/8/9 patch chain and Apktool rebuild also succeeded.
+- First Stage 10 CI run: 53107064795. Signing failed because the workflow filename rename updated only the first occurrence; the DEX injection and signing steps still referenced the old Stage 9 filenames. This produced a malformed output path, not a smali/DEX or APK compilation failure.
+- Corrected every remaining Stage 9 output/artifact filename reference to the Stage 10 name. A clean rebuild and launch smoke are required before delivery.

@@ -197,9 +197,9 @@ jobs:
         run: |
           set -euo pipefail
           java -jar tools/apktool.jar b work/decoded -o out/VFU-3.2.0-stage10-cache-sanitizer-unsigned.apk
-          (cd work && zip -q ../out/VFU-3.2.0-stage9-ui-okhttp-fix-unsigned.apk classes2.dex)
-          unzip -l out/VFU-3.2.0-stage9-ui-okhttp-fix-unsigned.apk | grep -F 'classes2.dex'
-          sha256sum out/VFU-3.2.0-stage9-ui-okhttp-fix-unsigned.apk > reports/UNSIGNED_SHA256.txt
+          (cd work && zip -q ../out/VFU-3.2.0-stage10-cache-sanitizer-unsigned.apk classes2.dex)
+          unzip -l out/VFU-3.2.0-stage10-cache-sanitizer-unsigned.apk | grep -F 'classes2.dex'
+          sha256sum out/VFU-3.2.0-stage10-cache-sanitizer-unsigned.apk > reports/UNSIGNED_SHA256.txt
       - name: Restore retained Stage 2 signing key
         env:
           GH_TOKEN: ${{ github.token }}
@@ -214,13 +214,13 @@ jobs:
         run: |
           set -euo pipefail
           SDK_ROOT="$ANDROID_SDK_ROOT"
-          "$SDK_ROOT/build-tools/35.0.0/apksigner" sign --ks work/vfu-test.keystore --ks-key-alias vfu --ks-pass pass:android --key-pass pass:android --out out/VFU-3.2.0-stage9-ui-okhttp-fix.apk out/VFU-3.2.0-stage9-ui-okhttp-fix-unsigned.apk
-          "$SDK_ROOT/build-tools/35.0.0/apksigner" verify --verbose out/VFU-3.2.0-stage9-ui-okhttp-fix.apk
-          "$SDK_ROOT/build-tools/35.0.0/aapt" dump badging out/VFU-3.2.0-stage9-ui-okhttp-fix.apk > reports/APK_BADGING.txt
+          "$SDK_ROOT/build-tools/35.0.0/apksigner" sign --ks work/vfu-test.keystore --ks-key-alias vfu --ks-pass pass:android --key-pass pass:android --out out/VFU-3.2.0-stage10-cache-sanitizer.apk out/VFU-3.2.0-stage10-cache-sanitizer-unsigned.apk
+          "$SDK_ROOT/build-tools/35.0.0/apksigner" verify --verbose out/VFU-3.2.0-stage10-cache-sanitizer.apk
+          "$SDK_ROOT/build-tools/35.0.0/aapt" dump badging out/VFU-3.2.0-stage10-cache-sanitizer.apk > reports/APK_BADGING.txt
           grep -F "package: name='com.vlessforu.vpn.custom' versionCode='320' versionName='3.2.0'" reports/APK_BADGING.txt
           grep -F "application-label:'VFU'" reports/APK_BADGING.txt
-          sha256sum out/VFU-3.2.0-stage9-ui-okhttp-fix.apk > reports/SIGNED_SHA256.txt
-          stat -c '%n %s bytes' out/VFU-3.2.0-stage9-ui-okhttp-fix.apk > reports/APK_SIZE.txt
+          sha256sum out/VFU-3.2.0-stage10-cache-sanitizer.apk > reports/SIGNED_SHA256.txt
+          stat -c '%n %s bytes' out/VFU-3.2.0-stage10-cache-sanitizer.apk > reports/APK_SIZE.txt
       - name: Android 15 runtime launch smoke test
         shell: bash
         run: |
@@ -252,7 +252,7 @@ jobs:
             sleep 2
           done
           [ "$(adb shell getprop sys.boot_completed | tr -d '\\r')" = "1" ] || { cat reports/EMULATOR.log; exit 1; }
-          adb install -r out/VFU-3.2.0-stage9-ui-okhttp-fix.apk
+          adb install -r out/VFU-3.2.0-stage10-cache-sanitizer.apk
           adb logcat -c
           adb shell monkey -p com.vlessforu.vpn.custom -c android.intent.category.LAUNCHER 1
           sleep 20
@@ -270,9 +270,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: VFU-3.2.0-stage9-ui-okhttp-fix-test-apk
+          name: VFU-3.2.0-stage10-cache-sanitizer-test-apk
           path: |
-            out/VFU-3.2.0-stage9-ui-okhttp-fix.apk
+            out/VFU-3.2.0-stage10-cache-sanitizer.apk
             reports/
           compression-level: 6
           retention-days: 30
