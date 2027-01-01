@@ -254,8 +254,8 @@ ui_path.write_text(ui,encoding="utf-8")
 main=main_path.read_text(encoding="utf-8")
 _,_,scan=region(main,scan_sig)
 assert "ServerRepository;->rebuildScanPool()V" in scan
-assert "ServerRepository;->getAllSubscriptionServers()Ljava/util/List;" in scan
-assert "ServerRepository;->getUsable()Ljava/util/List;" not in scan
+assert "ServerRepository;->getUsable()Ljava/util/List;" in scan
+assert "ServerRepository;->getAllSubscriptionServers()Ljava/util/List;" not in scan
 repo=repo_path.read_text(encoding="utf-8")
 _,_,source_view=region(repo,servers_sig)
 for token in ("getAllSourceSubscriptions()Ljava/util/List;","servers_source_loop",
