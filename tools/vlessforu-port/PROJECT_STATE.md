@@ -339,3 +339,17 @@ The above are warnings about approaches, not instructions to patch unrelated cod
 - APK size: 44,832,201 bytes. SHA-256: `ae6f64d518147b97dddab86427ea74e2be941eee429778c8521d34e62bff06e5`.
 - Android 15 emulator launch smoke passed: launcher activity started and app process `com.vlessforu.vpn.custom` appeared; no `VerifyError`, `FATAL EXCEPTION`, or activity-start failure markers in runtime log.
 - This is BUILT + SIGNED + LAUNCH. Actual multi-subscription behaviour, whitelist scan source counts, row-toggle interaction, and per-source server display still require confirmation on the user's Xiaomi Android 16 device.
+
+
+## Stage 12 exact source-view and live mode-filter fix (2027-01-01)
+- User-tested Stage 11 and reported: selecting a subscription row can visually associate servers from other subscriptions with the selected source; in WHITE mode, enabling builtin alongside other enabled subscriptions still results in builtin-only scanning. User confirmed the smaller subscription-selection issue from Stage 11 appears improved; retain Stage 11 as the base.
+- Static diagnosis:
+  - Stage 5 `SubscriptionFilterStore.shouldInclude` read `cached_is_whitelist_mode` from MMKV. No matching writer exists in the original 2.2.0 `NetworkProbe.applyMode` path or the Stage 5 patch. The real mode is held in `NetworkProbe.get_whitelistMode()`. Thus source destination assignments could be evaluated against a stale/default BLACK mode while the UI/runtime was in WHITE mode.
+  - Stage 11 `serversOf` enumerated a reconstructed source list before resolving the ID. Stage 12 simplifies this to a direct requested-ID lookup, with explicit builtin/local handling, and never consults active source or aggregate `_servers`.
+- Added strict patcher `tools/vlessforu-build/stage12_source_and_mode_fix.py`.
+- Stage 12 changes: (1) per-source server display resolves the exact requested subscription ID via `SubscriptionStore.get(id)`, builtin via `SubscriptionStore.builtin()`, local via `localServers()`; then loads and sanitizes only that source's cache; (2) whitelist/blacklist destination inclusion reads live `NetworkProbe.whitelistMode` StateFlow instead of stale MMKV cache.
+- Patcher has fail-closed postflight assertions for source isolation and live mode filtering.
+- Patcher commit: `3729034d182c8c7b077667178a91483b32c1a7e3`.
+- Workflow updated to run Stage 12 after Stage 11, preserve Stage 11 behavior and retained signing key, and emit `VFU-3.2.0-stage12-source-mode-fix-test-apk`. Workflow commit: `a39506e2f1b680bbde9b93629541f79e5df639d1`.
+- Build status at checkpoint: workflow expected to trigger on the workflow-file push. Await run result before claiming APK build/sign/launch or delivering a file.
+- User-device acceptance remains pending. In particular, test selecting different subscription rows and verify their server lists remain source-local; then enable builtin + at least one other subscription and run WHITE scan; also test per-subscription destination assignments in both BLACK and WHITE.
