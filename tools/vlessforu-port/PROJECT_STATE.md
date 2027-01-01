@@ -398,3 +398,13 @@ The above are warnings about approaches, not instructions to patch unrelated cod
 - Workflow then failed at an optional diagnostic `cp` because the synthetic lambda filename contains a doubled dollar sign and the authored path was normalized incorrectly. The actual APK build steps were skipped; no APK was produced in this run.
 - Replaced the fragile literal copy path with a `find -name 'SubscriptionsSheetKt*ExternalSyntheticLambda0.smali'` lookup. Workflow correction commit: `c4d28f142de8c82b89f8d7af90da2d25d55b33bd`.
 - Await the new run. Do not deliver the Stage 13 artifact from failed run `53126330192`.
+
+
+### Stage 13 APK completed and verified (2027-01-01)
+- Authoritative build: workflow run `53126415429`, commit `c4d28f142de8c82b89f8d7af90da2d25d55b33bd`, conclusion `success`.
+- Stage 13 patch execution and postflight passed. The build chain, Apktool rebuild, helper DEX injection, signing, package/version checks and Android 15 launcher smoke all passed.
+- Artifact ID `18395319270`, name `VFU-3.2.0-stage13-scan-source-ui-fix-test-apk`.
+- APK `VFU-3.2.0-stage13-scan-source-ui-fix.apk`, 44,832,201 bytes; package `com.vlessforu.vpn.custom`; label `VFU`; versionCode 320; versionName 3.2.0.
+- APK SHA-256: `3aee50b63977d7a534f3e8c09733d67fa98785239fe974d90e8baa0769115721`. Local verified path: `/mnt/data/VFU-3.2.0-stage13-scan-source-ui-fix.apk`.
+- CI Android 15 runtime launch smoke passed. Runtime log contains no `VerifyError` or `FATAL EXCEPTION` markers.
+- User-device acceptance remains pending: confirm that tapping subscription rows no longer changes active source; each row shows only its own server count; WHITE scan with builtin + another enabled source includes both; BLACK assignments remain correct.
