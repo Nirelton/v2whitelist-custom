@@ -20,7 +20,7 @@ on:
       - "tools/vlessforu-build/stage10_cache_sanitizer.py"
       - "tools/vlessforu-build/stage11_311_scan_ui_fix.py"
       - "tools/vlessforu-build/stage12_source_and_mode_fix.py"
-      - "tools/vlessforu-build/stage14_source_pool_and_passive_rows.py"
+      - "tools/vlessforu-build/stage13_source_pool_and_passive_rows.py"
       - "tools/vlessforu-build/patch_stage7_ui_v22.py"
       - "tools/vlessforu-port/stage7_performance.py"
       - "tools/vlessforu-port/PROJECT_3.2.0_PLAN.md"
@@ -204,8 +204,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 -m py_compile tools/vlessforu-build/stage14_source_pool_and_passive_rows.py
-          python3 tools/vlessforu-build/stage14_source_pool_and_passive_rows.py work/decoded | tee reports/STAGE14_SOURCE_POOL_UI.txt
+          python3 -m py_compile tools/vlessforu-build/stage13_source_pool_and_passive_rows.py
+          python3 tools/vlessforu-build/stage13_source_pool_and_passive_rows.py work/decoded | tee reports/STAGE14_SOURCE_POOL_UI.txt
           grep -F "STAGE14_OK:" reports/STAGE14_SOURCE_POOL_UI.txt
           cp work/decoded/smali/com/vlessforu/vpn/data/ServerRepository.smali reports/STAGE14_ServerRepository.smali
           cp work/decoded/smali/com/vlessforu/vpn/ui/MainViewModel.smali reports/STAGE14_MainViewModel.smali
