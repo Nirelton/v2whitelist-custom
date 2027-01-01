@@ -305,3 +305,15 @@ The above are warnings about approaches, not instructions to patch unrelated cod
 - The new cache-sanitizer patch itself passed against the actual decoded 2.2.0 APK. The complete Stage 2A/2D/3/4/5/6/7/8/9 patch chain and Apktool rebuild also succeeded.
 - First Stage 10 CI run: 53107064795. Signing failed because the workflow filename rename updated only the first occurrence; the DEX injection and signing steps still referenced the old Stage 9 filenames. This produced a malformed output path, not a smali/DEX or APK compilation failure.
 - Corrected every remaining Stage 9 output/artifact filename reference to the Stage 10 name. A clean rebuild and launch smoke are required before delivery.
+
+
+## Stage 10 cache sanitizer build result (2027-01-01)
+- Final build run: 53107214093; source commit: 0ca898bd8c33d5a7d3534241401c843e318d81a4; artifact ID: 18388742019; artifact name: `VFU-3.2.0-stage10-cache-sanitizer-test-apk`.
+- Stage 10 patcher passed against the actual decoded immutable VlessForU 2.2.0 APK. It removes only legacy synthetic `__pool__:` IDs from per-source caches and persists each cleaned source list through the original `ServerRepository.persist(subscription, list)` method.
+- Complete patch chain passed: Stage 2A Telegram removal, Stage 2D Yandex fallback, Stage 3 reconnect/probe/TUN guards, Stage 4A warm priority, Stage 5/6 subscriptions and destination assignment, Stage 7 UI/performance, Stage 8 per-source ping persistence, Stage 9 UI and embedded OkHttp ABI correction, Stage 10 cache sanitation.
+- Apktool rebuild succeeded. Retained Stage 2 signing key restored successfully. CI `apksigner verify` and `aapt dump badging` passed. Package `com.vlessforu.vpn.custom`, label `VFU`, versionCode `320`, versionName `3.2.0`.
+- APK size: 44,832,201 bytes. APK SHA-256: `5ceae71fd6d77774e287183d15af350268f95e4eda7a8a5d0e265031a2cd80b6`.
+- Artifact ZIP SHA-256: `5ce2ca7078c2ef57f366d965aa9ae48c4fe79e18f7ed1d11af53aaa7fbc334b3`.
+- Local verified APK: `/mnt/data/VFU-3.2.0-stage10-cache-sanitizer.apk`. APK ZIP integrity check passed locally.
+- Android 15 launch smoke did not run: workflow attempted to launch AVD name `vfu-stage9-smoke` after creating `vfu-stage10-smoke`. This is a workflow naming error, not an app crash. Do not mark LAUNCH. Fix the remaining AVD name reference in the workflow before using its emulator smoke result again.
+- Evidence: BUILT + SIGNED + PACKAGE/VERSION VERIFIED + APK ZIP INTEGRITY VERIFIED. Runtime launch and actual subscription-cache cleanup behavior on the user's Xiaomi Android 16 device remain to be tested.
