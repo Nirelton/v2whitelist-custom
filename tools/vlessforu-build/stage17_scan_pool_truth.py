@@ -346,7 +346,6 @@ for _stage in (
     "stage19_builtin_mode_filter.py",
     "stage20_source_aware_selector.py",
     "stage21_reconnect_guard.py",
-    "stage22_reconnect_discovery.py",
 ):
     _stage_path = _stage_dir / _stage
     if not _stage_path.is_file():
