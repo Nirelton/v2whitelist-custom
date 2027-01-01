@@ -269,16 +269,29 @@ if "AutoModeStore;->isEnabled()Z" not in bbod:
     builtin = builtin[:ba] + bbod + builtin[bb:]
     builtin_path.write_text(builtin, encoding="utf-8")
 
-# Slightly raise concurrent live probes from 9 to 10; validation and timeouts
-# remain unchanged.
+# One-step increase in the existing DNS/Google probe semaphore, capped at 10.
+# The APK baseline can carry 6, 8 or 9 permits depending on the exact retained
+# VlessForU build; identify the SemaphoreImpl initializer rather than guessing.
 tester = find("com/vlessforu/vpn/servers/ServerTester.smali")
 s = tester.read_text(encoding="utf-8")
 clinit = ".method static constructor <clinit>()V"
 ca, cb, cbody = method(s, clinit)
-if "const/16 v1, 0x9" in cbody:
-    cbody = cbody.replace("const/16 v1, 0x9", "const/16 v1, 0xa", 1)
-elif "const/16 v1, 0xa" not in cbody:
-    raise SystemExit("ServerTester native probe permit anchor changed")
+sem_start = cbody.find("new-instance v0, Lkotlinx/coroutines/sync/SemaphoreImpl;")
+sem_end = cbody.find("invoke-direct {v0, v1}, Lkotlinx/coroutines/sync/SemaphoreAndMutexImpl;-><init>(I)V", sem_start)
+if sem_start < 0 or sem_end < 0:
+    raise SystemExit("ServerTester native semaphore initializer changed")
+sem_block = cbody[sem_start:sem_end]
+m = re.search(r"const/(?:4|16) v1, 0x([0-9a-f]+)", sem_block)
+if not m:
+    raise SystemExit("ServerTester native semaphore permit value not found")
+old_permits = int(m.group(1), 16)
+if old_permits < 1 or old_permits > 10:
+    raise SystemExit(f"Unexpected native probe permit count: {old_permits}")
+probe_permits = min(old_permits + 1, 10)
+permit_opcode = "4" if probe_permits <= 7 else "16"
+probe_expected = f"const/{permit_opcode} v1, 0x{probe_permits:x}"
+sem_block = sem_block[:m.start()] + probe_expected + sem_block[m.end():]
+cbody = cbody[:sem_start] + sem_block + cbody[sem_end:]
 s = s[:ca] + cbody + s[cb:]
 tester.write_text(s, encoding="utf-8")
 
@@ -298,5 +311,5 @@ _, _, bbod = method(builtin, bsig)
 assert "AutoModeStore;->isEnabled()Z" in bbod and "return-object p0" in bbod
 s = tester.read_text(encoding="utf-8")
 _, _, cbody = method(s, clinit)
-assert "const/16 v1, 0xa" in cbody
-print("STAGE23_AUTO_MODE_OK: original switch extended to BLACK/WHITE/AUTO; AUTO scans all enabled sources; builtin LTE preference bypassed only in AUTO; native probe permits 9->10")
+assert probe_expected in cbody
+print(f"STAGE23_AUTO_MODE_OK: original switch extended to BLACK/WHITE/AUTO; AUTO scans all enabled sources; builtin LTE preference bypassed only in AUTO; native probe permits {old_permits}->{probe_permits}")
