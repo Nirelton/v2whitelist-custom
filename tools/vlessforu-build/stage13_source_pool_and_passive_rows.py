@@ -103,7 +103,7 @@ repo_path.write_text(repo,encoding="utf-8")
 # remains interactive and is the only control that changes scan inclusion.
 ui_path=find("com/vlessforu/vpn/ui/components/SubscriptionsSheetKt$$ExternalSyntheticLambda0.smali")
 ui=ui_path.read_text(encoding="utf-8")
-ui_sig=".method public final invoke(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"
+ui_sig=".method public final invoke("
 ua,ub,ubody=region(ui,ui_sig)
 click_instructions=[
 "invoke-static/range {v7 .. v12}, Landroidx/compose/foundation/ImageKt;->clickable-oSLSa3U$default(Landroidx/compose/ui/Modifier;ZLjava/lang/String;Landroidx/compose/ui/semantics/Role;Lkotlin/jvm/functions/Function0;I)Landroidx/compose/ui/Modifier;",
@@ -146,7 +146,7 @@ if "ServerRepository;->serversOf(Ljava/lang/String;)Ljava/util/List;" not in ubo
 # D. Redirect the existing full-row click to the same scan-inclusion state as
 # the Switch. The callback is built with this row's subscription ID, not the
 # active-source ID. SubscriptionScanTapRegistry is bound by SubscriptionScanRowUi.
-const_row_click = """    invoke-static/range {v2 .. v10}, Lcom/vlessforu/vpn/ui/components/ModeBarKt;->SubscriptionRow(Lcom/vlessforu/vpn/data/Subscription;ZILkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ILkotlin/jvm/functions/Function0;Landroidx/compose/runtime/GapComposer;I)V"""
+const_row_click = "invoke-static/range {v2 .. v10}, Lcom/vlessforu/vpn/ui/components/ModeBarKt;->SubscriptionRow("
 if const_row_click not in ubody:
     raise SystemExit("SubscriptionRow callsite for full-row tap not found")
 tap_callback = """    invoke-virtual {v2}, Lcom/vlessforu/vpn/data/Subscription;->getId()Ljava/lang/String;
