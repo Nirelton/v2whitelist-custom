@@ -242,6 +242,10 @@ callback.write_text(""".class public final Lcom/vlessforu/vpn/ui/SubscriptionSca
 """,encoding="utf-8")
 
 ui=ui[:ua]+ubody+ui[ub:]
+# The generated lambda is the final method in this class. Preserve its method
+# terminator explicitly because some Apktool builds omit it in the source blob.
+if not ui.rstrip().endswith(".end method"):
+    ui=ui.rstrip()+"\n.end method\n"
 ui_path.write_text(ui,encoding="utf-8")
 
 # Fail closed on all three fixes.
