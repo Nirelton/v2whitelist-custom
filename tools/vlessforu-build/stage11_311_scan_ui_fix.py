@@ -57,7 +57,7 @@ new = """    invoke-virtual {p0}, Lcom/vlessforu/vpn/data/Subscription;->getId()
     const v2, 0x53a1b20a
     xor-int/2addr v0, v2
     invoke-virtual {p1, v0}, Landroidx/compose/runtime/GapComposer;->startReplaceGroup(I)V"""
-if "getId()Ljava/lang/String;" not in body:
+if "String;->hashCode()I" not in body:
     if body.count(old) != 1:
         raise SystemExit("SubscriptionScanRowUi Compose group anchor changed")
     body = body.replace(old, new, 1)
