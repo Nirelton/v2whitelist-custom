@@ -1,4 +1,4 @@
-name: VFU 3.2.0 Stage 10 legacy subscription cache sanitizer
+name: VFU 3.2.0 Stage 11 subscription pool and source UI fix
 
 on:
   push:
@@ -18,6 +18,7 @@ on:
       - "tools/vlessforu-build/patch_subscription_scenario_picker.py"
       - "tools/vlessforu-build/patch_stage5_6_v22.py"
       - "tools/vlessforu-build/stage10_cache_sanitizer.py"
+      - "tools/vlessforu-build/stage11_311_scan_ui_fix.py"
       - "tools/vlessforu-build/patch_stage7_ui_v22.py"
       - "tools/vlessforu-port/stage7_performance.py"
       - "tools/vlessforu-port/PROJECT_3.2.0_PLAN.md"
@@ -245,7 +246,7 @@ jobs:
           timeout 360s "$SDKMANAGER" "emulator" "system-images;android-35;google_apis;x86_64"
           export ANDROID_AVD_HOME="$HOME/.android/avd"
           mkdir -p "$ANDROID_AVD_HOME"
-          echo "no" | "$AVDMANAGER" create avd --force --name vfu-stage10-smoke --package "system-images;android-35;google_apis;x86_64" --device "pixel_2" --path "$ANDROID_AVD_HOME/vfu-stage11-smoke.avd"
+          echo "no" | "$AVDMANAGER" create avd --force --name vfu-stage11-smoke --package "system-images;android-35;google_apis;x86_64" --device "pixel_2" --path "$ANDROID_AVD_HOME/vfu-stage11-smoke.avd"
           if [ -e /dev/kvm ]; then sudo chmod 666 /dev/kvm; fi
           if [ ! -r /dev/kvm ] || [ ! -w /dev/kvm ]; then
             echo "KVM is unavailable; refusing to mark launch smoke as passed" >&2
