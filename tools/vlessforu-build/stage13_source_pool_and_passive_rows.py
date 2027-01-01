@@ -2,6 +2,7 @@
 """Stage 13: scan only the explicit enabled-source pool; source-local UI/counts; passive rows."""
 from pathlib import Path
 import sys
+import re
 
 root=Path(sys.argv[1]).resolve()
 dirs=[p for p in root.iterdir() if p.is_dir() and p.name.startswith("smali")]
@@ -13,6 +14,16 @@ def find(rel):
     if len(hits)!=1:
         raise SystemExit(f"Expected exactly one {rel}; found {hits}")
     return hits[0]
+
+def replace_sequence(body, instructions, replacement):
+    # Smali inserts .line directives between bytecode instructions.
+    parts=[re.escape(x.strip()) for x in instructions]
+    sep=r"\\s*(?:\\.line\\s+\\d+\\s*)*"
+    pattern=sep.join(parts)
+    updated,n=re.subn(pattern,replacement,body,count=1)
+    if n!=1:
+        raise SystemExit(f"Expected one instruction sequence, found {n}: {instructions[0]}")
+    return updated
 
 def region(src,sig):
     a=src.find(sig)
@@ -94,45 +105,43 @@ ui_path=find("com/vlessforu/vpn/ui/components/SubscriptionsSheetKt$$ExternalSynt
 ui=ui_path.read_text(encoding="utf-8")
 ui_sig=".method public final invoke(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"
 ua,ub,ubody=region(ui,ui_sig)
-click="""    invoke-static/range {v7 .. v12}, Landroidx/compose/foundation/ImageKt;->clickable-oSLSa3U$default(Landroidx/compose/ui/Modifier;ZLjava/lang/String;Landroidx/compose/ui/semantics/Role;Lkotlin/jvm/functions/Function0;I)Landroidx/compose/ui/Modifier;
-    move-result-object v2"""
+click_instructions=[
+"invoke-static/range {v7 .. v12}, Landroidx/compose/foundation/ImageKt;->clickable-oSLSa3U$default(Landroidx/compose/ui/Modifier;ZLjava/lang/String;Landroidx/compose/ui/semantics/Role;Lkotlin/jvm/functions/Function0;I)Landroidx/compose/ui/Modifier;",
+"move-result-object v2"
+]
 passive="""    # Subscription cards are display-only; the scan switch remains the control.
     move-object v2, v7"""
-if click in ubody:
-    ubody=ubody.replace(click,passive,1)
-elif "clickable-oSLSa3U$default" in ubody:
-    raise SystemExit("Unexpected subscription row clickable call layout")
+if "clickable-oSLSa3U$default" in ubody:
+    ubody=replace_sequence(ubody,click_instructions,passive)
 elif "Subscription cards are display-only" not in ubody:
     raise SystemExit("Subscription row click call not found")
-# D. Show actual source-local count. The previous branch used f$9 (the active
-# aggregate count) for the active row and stale Subscription.serverCount for
-# other rows. Always resolve exact source ID and count its own server list.
-count_old="""    invoke-virtual {v2}, Lcom/vlessforu/vpn/data/Subscription;->getId()Ljava/lang/String;
-    move-result-object v3
-    iget-object v4, v11, Lcom/vlessforu/vpn/ui/components/SubscriptionsSheetKt$$ExternalSyntheticLambda0;->f$8:Ljava/lang/String;
-    invoke-static {v3, v4}, Lkotlin/jvm/internal/Intrinsics;->areEqual(Ljava/lang/Object;Ljava/lang/Object;)Z
-    move-result v3
-    invoke-virtual {v2}, Lcom/vlessforu/vpn/data/Subscription;->getId()Ljava/lang/String;
-    move-result-object v5
-    invoke-static {v5, v4}, Lkotlin/jvm/internal/Intrinsics;->areEqual(Ljava/lang/Object;Ljava/lang/Object;)Z
-    move-result v4
-    if-eqz v4, :cond_2
-    iget v4, v11, Lcom/vlessforu/vpn/ui/components/SubscriptionsSheetKt$$ExternalSyntheticLambda0;->f$9:I
-    goto :goto_3
-    :cond_2
-    invoke-virtual {v2}, Lcom/vlessforu/vpn/data/Subscription;->getServerCount()I
-    move-result v4
-    :goto_3"""
+
+count_instructions=[
+"invoke-virtual {v2}, Lcom/vlessforu/vpn/data/Subscription;->getId()Ljava/lang/String;",
+"move-result-object v3",
+"iget-object v4, v11, Lcom/vlessforu/vpn/ui/components/SubscriptionsSheetKt$$ExternalSyntheticLambda0;->f$8:Ljava/lang/String;",
+"invoke-static {v3, v4}, Lkotlin/jvm/internal/Intrinsics;->areEqual(Ljava/lang/Object;Ljava/lang/Object;)Z",
+"move-result v3",
+"invoke-virtual {v2}, Lcom/vlessforu/vpn/data/Subscription;->getId()Ljava/lang/String;",
+"move-result-object v5",
+"invoke-static {v5, v4}, Lkotlin/jvm/internal/Intrinsics;->areEqual(Ljava/lang/Object;Ljava/lang/Object;)Z",
+"move-result v4",
+"if-eqz v4, :cond_2",
+"iget v4, v11, Lcom/vlessforu/vpn/ui/components/SubscriptionsSheetKt$$ExternalSyntheticLambda0;->f$9:I",
+"goto :goto_3",
+":cond_2",
+"invoke-virtual {v2}, Lcom/vlessforu/vpn/data/Subscription;->getServerCount()I",
+"move-result v4",
+":goto_3"
+]
 count_new="""    invoke-virtual {v2}, Lcom/vlessforu/vpn/data/Subscription;->getId()Ljava/lang/String;
     move-result-object v3
     invoke-static {v3}, Lcom/vlessforu/vpn/data/ServerRepository;->serversOf(Ljava/lang/String;)Ljava/util/List;
     move-result-object v4
     invoke-interface {v4}, Ljava/util/List;->size()I
     move-result v4"""
-if count_old in ubody:
-    ubody=ubody.replace(count_old,count_new,1)
-elif "ServerRepository;->serversOf(Ljava/lang/String;)Ljava/util/List;" not in ubody:
-    raise SystemExit("Per-subscription count block anchor missing")
+if "ServerRepository;->serversOf(Ljava/lang/String;)Ljava/util/List;" not in ubody:
+    ubody=replace_sequence(ubody,count_instructions,count_new)
 ui=ui[:ua]+ubody+ui[ub:]
 ui_path.write_text(ui,encoding="utf-8")
 
