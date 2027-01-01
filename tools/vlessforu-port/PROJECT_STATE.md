@@ -391,3 +391,10 @@ The above are warnings about approaches, not instructions to patch unrelated cod
 - Workflow now runs Stage 13 after Stage 12 and emits `VFU-3.2.0-stage13-scan-source-ui-fix-test-apk`. Workflow commit: `66cba644eb03cc7fe952d5d57eec9d7beba764cd`.
 - Native crash investigation: extracted arm64 `libgojni.so` from Stage 12 APK. It is a stripped Go 1.27.5 c-shared library embedding `github.com/xtls/xray-core` and `github.com/camerapw/x3core`. The ELF retains `.gopclntab`; Go symbolization maps offset `0x117fa38` to `runtime.timer_create` in `runtime/sys_linux_arm64.s:194`, at the return instruction after the Linux `timer_create` syscall. This establishes that the frame is in Go runtime timer setup, not an Android UI/Compose method. It does NOT identify the cause of the crash without signal/code, registers, complete backtrace, and tombstone memory map. No native-core code was modified based on this incomplete frame.
 - Pending: Stage 13 patch execution, Apktool rebuild, signing, metadata verification, Android 15 launch smoke and artifact hash verification. User-device functional acceptance remains pending.
+
+
+### Stage 13 first CI attempt and workflow-only correction
+- Run `53126330192`: all prior patch stages and the Stage 13 patcher passed, including all fail-closed checks for explicit scan pool, passive subscription cards, source-local counts, and custom/builtin lookup.
+- Workflow then failed at an optional diagnostic `cp` because the synthetic lambda filename contains a doubled dollar sign and the authored path was normalized incorrectly. The actual APK build steps were skipped; no APK was produced in this run.
+- Replaced the fragile literal copy path with a `find -name 'SubscriptionsSheetKt*ExternalSyntheticLambda0.smali'` lookup. Workflow correction commit: `c4d28f142de8c82b89f8d7af90da2d25d55b33bd`.
+- Await the new run. Do not deliver the Stage 13 artifact from failed run `53126330192`.
