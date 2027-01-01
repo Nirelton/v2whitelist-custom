@@ -366,3 +366,15 @@ The above are warnings about approaches, not instructions to patch unrelated cod
 - The second attempt now uses consistent Stage 12 names for the unsigned APK, signed APK, verification input and artifact path (commit `ec87d3d1714f1689901278004cbea2dff39c88c6`).
 - A further workflow audit found the emulator AVD creation name had changed to `vfu-stage12-smoke`, while its directory and launch arguments still retained `vfu-stage11-smoke`. Corrected all remaining AVD name/path references to `vfu-stage12-smoke` in commit `7e772e6f33935b29222cd81981201a5dc417bbcd`.
 - The build from commit `ec87d3d1714f1689901278004cbea2dff39c88c6` may still complete APK signing but has a known emulator naming mismatch. The newest workflow run from `7e772e6f33935b29222cd81981201a5dc417bbcd` is the authoritative run for delivery.
+
+
+### Stage 12 APK completed and verified (2027-01-01)
+- Authoritative workflow run: `53113047757`, head commit `7e772e6f33935b29222cd81981201a5dc417bbcd`, conclusion `success`.
+- Artifact: `VFU-3.2.0-stage12-source-mode-fix-test-apk`, artifact ID `18391280980`.
+- APK: `VFU-3.2.0-stage12-source-mode-fix.apk`; 44,832,201 bytes; SHA-256 `6cad8d74182b376f09d0fd019942ffe6d3515d046b8018542cd86eb0b3468fb4`.
+- Local verified path: `/mnt/data/VFU-3.2.0-stage12-source-mode-fix.apk`.
+- Package/identity verified: `com.vlessforu.vpn.custom`, label `VFU`, versionCode 320, versionName 3.2.0, minSdk 26, targetSdk 35.
+- Signature verified by apksigner: v2=true, v3=true, one signer.
+- Stage 12 patch postflight passed: exact per-ID source list and live BLACK/WHITE assignment filtering.
+- Android 15 emulator launch smoke passed: launcher activity and process observed; no fatal app exception or VerifyError. This is launch-only, not functional subscription testing.
+- User-device acceptance remains pending. Test on Xiaomi Android 16: (1) tap subscription row and inspect its source list; (2) enable builtin and another subscription simultaneously, run WHITE scan and confirm both sources contribute; (3) test the same assignments in BLACK mode.
