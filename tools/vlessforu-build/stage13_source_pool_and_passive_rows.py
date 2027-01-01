@@ -156,8 +156,9 @@ if "ServerRepository;->serversOf(Ljava/lang/String;)Ljava/util/List;" not in ubo
 const_row_click = row_anchor
 if const_row_click not in ubody:
     raise SystemExit("SubscriptionRow callsite for full-row tap not found")
-tap_callback = """    new-instance v38, Lcom/vlessforu/vpn/ui/SubscriptionScanTapCallback;
-    invoke-direct {v38, v2}, Lcom/vlessforu/vpn/ui/SubscriptionScanTapCallback;-><init>(Lcom/vlessforu/vpn/data/Subscription;)V
+tap_callback = """    move-object/from16 v39, v2
+    new-instance v38, Lcom/vlessforu/vpn/ui/SubscriptionScanTapCallback;
+    invoke-direct/range {v38 .. v39}, Lcom/vlessforu/vpn/ui/SubscriptionScanTapCallback;-><init>(Lcom/vlessforu/vpn/data/Subscription;)V
     move-object/from16 v5, v38
 
 """
