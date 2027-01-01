@@ -317,3 +317,13 @@ The above are warnings about approaches, not instructions to patch unrelated cod
 - Local verified APK: `/mnt/data/VFU-3.2.0-stage10-cache-sanitizer.apk`. APK ZIP integrity check passed locally.
 - Android 15 launch smoke did not run: workflow attempted to launch AVD name `vfu-stage9-smoke` after creating `vfu-stage10-smoke`. This is a workflow naming error, not an app crash. Do not mark LAUNCH. Fix the remaining AVD name reference in the workflow before using its emulator smoke result again.
 - Evidence: BUILT + SIGNED + PACKAGE/VERSION VERIFIED + APK ZIP INTEGRITY VERIFIED. Runtime launch and actual subscription-cache cleanup behavior on the user's Xiaomi Android 16 device remain to be tested.
+
+
+## Stage 11: restore 3.1.1 scan semantics and isolate source UI (2027-01-01; build pending)
+- Compared the current 3.2.0 Stage 10 bytecode against the confirmed 3.1.1 patch strategy in `rework/from-user-confirmed-539`.
+- 3.1.1's important rule: the scan entry must synchronously obtain the repository's current merged candidate list; it must not trust a stale list snapshot supplied by the active-subscription UI. Stage 11 applies this at the single `MainViewModel.testPingAll(List)` entry: rebuild the enabled-source pool, then replace the incoming list with `ServerRepository.getUsable()`.
+- Per-subscription scan switches now use a Compose replace-group key derived from the subscription ID, preventing remembered state from being reused across different subscription rows when the active source changes/recomposition occurs.
+- Per-subscription server-list lookup now resolves the requested ID against `getAllSourceSubscriptions()` and loads only that source's own cache. It no longer relies on `getActive()` or the published-list-only `SubscriptionStore.get(id)` path. Builtin and custom sources are resolved by ID; local tunnels remain separate.
+- Existing Stage 10 sanitation remains in place and is applied to every source-local view.
+- Android emulator smoke workflow AVD naming corrected (create path, AVD name, and launch name now agree).
+- Build from immutable VlessForU 2.2.0, complete patch chain, signing, package/version checks and emulator launch smoke are required before delivery.
