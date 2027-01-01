@@ -142,6 +142,98 @@ count_new="""    # v3 is a live Boolean in the surrounding Compose branch. Keep 
     move-result v4"""
 if "ServerRepository;->serversOf(Ljava/lang/String;)Ljava/util/List;" not in ubody:
     ubody=replace_sequence(ubody,count_instructions,count_new)
+
+# D. Redirect the existing full-row click to the same scan-inclusion state as
+# the Switch. The callback is built with this row's subscription ID, not the
+# active-source ID. SubscriptionScanTapRegistry is bound by SubscriptionScanRowUi.
+const_row_click = """    invoke-static/range {v2 .. v10}, Lcom/vlessforu/vpn/ui/components/ModeBarKt;->SubscriptionRow(Lcom/vlessforu/vpn/data/Subscription;ZILkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ILkotlin/jvm/functions/Function0;Landroidx/compose/runtime/GapComposer;I)V"""
+if const_row_click not in ubody:
+    raise SystemExit("SubscriptionRow callsite for full-row tap not found")
+tap_callback = """    invoke-virtual {v2}, Lcom/vlessforu/vpn/data/Subscription;->getId()Ljava/lang/String;
+    move-result-object v39
+    new-instance v38, Lcom/vlessforu/vpn/ui/SubscriptionScanTapCallback;
+    invoke-direct {v38, v39}, Lcom/vlessforu/vpn/ui/SubscriptionScanTapCallback;-><init>(Ljava/lang/String;)V
+    move-object/from16 v5, v38
+
+"""
+ubody=ubody.replace(const_row_click,tap_callback+const_row_click,1)
+ui=ui[:ua]+ubody+ui[ub:]
+
+# E. Bind the Switch's remembered Compose state by subscription ID. The row
+# click callback updates this exact MutableState and the persistent scan flag.
+scan_ui_path=find("com/vlessforu/vpn/ui/SubscriptionScanRowUi.smali")
+scan_ui=scan_ui_path.read_text(encoding="utf-8")
+bind_anchor="    check-cast v1, Landroidx/compose/runtime/MutableState;"
+bind_code="""    check-cast v1, Landroidx/compose/runtime/MutableState;
+    invoke-virtual {p0}, Lcom/vlessforu/vpn/data/Subscription;->getId()Ljava/lang/String;
+    move-result-object v6
+    invoke-static {v6, v1}, Lcom/vlessforu/vpn/ui/SubscriptionScanTapRegistry;->bind(Ljava/lang/String;Landroidx/compose/runtime/MutableState;)V"""
+if "SubscriptionScanTapRegistry;->bind" not in scan_ui:
+    if scan_ui.count(bind_anchor)!=1:
+        raise SystemExit("Switch remembered-state bind anchor not unique")
+    scan_ui=scan_ui.replace(bind_anchor,bind_code,1)
+scan_ui_path.write_text(scan_ui,encoding="utf-8")
+
+# F. Shared registry and Function0 adapter for the row's existing clickable.
+smali_dir=scan_ui_path.parent
+registry=smali_dir/"SubscriptionScanTapRegistry.smali"
+registry.write_text(""".class public final Lcom/vlessforu/vpn/ui/SubscriptionScanTapRegistry;
+.super Ljava/lang/Object;
+.field private static final states:Ljava/util/HashMap;
+.method static constructor <clinit>()V
+    .locals 1
+    new-instance v0, Ljava/util/HashMap;
+    invoke-direct {v0}, Ljava/util/HashMap;-><init>()V
+    sput-object v0, Lcom/vlessforu/vpn/ui/SubscriptionScanTapRegistry;->states:Ljava/util/HashMap;
+    return-void
+.end method
+.method public static bind(Ljava/lang/String;Landroidx/compose/runtime/MutableState;)V
+    .locals 1
+    sget-object v0, Lcom/vlessforu/vpn/ui/SubscriptionScanTapRegistry;->states:Ljava/util/HashMap;
+    invoke-virtual {v0, p0, p1}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+    return-void
+.end method
+.method public static toggle(Ljava/lang/String;)V
+    .locals 3
+    sget-object v0, Lcom/vlessforu/vpn/ui/SubscriptionScanTapRegistry;->states:Ljava/util/HashMap;
+    invoke-virtual {v0, p0}, Ljava/util/HashMap;->get(Ljava/lang/Object;)Ljava/lang/Object;
+    move-result-object v0
+    check-cast v0, Landroidx/compose/runtime/MutableState;
+    if-eqz v0, :tap_done
+    invoke-interface {v0}, Landroidx/compose/runtime/State;->getValue()Ljava/lang/Object;
+    move-result-object v1
+    check-cast v1, Ljava/lang/Boolean;
+    invoke-virtual {v1}, Ljava/lang/Boolean;->booleanValue()Z
+    move-result v1
+    xor-int/lit8 v1, v1, 0x1
+    invoke-static {p0, v1}, Lcom/vlessforu/vpn/data/SubscriptionScanStore;->setEnabled(Ljava/lang/String;Z)V
+    invoke-static {v1}, Ljava/lang/Boolean;->valueOf(Z)Ljava/lang/Boolean;
+    move-result-object v2
+    invoke-interface {v0, v2}, Landroidx/compose/runtime/MutableState;->setValue(Ljava/lang/Object;)V
+    :tap_done
+    return-void
+.end method
+""",encoding="utf-8")
+callback=smali_dir/"SubscriptionScanTapCallback.smali"
+callback.write_text(""".class public final Lcom/vlessforu/vpn/ui/SubscriptionScanTapCallback;
+.super Ljava/lang/Object;
+.implements Lkotlin/jvm/functions/Function0;
+.field private final subscriptionId:Ljava/lang/String;
+.method public constructor <init>(Ljava/lang/String;)V
+    .locals 0
+    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+    iput-object p1, p0, Lcom/vlessforu/vpn/ui/SubscriptionScanTapCallback;->subscriptionId:Ljava/lang/String;
+    return-void
+.end method
+.method public final invoke()Ljava/lang/Object;
+    .locals 1
+    iget-object v0, p0, Lcom/vlessforu/vpn/ui/SubscriptionScanTapCallback;->subscriptionId:Ljava/lang/String;
+    invoke-static {v0}, Lcom/vlessforu/vpn/ui/SubscriptionScanTapRegistry;->toggle(Ljava/lang/String;)V
+    sget-object v0, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;
+    return-object v0
+.end method
+""",encoding="utf-8")
+
 ui=ui[:ua]+ubody+ui[ub:]
 ui_path.write_text(ui,encoding="utf-8")
 
@@ -160,11 +252,12 @@ for forbidden in ("SubscriptionStore;->getActive()","SubscriptionStore;->get(Lja
     assert forbidden not in source_view
 ui=ui_path.read_text(encoding="utf-8")
 _,_,row=region(ui,ui_sig)
-assert "clickable-oSLSa3U$default" not in row
-assert "move-object v2, v7" in row
 assert "ServerRepository;->serversOf(Ljava/lang/String;)Ljava/util/List;" in row
 assert "move-result-object v39" in row
-assert "move-result-object v3" in row  # existing Compose Boolean flow remains intact
+assert "move-result v3" in row  # existing Compose Boolean flow remains intact
+assert "SubscriptionScanTapCallback;-><init>(Ljava/lang/String;)V" in row
+assert "SubscriptionScanTapRegistry;->bind" in scan_ui_path.read_text(encoding="utf-8")
+assert "SubscriptionScanTapRegistry;->toggle" in callback.read_text(encoding="utf-8")
 assert "Subscription;->getServerCount()I" not in row
 assert "f$9:I" not in row
-print("STAGE14_OK: scan uses enabled-source pool only; subscription rows passive; exact per-source server counts; custom and builtin views resolve by source ID")
+print("STAGE15_OK: enabled-source scan pool; exact per-source counts; full subscription-row tap and Switch share one Compose state; custom and builtin sources resolve by ID")
