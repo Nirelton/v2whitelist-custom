@@ -32,22 +32,23 @@ def region(src,sig):
         raise SystemExit(f"Missing method {sig}")
     return a,b,src[a:b]
 
-# A. Do not feed getUsable() into the subscription scan: it joins _own (the
-# currently active source) with _servers (the aggregate pool). That re-injects
-# the active subscription and can make it dominate scan order/counts. Use only
-# the explicit pool built from enabled source subscriptions.
+# A. Restore the exact VFU 3.1.1 scan entry semantics: rebuild the aggregate
+# source pool synchronously, then read getUsable(). This preserves the repository
+# flow consumed by the scanner instead of bypassing it with a second source read.
 main_path=find("com/vlessforu/vpn/ui/MainViewModel.smali")
 main=main_path.read_text(encoding="utf-8")
 scan_sig=".method public final testPingAll(Ljava/util/List;)V"
 a,b,body=region(main,scan_sig)
-old="""    invoke-static {}, Lcom/vlessforu/vpn/data/ServerRepository;->getUsable()Ljava/util/List;
+direct="""    invoke-static {}, Lcom/vlessforu/vpn/data/ServerRepository;->getAllSubscriptionServers()Ljava/util/List;
     move-result-object p1"""
-new="""    invoke-static {}, Lcom/vlessforu/vpn/data/ServerRepository;->getAllSubscriptionServers()Ljava/util/List;
+stable="""    invoke-static {}, Lcom/vlessforu/vpn/data/ServerRepository;->getUsable()Ljava/util/List;
     move-result-object p1"""
-if old in body:
-    body=body.replace(old,new,1)
-elif "getAllSubscriptionServers()Ljava/util/List;" not in body:
-    raise SystemExit("testPingAll pool input anchor missing")
+if direct in body:
+    body=body.replace(direct,stable,1)
+elif stable not in body:
+    raise SystemExit("testPingAll scan input anchor missing")
+if "rebuildScanPool()V" not in body:
+    body=body.replace(scan_sig+"\n    .locals 3",scan_sig+"\n    .locals 3\n    invoke-static {}, Lcom/vlessforu/vpn/data/ServerRepository;->rebuildScanPool()V",1)
 main=main[:a]+body+main[b:]
 main_path.write_text(main,encoding="utf-8")
 
@@ -277,4 +278,4 @@ assert "SubscriptionScanTapRegistry;->bind" in scan_ui_path.read_text(encoding="
 assert "SubscriptionScanTapRegistry;->toggle" in callback.read_text(encoding="utf-8")
 assert "Subscription;->getServerCount()I" not in row
 assert "f$9:I" not in row
-print("STAGE15_OK: enabled-source scan pool; exact per-source counts; full subscription-row tap and Switch share one Compose state; custom and builtin sources resolve by ID")
+print("STAGE16_OK: 3.1.1 scan input restored through getUsable after fresh pool rebuild; exact per-source counts; row tap and Switch share state")
