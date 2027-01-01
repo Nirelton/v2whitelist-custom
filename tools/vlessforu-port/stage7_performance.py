@@ -103,16 +103,20 @@ elif stable not in cl:
     raise SystemExit("Retry array is neither 0/2/4 nor 0/5/10 seconds")
 p.write_text(s,encoding="utf-8")
 
-# Restore the known probe semaphore to 9; 12 was an unmeasured mobile-network guess.
+# Keep native Go/JNI probe fan-out conservative. The Android crash reports
+# point into Go runtime timer creation; four concurrent native probes reduce
+# thread/timer pressure while keeping batch scanning enabled.
 tp=root/"smali/com/vlessforu/vpn/servers/ServerTester.smali"
 ts=tp.read_text(encoding="utf-8")
 ta=ts.find(".method static constructor <clinit>()V"); tb=ts.find(".end method",ta)
 if ta<0 or tb<0: raise SystemExit("ServerTester clinit missing")
 tcl=ts[ta:tb]
 if "    const/16 v1, 0xc" in tcl:
-    tcl=tcl.replace("    const/16 v1, 0xc","    const/16 v1, 0x9",1)
-elif "    const/16 v1, 0x9" not in tcl:
-    raise SystemExit("Expected probe semaphore value 9 or 12")
+    tcl=tcl.replace("    const/16 v1, 0xc","    const/16 v1, 0x4",1)
+elif "    const/16 v1, 0x9" in tcl:
+    tcl=tcl.replace("    const/16 v1, 0x9","    const/16 v1, 0x4",1)
+elif "    const/16 v1, 0x4" not in tcl:
+    raise SystemExit("Expected probe semaphore value 4, 9 or 12")
 ts=ts[:ta]+tcl+ts[tb:]
 tp.write_text(ts,encoding="utf-8")
 
@@ -128,5 +132,5 @@ a=s.find(".method static constructor <clinit>()V"); b=s.find(".end method",a)
 assert stable in s[a:b] and fast not in s[a:b]
 ts=tp.read_text(encoding="utf-8")
 ta=ts.find(".method static constructor <clinit>()V"); tb=ts.find(".end method",ta)
-assert "const/16 v1, 0x9" in ts[ta:tb] and "const/16 v1, 0xc" not in ts[ta:tb]
-print("STAGE8_PERFORMANCE_OK: warm shortlist 4->8; legacy 3.1.c warm IDs mapped; history TTL 6h->24h; retry 0/5/10s; probe concurrency 9; probe deadlines unchanged")
+assert "const/16 v1, 0x4" in ts[ta:tb] and "const/16 v1, 0x9" not in ts[ta:tb] and "const/16 v1, 0xc" not in ts[ta:tb]
+print("STAGE8_PERFORMANCE_OK: warm shortlist 4->8; legacy 3.1.c warm IDs mapped; history TTL 6h->24h; retry 0/5/10s; native probe concurrency 4; probe deadlines unchanged")
