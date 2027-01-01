@@ -1,4 +1,4 @@
-name: VFU 3.2.0 Stage 12 source isolation and live whitelist filter fix
+name: VFU 3.2.0 Stage 13 isolated scan pool and subscription UI fix
 
 on:
   push:
@@ -20,6 +20,7 @@ on:
       - "tools/vlessforu-build/stage10_cache_sanitizer.py"
       - "tools/vlessforu-build/stage11_311_scan_ui_fix.py"
       - "tools/vlessforu-build/stage12_source_and_mode_fix.py"
+      - "tools/vlessforu-build/stage13_source_pool_and_passive_rows.py"
       - "tools/vlessforu-build/patch_stage7_ui_v22.py"
       - "tools/vlessforu-port/stage7_performance.py"
       - "tools/vlessforu-port/PROJECT_3.2.0_PLAN.md"
@@ -199,6 +200,17 @@ jobs:
           cp work/decoded/smali/com/vlessforu/vpn/data/ServerRepository.smali reports/STAGE12_ServerRepository.smali
           cp work/decoded/smali/com/vlessforu/vpn/data/SubscriptionFilterStore.smali reports/STAGE12_SubscriptionFilterStore.smali
 
+      - name: Apply Stage 13 isolated scan pool and passive subscription rows
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile tools/vlessforu-build/stage13_source_pool_and_passive_rows.py
+          python3 tools/vlessforu-build/stage13_source_pool_and_passive_rows.py work/decoded | tee reports/STAGE13_SOURCE_POOL_UI.txt
+          grep -F "STAGE13_OK:" reports/STAGE13_SOURCE_POOL_UI.txt
+          cp work/decoded/smali/com/vlessforu/vpn/data/ServerRepository.smali reports/STAGE13_ServerRepository.smali
+          cp work/decoded/smali/com/vlessforu/vpn/ui/MainViewModel.smali reports/STAGE13_MainViewModel.smali
+          cp 'work/decoded/smali/com/vlessforu/vpn/ui/components/SubscriptionsSheetKt$ExternalSyntheticLambda0.smali' reports/STAGE13_SubscriptionsSheetRow.smali
+
       - name: Optimize warm-start and failover timing
         shell: bash
         run: |
@@ -219,10 +231,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          java -jar tools/apktool.jar b work/decoded -o out/VFU-3.2.0-stage12-source-mode-fix-unsigned.apk
-          (cd work && zip -q ../out/VFU-3.2.0-stage12-source-mode-fix-unsigned.apk classes2.dex)
-          unzip -l out/VFU-3.2.0-stage12-source-mode-fix-unsigned.apk | grep -F 'classes2.dex'
-          sha256sum out/VFU-3.2.0-stage12-source-mode-fix-unsigned.apk > reports/UNSIGNED_SHA256.txt
+          java -jar tools/apktool.jar b work/decoded -o out/VFU-3.2.0-stage13-scan-source-ui-fix-unsigned.apk
+          (cd work && zip -q ../out/VFU-3.2.0-stage13-scan-source-ui-fix-unsigned.apk classes2.dex)
+          unzip -l out/VFU-3.2.0-stage13-scan-source-ui-fix-unsigned.apk | grep -F 'classes2.dex'
+          sha256sum out/VFU-3.2.0-stage13-scan-source-ui-fix-unsigned.apk > reports/UNSIGNED_SHA256.txt
       - name: Restore retained Stage 2 signing key
         env:
           GH_TOKEN: ${{ github.token }}
@@ -237,13 +249,13 @@ jobs:
         run: |
           set -euo pipefail
           SDK_ROOT="$ANDROID_SDK_ROOT"
-          "$SDK_ROOT/build-tools/35.0.0/apksigner" sign --ks work/vfu-test.keystore --ks-key-alias vfu --ks-pass pass:android --key-pass pass:android --out out/VFU-3.2.0-stage12-source-mode-fix.apk out/VFU-3.2.0-stage12-source-mode-fix-unsigned.apk
-          "$SDK_ROOT/build-tools/35.0.0/apksigner" verify --verbose out/VFU-3.2.0-stage12-source-mode-fix.apk
-          "$SDK_ROOT/build-tools/35.0.0/aapt" dump badging out/VFU-3.2.0-stage12-source-mode-fix.apk > reports/APK_BADGING.txt
+          "$SDK_ROOT/build-tools/35.0.0/apksigner" sign --ks work/vfu-test.keystore --ks-key-alias vfu --ks-pass pass:android --key-pass pass:android --out out/VFU-3.2.0-stage13-scan-source-ui-fix.apk out/VFU-3.2.0-stage13-scan-source-ui-fix-unsigned.apk
+          "$SDK_ROOT/build-tools/35.0.0/apksigner" verify --verbose out/VFU-3.2.0-stage13-scan-source-ui-fix.apk
+          "$SDK_ROOT/build-tools/35.0.0/aapt" dump badging out/VFU-3.2.0-stage13-scan-source-ui-fix.apk > reports/APK_BADGING.txt
           grep -F "package: name='com.vlessforu.vpn.custom' versionCode='320' versionName='3.2.0'" reports/APK_BADGING.txt
           grep -F "application-label:'VFU'" reports/APK_BADGING.txt
-          sha256sum out/VFU-3.2.0-stage12-source-mode-fix.apk > reports/SIGNED_SHA256.txt
-          stat -c '%n %s bytes' out/VFU-3.2.0-stage12-source-mode-fix.apk > reports/APK_SIZE.txt
+          sha256sum out/VFU-3.2.0-stage13-scan-source-ui-fix.apk > reports/SIGNED_SHA256.txt
+          stat -c '%n %s bytes' out/VFU-3.2.0-stage13-scan-source-ui-fix.apk > reports/APK_SIZE.txt
       - name: Android 15 runtime launch smoke test
         shell: bash
         run: |
@@ -257,14 +269,14 @@ jobs:
           timeout 360s "$SDKMANAGER" "emulator" "system-images;android-35;google_apis;x86_64"
           export ANDROID_AVD_HOME="$HOME/.android/avd"
           mkdir -p "$ANDROID_AVD_HOME"
-          echo "no" | "$AVDMANAGER" create avd --force --name vfu-stage12-smoke --package "system-images;android-35;google_apis;x86_64" --device "pixel_2" --path "$ANDROID_AVD_HOME/vfu-stage12-smoke.avd"
+          echo "no" | "$AVDMANAGER" create avd --force --name vfu-stage13-smoke --package "system-images;android-35;google_apis;x86_64" --device "pixel_2" --path "$ANDROID_AVD_HOME/vfu-stage13-smoke.avd"
           if [ -e /dev/kvm ]; then sudo chmod 666 /dev/kvm; fi
           if [ ! -r /dev/kvm ] || [ ! -w /dev/kvm ]; then
             echo "KVM is unavailable; refusing to mark launch smoke as passed" >&2
             ls -l /dev/kvm >&2 || true
             exit 1
           fi
-          "$ANDROID_SDK_ROOT/emulator/emulator" -avd vfu-stage12-smoke -accel on -no-metrics -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 2048 -cores 2 > reports/EMULATOR.log 2>&1 &
+          "$ANDROID_SDK_ROOT/emulator/emulator" -avd vfu-stage13-smoke -accel on -no-metrics -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 2048 -cores 2 > reports/EMULATOR.log 2>&1 &
           if ! timeout 120s adb wait-for-device; then
             cat reports/EMULATOR.log >&2 || true
             exit 1
@@ -275,7 +287,7 @@ jobs:
             sleep 2
           done
           [ "$(adb shell getprop sys.boot_completed | tr -d '\\r')" = "1" ] || { cat reports/EMULATOR.log; exit 1; }
-          adb install -r out/VFU-3.2.0-stage12-source-mode-fix.apk
+          adb install -r out/VFU-3.2.0-stage13-scan-source-ui-fix.apk
           adb logcat -c
           adb shell monkey -p com.vlessforu.vpn.custom -c android.intent.category.LAUNCHER 1
           sleep 20
@@ -293,9 +305,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: VFU-3.2.0-stage12-source-mode-fix-test-apk
+          name: VFU-3.2.0-stage13-scan-source-ui-fix-test-apk
           path: |
-            out/VFU-3.2.0-stage12-source-mode-fix.apk
+            out/VFU-3.2.0-stage13-scan-source-ui-fix.apk
             reports/
           compression-level: 6
           retention-days: 30
