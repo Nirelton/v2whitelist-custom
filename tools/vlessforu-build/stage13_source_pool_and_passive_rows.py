@@ -138,9 +138,9 @@ count_new="""    # v3 is a live Boolean in the surrounding Compose branch. Keep 
     # temporary source ID/list in the otherwise-unused v39 to preserve its type.
     invoke-virtual {v2}, Lcom/vlessforu/vpn/data/Subscription;->getId()Ljava/lang/String;
     move-result-object v39
-    invoke-static {v39}, Lcom/vlessforu/vpn/data/ServerRepository;->serversOf(Ljava/lang/String;)Ljava/util/List;
+    invoke-static/range {v39 .. v39}, Lcom/vlessforu/vpn/data/ServerRepository;->serversOf(Ljava/lang/String;)Ljava/util/List;
     move-result-object v39
-    invoke-interface {v39}, Ljava/util/List;->size()I
+    invoke-interface/range {v39 .. v39}, Ljava/util/List;->size()I
     move-result v4"""
 if "ServerRepository;->serversOf(Ljava/lang/String;)Ljava/util/List;" not in ubody:
     ubody=replace_sequence(ubody,count_instructions,count_new)
