@@ -134,11 +134,13 @@ count_instructions=[
 "move-result v4",
 ":goto_3"
 ]
-count_new="""    invoke-virtual {v2}, Lcom/vlessforu/vpn/data/Subscription;->getId()Ljava/lang/String;
-    move-result-object v3
-    invoke-static {v3}, Lcom/vlessforu/vpn/data/ServerRepository;->serversOf(Ljava/lang/String;)Ljava/util/List;
-    move-result-object v4
-    invoke-interface {v4}, Ljava/util/List;->size()I
+count_new="""    # v3 is a live Boolean in the surrounding Compose branch. Keep the
+    # temporary source ID/list in the otherwise-unused v39 to preserve its type.
+    invoke-virtual {v2}, Lcom/vlessforu/vpn/data/Subscription;->getId()Ljava/lang/String;
+    move-result-object v39
+    invoke-static {v39}, Lcom/vlessforu/vpn/data/ServerRepository;->serversOf(Ljava/lang/String;)Ljava/util/List;
+    move-result-object v39
+    invoke-interface {v39}, Ljava/util/List;->size()I
     move-result v4"""
 if "ServerRepository;->serversOf(Ljava/lang/String;)Ljava/util/List;" not in ubody:
     ubody=replace_sequence(ubody,count_instructions,count_new)
@@ -163,6 +165,8 @@ _,_,row=region(ui,ui_sig)
 assert "clickable-oSLSa3U$default" not in row
 assert "move-object v2, v7" in row
 assert "ServerRepository;->serversOf(Ljava/lang/String;)Ljava/util/List;" in row
+assert "move-result-object v39" in row
+assert "move-result-object v3" in row  # existing Compose Boolean flow remains intact
 assert "Subscription;->getServerCount()I" not in row
 assert "f$9:I" not in row
 print("STAGE13_OK: scan uses enabled-source pool only; subscription rows passive; exact per-source server counts; custom and builtin views resolve by source ID")
