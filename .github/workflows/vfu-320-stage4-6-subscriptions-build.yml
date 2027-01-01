@@ -207,6 +207,7 @@ jobs:
           grep -F "STAGE12_SOURCE_AND_MODE_OK:" reports/STAGE12_SOURCE_AND_MODE.txt
           cp work/decoded/smali/com/vlessforu/vpn/data/ServerRepository.smali reports/STAGE12_ServerRepository.smali
           cp work/decoded/smali/com/vlessforu/vpn/data/SubscriptionFilterStore.smali reports/STAGE12_SubscriptionFilterStore.smali
+          cp work/decoded/smali/com/vlessforu/vpn/data/SubscriptionFilterStore.smali reports/source-v22/smali/com/vlessforu/vpn/data/SubscriptionFilterStore.smali
 
       - name: Apply Stage 16 restore 3.1.1 scan input and passive subscription rows
         shell: bash
