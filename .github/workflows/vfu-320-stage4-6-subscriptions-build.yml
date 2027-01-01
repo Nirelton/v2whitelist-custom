@@ -22,6 +22,7 @@ on:
       - "tools/vlessforu-build/stage12_source_and_mode_fix.py"
       - "tools/vlessforu-build/stage13_source_pool_and_passive_rows.py"
       - "tools/vlessforu-build/stage17_scan_pool_truth.py"
+      - "tools/vlessforu-build/stage22_reconnect_discovery.py"
       - "tools/vlessforu-build/patch_stage7_ui_v22.py"
       - "tools/vlessforu-port/stage7_performance.py"
       - "tools/vlessforu-port/PROJECT_3.2.0_PLAN.md"
@@ -229,6 +230,13 @@ jobs:
           set -euo pipefail
           python3 tools/vlessforu-port/stage7_performance.py work/decoded | tee reports/STAGE8_PERFORMANCE.txt
           grep -F "STAGE8_PERFORMANCE_OK:" reports/STAGE8_PERFORMANCE.txt
+      - name: Apply Stage 22 reconnect discovery optimization
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile tools/vlessforu-build/stage22_reconnect_discovery.py
+          python3 tools/vlessforu-build/stage22_reconnect_discovery.py work/decoded | tee reports/STAGE22_RECONNECT_DISCOVERY.txt
+          grep -F "STAGE22_RECONNECT_DISCOVERY_OK:" reports/STAGE22_RECONNECT_DISCOVERY.txt
       - name: Compile legacy CAPTCHA WebView helper
         shell: bash
         run: |
