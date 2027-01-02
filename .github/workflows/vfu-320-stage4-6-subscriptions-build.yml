@@ -255,9 +255,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 -m py_compile tools/vlessforu-build/stage24_test_segment.py
-          python3 tools/vlessforu-build/stage24_test_segment.py work/decoded | tee reports/STAGE24_TEST_SEGMENT.txt
-          grep -F "STAGE24_TEST_SEGMENT_OK:" reports/STAGE24_TEST_SEGMENT.txt
+          python3 -m py_compile tools/vlessforu-build/stage25_spacer_segment.py
+          python3 tools/vlessforu-build/stage25_spacer_segment.py work/decoded | tee reports/STAGE25_SPACER_SEGMENT.txt
+          grep -F "STAGE25_SPACER_OK:" reports/STAGE25_SPACER_SEGMENT.txt
       - name: Compile legacy CAPTCHA WebView helper
         shell: bash
         run: |
