@@ -218,7 +218,13 @@ if "TextFieldScrollKt" not in text_desc: raise SystemExit("Unexpected TextFieldS
 # Add an instance bridge on the synthetic lambda. It reads f$3 in its own
 # low-register frame, so the shared invoke() method's register allocation stays untouched.
 invoke_sig=".method public final invoke(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"
-if invoke_sig not in t: raise SystemExit("TextFieldScroll invoke method not found")
+ia,ib,invoke_body=region(t,invoke_sig)
+if invoke_body.count(".locals 65")!=1: raise SystemExit("Expected TextFieldScroll invoke locals=65 exactly once")
+# The original invoke body reuses p0 as a ComposeUiNode setter. Preserve the
+# lambda receiver in a fresh local and stage composer/int in adjacent registers.
+invoke_body=invoke_body.replace(".locals 65",".locals 68",1)
+invoke_body=invoke_body.replace(".locals 68",".locals 68\n    move-object/from16 v65, p0",1)
+t=t[:ia]+invoke_body+t[ib:]
 bridge_sig=".method public final renderAutoSegment(Landroidx/compose/runtime/GapComposer;I)V"
 if bridge_sig in t: raise SystemExit("renderAutoSegment bridge already exists")
 bridge = """
@@ -248,7 +254,9 @@ insert = """    invoke-virtual {v5, v8}, Landroidx/compose/runtime/GapComposer;-
 
     # Stage26: third equal-weight AUTO segment, still inside the original Row.
     const/16 v6, 0x30
-    invoke-virtual/range {p0 .. p2}, __TEXT_DESC__->renderAutoSegment(Landroidx/compose/runtime/GapComposer;I)V
+    move-object/from16 v66, p1
+    move/from16 v67, p2
+    invoke-virtual/range {v65 .. v67}, __TEXT_DESC__->renderAutoSegment(Landroidx/compose/runtime/GapComposer;I)V
 
     .line 1686"""
 insert=insert.replace("__TEXT_DESC__",text_desc)
@@ -264,10 +272,10 @@ t=text_path.read_text(encoding="utf-8")
 assert "0x40400000    # 3.0f" in t
 assert t.index("renderAutoSegment(Landroidx/compose/runtime/GapComposer;I)V") < t.index(":goto_19")
 assert "ModeAutoSegment;->Content" in t
-assert ".locals 66" not in t
+assert ".locals 68" in t
 assert f"iget-object v0, p0, {text_desc}->f$3:Ljava/lang/Object;" in t
 assert "renderAutoSegment(Landroidx/compose/runtime/GapComposer;I)V" in t
-assert "invoke-virtual/range {p0 .. p2}" in t
+assert "invoke-virtual/range {v65 .. v67}" in t
 assert "ModeAutoClick" in auto.read_text(encoding="utf-8")
 assert "AUTO_MODE_ENABLED" in store.read_text(encoding="utf-8")
 assert "ModeSelectionStore;->isAutoMode()Z" in region(filter_path.read_text(encoding="utf-8"),".method public static shouldInclude(Lcom/vlessforu/vpn/data/Subscription;)Z")[2]
