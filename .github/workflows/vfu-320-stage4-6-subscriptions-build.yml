@@ -394,9 +394,14 @@ jobs:
               tap_match(lambda t:t.strip().lower() in ("allow","don't allow","don’t allow"))
               time.sleep(3)
           root,data=dump()
-          open("reports/ONBOARDING_UI.xml","w").write(data)
+          open("reports/MAIN_SCREEN_UI.xml","w").write(data)
+          if root is not None and any("switch server" in " ".join(n.attrib.get("text","").replace("\\xa0"," ").split()).lower() for n in root.iter("node")):
+              tap_match(lambda t:" ".join(t.replace("\\xa0"," ").split()).lower()=="switch server")
+              time.sleep(3)
+              root,data=dump()
+          open("reports/SERVER_SELECTION_UI.xml","w").write(data)
           if root is not None:
-              print("ONBOARDING_FINAL_TEXTS",[n.attrib.get("text","") for n in root.iter("node") if n.attrib.get("text","").strip()])
+              print("SERVER_SELECTION_FINAL_TEXTS",[n.attrib.get("text","") for n in root.iter("node") if n.attrib.get("text","").strip()])
           PY
           adb shell dumpsys activity activities > reports/ACTIVITY_STACK.txt
           adb logcat -d -v threadtime > reports/ANDROID_RUNTIME_SMOKE.log
