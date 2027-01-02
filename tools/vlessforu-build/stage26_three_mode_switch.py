@@ -114,7 +114,7 @@ body=body.replace(anchor,"""    invoke-static {}, Lcom/vlessforu/vpn/data/ModeSe
     :mode_not_auto
     if-eqz v0, :cond_3""",1)
 call_anchor="    invoke-direct {v8, v2, v0, v1}, Lcom/vlessforu/vpn/servers/ServerTester$$ExternalSyntheticLambda1;-><init>(Landroidx/compose/runtime/State;ZLkotlin/jvm/functions/Function1;)V"
-call_replacement="""    new-instance v9, Lcom/vlessforu/vpn/ui/components/ModeNormalCallback
+call_replacement="""    new-instance v9, Lcom/vlessforu/vpn/ui/components/ModeNormalCallback;
     invoke-direct {v9, v1}, Lcom/vlessforu/vpn/ui/components/ModeNormalCallback;-><init>(Lkotlin/jvm/functions/Function1;)V
     invoke-direct {v8, v2, v0, v9}, Lcom/vlessforu/vpn/servers/ServerTester$$ExternalSyntheticLambda1;-><init>(Landroidx/compose/runtime/State;ZLkotlin/jvm/functions/Function1;)V"""
 if body.count(call_anchor)!=1: raise SystemExit("ModeToggleSwitch callback call anchor not unique")
