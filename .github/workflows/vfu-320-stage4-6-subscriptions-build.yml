@@ -365,12 +365,28 @@ jobs:
               time.sleep(2)
           root,data=dump()
           if root is not None and any("cloudflare warp terms" in " ".join(n.attrib.get("text","").replace("\\xa0"," ").split()).lower() for n in root.iter("node")):
-              # Checkbox glyph is left of the label; tapping label text does not toggle it.
-              subprocess.run(["adb","shell","input","tap","240","1095"],check=False)
-              print("ONBOARDING_TAP_WARP_CHECKBOX",(240,1095))
+              open("reports/WARP_CONSENT_BEFORE.xml","w").write(data)
+              checkbox=None
+              for node in root.iter("node"):
+                  if node.attrib.get("checkable","false").lower()=="true":
+                      checkbox=node
+                      break
+              if checkbox is None:
+                  raise SystemExit("WARP consent checkbox semantics node not found")
+              m=re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]",checkbox.attrib.get("bounds",""))
+              if not m: raise SystemExit("WARP checkbox bounds missing: "+repr(checkbox.attrib))
+              x1,y1,x2,y2=map(int,m.groups())
+              cx,cy=(x1+x2)//2,(y1+y2)//2
+              print("WARP_CHECKBOX_BEFORE",checkbox.attrib)
+              subprocess.run(["adb","shell","input","tap",str(cx),str(cy)],check=False)
               time.sleep(1)
-              subprocess.run(["adb","shell","input","tap","540","1492"],check=False)
-              print("ONBOARDING_TAP_CONTINUE",(540,1492))
+              root,data=dump()
+              open("reports/WARP_CONSENT_AFTER.xml","w").write(data)
+              states=[n.attrib.get("checked","false") for n in root.iter("node") if n.attrib.get("checkable","false").lower()=="true"] if root is not None else []
+              print("WARP_CHECKBOX_STATES_AFTER",states)
+              if "true" not in [v.lower() for v in states]:
+                  raise SystemExit("WARP checkbox did not become checked")
+              tap_match(lambda t:t.strip().lower()=="continue")
               time.sleep(8)
           root,data=dump()
           open("reports/ONBOARDING_UI.xml","w").write(data)
