@@ -244,7 +244,9 @@ insert = """    invoke-virtual {v5, v8}, Landroidx/compose/runtime/GapComposer;-
 
     # Stage26: third equal-weight AUTO segment, still inside the original Row.
     const/16 v6, 0x30
-    invoke-static {v39, v5, v6}, Lcom/vlessforu/vpn/ui/components/ModeAutoSegment;->Content(Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/GapComposer;I)V
+    move-object/from16 v40, v5
+    move/from16 v41, v6
+    invoke-static/range {v39 .. v41}, Lcom/vlessforu/vpn/ui/components/ModeAutoSegment;->Content(Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/GapComposer;I)V
 
     .line 1686"""
 insert=insert.replace("__TEXT_DESC__",text_desc)
@@ -262,7 +264,7 @@ assert t.index("ModeAutoSegment;->Content") < t.index(":goto_19")
 assert "ModeAutoSegment;->Content" in t
 assert ".locals 68" not in t
 assert ".locals 65" in t
-assert "invoke-static {v39, v5, v6}, Lcom/vlessforu/vpn/ui/components/ModeAutoSegment;->Content" in t
+assert "invoke-static/range {v39 .. v41}, Lcom/vlessforu/vpn/ui/components/ModeAutoSegment;->Content" in t
 assert "ModeAutoClick" in auto.read_text(encoding="utf-8")
 assert "AUTO_MODE_ENABLED" in store.read_text(encoding="utf-8")
 assert "ModeSelectionStore;->isAutoMode()Z" in region(filter_path.read_text(encoding="utf-8"),".method public static shouldInclude(Lcom/vlessforu/vpn/data/Subscription;)Z")[2]
