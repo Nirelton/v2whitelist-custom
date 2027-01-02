@@ -215,16 +215,22 @@ text_path=find("androidx/compose/foundation/text/TextFieldScrollKt"+dollar+dolla
 t=text_path.read_text(encoding="utf-8")
 text_desc=next(line.split()[-1] for line in t.splitlines() if line.startswith(".class "))
 if "TextFieldScrollKt" not in text_desc: raise SystemExit("Unexpected TextFieldScroll class descriptor: "+text_desc)
-# The shared synthetic lambda also serves TextFields. Keep the captured callback live
-# in a fresh local instead of reusing v14, which is repurposed as a wide constant.
+# Add an instance bridge on the synthetic lambda. It reads f$3 in its own
+# low-register frame, so the shared invoke() method's register allocation stays untouched.
 invoke_sig=".method public final invoke(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"
-ia=t.find(invoke_sig)
-ib=t.find(".end method",ia)
-if ia<0 or ib<0: raise SystemExit("TextFieldScroll invoke method not found")
-invoke_body=t[ia:ib]
-if invoke_body.count(".locals 65")!=1: raise SystemExit("Expected invoke locals=65 exactly once")
-invoke_body=invoke_body.replace(".locals 65",".locals 66",1)
-t=t[:ia]+invoke_body+t[ib:]
+if invoke_sig not in t: raise SystemExit("TextFieldScroll invoke method not found")
+bridge_sig=".method public final renderAutoSegment(Landroidx/compose/runtime/GapComposer;I)V"
+if bridge_sig in t: raise SystemExit("renderAutoSegment bridge already exists")
+bridge = """
+.method public final renderAutoSegment(Landroidx/compose/runtime/GapComposer;I)V
+    .locals 1
+    iget-object v0, p0, __TEXT_DESC__->f$3:Ljava/lang/Object;
+    check-cast v0, Lkotlin/jvm/functions/Function1;
+    invoke-static {v0, p1, p2}, Lcom/vlessforu/vpn/ui/components/ModeAutoSegment;->Content(Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/GapComposer;I)V
+    return-void
+.end method
+""".replace("__TEXT_DESC__", text_desc)
+t += "\\n" + bridge
 if t.count("div-float/2addr v0, v6")!=1: raise SystemExit("Thumb width calculation anchor not unique")
 t=t.replace("    const/high16 v6, 0x40000000    # 2.0f\n\n    .line 730\n    .line 731\n    div-float/2addr v0, v6",
             "    const/high16 v6, 0x40400000    # 3.0f\n\n    .line 730\n    .line 731\n    div-float/2addr v0, v6",1)
@@ -242,9 +248,7 @@ insert = """    invoke-virtual {v5, v8}, Landroidx/compose/runtime/GapComposer;-
 
     # Stage26: third equal-weight AUTO segment, still inside the original Row.
     const/16 v6, 0x30
-    iget-object v65, p0, __TEXT_DESC__->f$3:Ljava/lang/Object;
-    check-cast v65, Lkotlin/jvm/functions/Function1;
-    invoke-static {v65, v5, v6}, Lcom/vlessforu/vpn/ui/components/ModeAutoSegment;->Content(Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/GapComposer;I)V
+    invoke-virtual/range {p0 .. p2}, __TEXT_DESC__->renderAutoSegment(Landroidx/compose/runtime/GapComposer;I)V
 
     .line 1686"""
 insert=insert.replace("__TEXT_DESC__",text_desc)
@@ -260,10 +264,10 @@ t=text_path.read_text(encoding="utf-8")
 assert "0x40400000    # 3.0f" in t
 assert t.index("ModeAutoSegment;->Content") < t.index(":goto_19")
 assert "ModeAutoSegment;->Content" in t
-assert ".locals 66" in t
-assert f"iget-object v65, p0, {text_desc}->f$3:Ljava/lang/Object;" in t
-assert "invoke-static {v65, v5, v6}" in t
-assert "invoke-static {v14, v5, v6}" not in t
+assert ".locals 66" not in t
+assert f"iget-object v0, p0, {text_desc}->f$3:Ljava/lang/Object;" in t
+assert "renderAutoSegment(Landroidx/compose/runtime/GapComposer;I)V" in t
+assert "invoke-virtual/range {p0 .. p2}" in t
 assert "ModeAutoClick" in auto.read_text(encoding="utf-8")
 assert "AUTO_MODE_ENABLED" in store.read_text(encoding="utf-8")
 assert "ModeSelectionStore;->isAutoMode()Z" in region(filter_path.read_text(encoding="utf-8"),".method public static shouldInclude(Lcom/vlessforu/vpn/data/Subscription;)Z")[2]
