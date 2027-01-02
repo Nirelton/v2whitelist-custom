@@ -387,7 +387,12 @@ jobs:
               if "true" not in [v.lower() for v in states]:
                   raise SystemExit("WARP checkbox did not become checked")
               tap_match(lambda t:t.strip().lower()=="continue")
-              time.sleep(8)
+              time.sleep(3)
+          # The Android notification permission prompt is shown after WARP consent on first launch.
+          root,data=dump()
+          if root is not None and any("notification" in n.attrib.get("text","").lower() for n in root.iter("node")):
+              tap_match(lambda t:t.strip().lower() in ("allow","don't allow","don’t allow"))
+              time.sleep(3)
           root,data=dump()
           open("reports/ONBOARDING_UI.xml","w").write(data)
           if root is not None:
