@@ -238,15 +238,17 @@ end_seq="""    invoke-virtual {v5, v8}, Landroidx/compose/runtime/GapComposer;->
 
     .line 1686"""
 if t.count(end_seq)!=1: raise SystemExit("Expected exact WHITE/Row closing sequence")
-t=t.replace(end_seq,f"""    invoke-virtual {v5, v8}, Landroidx/compose/runtime/GapComposer;->end(Z)V
+insert = """    invoke-virtual {v5, v8}, Landroidx/compose/runtime/GapComposer;->end(Z)V
 
     # Stage26: third equal-weight AUTO segment, still inside the original Row.
     const/16 v6, 0x30
-    iget-object v65, p0, {text_desc}->f$3:Ljava/lang/Object;
+    iget-object v65, p0, __TEXT_DESC__->f$3:Ljava/lang/Object;
     check-cast v65, Lkotlin/jvm/functions/Function1;
-    invoke-static {{v65, v5, v6}}, Lcom/vlessforu/vpn/ui/components/ModeAutoSegment;->Content(Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/GapComposer;I)V
+    invoke-static {v65, v5, v6}, Lcom/vlessforu/vpn/ui/components/ModeAutoSegment;->Content(Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/GapComposer;I)V
 
-    .line 1686""",1)
+    .line 1686"""
+insert=insert.replace("__TEXT_DESC__",text_desc)
+t=t.replace(end_seq,insert,1)
 text_path.write_text(t,encoding="utf-8")
 
 # Assertions on exact intended geometry, row position, callback and backend.
