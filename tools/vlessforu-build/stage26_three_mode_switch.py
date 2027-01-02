@@ -159,8 +159,8 @@ auto.write_text(""" .class public final Lcom/vlessforu/vpn/ui/components/ModeAut
     const-wide/16 v12, 0x0
     const/4 v14, 0x0
     const/4 v15, 0x1
-    const/4 v16, 0x1
-    const/4 v17, 0x1
+    const/16 v16, 0x1
+    const/16 v17, 0x1
     sget-object v18, Landroidx/compose/material3/TypographyKt;->LocalTypography:Landroidx/compose/runtime/StaticProvidableCompositionLocal;
     move-object/from16 v8, p1
     move-object/from16 v9, v18
