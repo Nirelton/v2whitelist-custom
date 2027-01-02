@@ -343,7 +343,7 @@ jobs:
             grep -A80 -B15 -E "VerifyError|FATAL EXCEPTION|Unable to start activity|Process: com\\.vlessforu\\.vpn\\.custom" reports/ANDROID_RUNTIME_SMOKE.log >&2 || true
             exit 1
           fi
-          grep -F 'mResumedActivity: ActivityRecord' reports/ACTIVITY_STACK.txt | grep -F 'com.vlessforu.vpn.custom/com.vlessforu.vpn.ui.MainActivity' >/dev/null || {
+          grep -F 'topResumedActivity=ActivityRecord' reports/ACTIVITY_STACK.txt | grep -F 'com.vlessforu.vpn.custom/com.vlessforu.vpn.ui.MainActivity' >/dev/null || {
             echo "VFU MainActivity is not resumed" >&2
             cat reports/ACTIVITY_START.txt reports/ACTIVITY_STACK.txt >&2
             exit 1
@@ -357,7 +357,7 @@ jobs:
           for node in root.iter("node"):
               txt=node.attrib.get("text","").strip().upper()
               if txt in ("BLACKLIST","WHITELIST","BLACK","WHITE","AUTO"):
-                  m=re.match(r"\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]",node.attrib.get("bounds",""))
+                  m=re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]",node.attrib.get("bounds",""))
                   if m: nodes[txt]=tuple(map(int,m.groups()))
           if "AUTO" not in nodes:
               raise SystemExit("AUTO segment not visible in UI hierarchy: "+repr(nodes))
@@ -366,7 +366,7 @@ jobs:
                   if name in nodes:
                       f.write(name+" "+" ".join(map(str,nodes[name]))+"\\n")
           PY
-          x1 y1 x2 y2=$(awk '$1=="AUTO"{print $2,$3,$4,$5}' reports/SEGMENT_BOUNDS.txt)
+          read -r x1 y1 x2 y2 < <(awk '$1=="AUTO"{print $2,$3,$4,$5}' reports/SEGMENT_BOUNDS.txt)
           adb shell input tap "$(((x1+x2)/2))" "$(((y1+y2)/2))"
           sleep 2
           adb logcat -d -v threadtime > reports/ANDROID_RUNTIME_SMOKE.log
