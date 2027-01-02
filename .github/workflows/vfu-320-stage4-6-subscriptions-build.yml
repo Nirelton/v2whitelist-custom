@@ -364,7 +364,7 @@ jobs:
               tap_match(lambda t:t.strip().lower() in ("don't allow","don’t allow","allow"))
               time.sleep(2)
           root,data=dump()
-          if root is not None and any("cloudflare warp terms" in n.attrib.get("text","").lower() for n in root.iter("node")):
+          if root is not None and any("cloudflare warp terms" in " ".join(n.attrib.get("text","").replace("\\xa0"," ").split()).lower() for n in root.iter("node")):
               # Checkbox glyph is left of the label; tapping label text does not toggle it.
               subprocess.run(["adb","shell","input","tap","240","1095"],check=False)
               print("ONBOARDING_TAP_WARP_CHECKBOX",(240,1095))
