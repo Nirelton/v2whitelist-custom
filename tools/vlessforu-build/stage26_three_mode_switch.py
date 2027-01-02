@@ -230,7 +230,7 @@ bridge = """
     return-void
 .end method
 """.replace("__TEXT_DESC__", text_desc)
-t += "\\n" + bridge
+t += "\n" + bridge
 if t.count("div-float/2addr v0, v6")!=1: raise SystemExit("Thumb width calculation anchor not unique")
 t=t.replace("    const/high16 v6, 0x40000000    # 2.0f\n\n    .line 730\n    .line 731\n    div-float/2addr v0, v6",
             "    const/high16 v6, 0x40400000    # 3.0f\n\n    .line 730\n    .line 731\n    div-float/2addr v0, v6",1)
