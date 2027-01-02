@@ -163,11 +163,13 @@ auto.write_text(""" .class public final Lcom/vlessforu/vpn/ui/components/ModeAut
     const/4 v17, 0x1
     sget-object v18, Landroidx/compose/material3/TypographyKt;->LocalTypography:Landroidx/compose/runtime/StaticProvidableCompositionLocal;
     move-object/from16 v8, p1
-    move-object v9, v18
+    move-object/from16 v9, v18
     invoke-virtual {v8, v9}, Landroidx/compose/runtime/GapComposer;->consume(Landroidx/compose/runtime/ProvidableCompositionLocal;)Ljava/lang/Object;
     move-result-object v18
     check-cast v18, Landroidx/compose/material3/Typography;
-    iget-object v18, v18, Landroidx/compose/material3/Typography;->labelMedium:Landroidx/compose/ui/text/TextStyle;
+    move-object/from16 v10, v18
+    iget-object v10, v10, Landroidx/compose/material3/Typography;->labelMedium:Landroidx/compose/ui/text/TextStyle;
+    move-object/from16 v18, v10
     move-object/from16 v19, p1
     const/16 v20, 0x30
     const/16 v21, 0x30
