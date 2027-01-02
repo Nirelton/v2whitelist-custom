@@ -336,11 +336,44 @@ jobs:
           adb logcat -c
           adb shell am start -W -n com.vlessforu.vpn.custom/com.vlessforu.vpn.ui.MainActivity > reports/ACTIVITY_START.txt 2>&1 || true
           sleep 12
-          # First-run onboarding: accept the WARP terms and continue to the main screen.
-          adb shell input tap 540 1095
-          sleep 1
-          adb shell input tap 540 1492
-          sleep 8
+          # Dismiss Android's notification prompt and complete first-run WARP consent by UI text/bounds.
+          python3 - <<'PY'
+          import subprocess, time, re, xml.etree.ElementTree as ET
+          def dump():
+              subprocess.run(["adb","shell","uiautomator","dump","/sdcard/vfu-window.xml"],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=30)
+              data=subprocess.run(["adb","shell","cat","/sdcard/vfu-window.xml"],capture_output=True,text=True,timeout=10).stdout
+              if not data.strip(): return None, ""
+              try: return ET.fromstring(data), data
+              except ET.ParseError: return None, data
+          def tap_match(predicate, checked_only=False):
+              root,data=dump()
+              if root is None: return None
+              for node in root.iter("node"):
+                  label=node.attrib.get("text","").strip()
+                  if predicate(label):
+                      if checked_only and node.attrib.get("checked","false").lower()=="true": return label
+                      m=re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]",node.attrib.get("bounds",""))
+                      if m:
+                          x1,y1,x2,y2=map(int,m.groups())
+                          subprocess.run(["adb","shell","input","tap",str((x1+x2)//2),str((y1+y2)//2)],check=False)
+                          print("ONBOARDING_TAP",repr(label), (x1,y1,x2,y2))
+                          return label
+              return None
+          root,data=dump()
+          if root is not None and any("notification" in n.attrib.get("text","").lower() for n in root.iter("node")):
+              tap_match(lambda t:t.strip().lower() in ("don't allow","don’t allow","allow"))
+              time.sleep(2)
+          root,data=dump()
+          if root is not None and any("cloudflare warp terms" in n.attrib.get("text","").lower() for n in root.iter("node")):
+              tap_match(lambda t:"cloudflare warp terms" in t.lower(),checked_only=True)
+              time.sleep(1)
+              tap_match(lambda t:t.strip().lower()=="continue")
+              time.sleep(8)
+          root,data=dump()
+          open("reports/ONBOARDING_UI.xml","w").write(data)
+          if root is not None:
+              print("ONBOARDING_FINAL_TEXTS",[n.attrib.get("text","") for n in root.iter("node") if n.attrib.get("text","").strip()])
+          PY
           adb shell dumpsys activity activities > reports/ACTIVITY_STACK.txt
           adb logcat -d -v threadtime > reports/ANDROID_RUNTIME_SMOKE.log
           if grep -E "VerifyError|FATAL EXCEPTION|Unable to start activity|Process: com\\.vlessforu\\.vpn\\.custom" reports/ANDROID_RUNTIME_SMOKE.log; then
