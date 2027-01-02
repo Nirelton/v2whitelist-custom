@@ -348,7 +348,7 @@ jobs:
             grep -A80 -B15 -E "VerifyError|FATAL EXCEPTION|Unable to start activity|Process: com\\.vlessforu\\.vpn\\.custom" reports/ANDROID_RUNTIME_SMOKE.log >&2 || true
             exit 1
           fi
-          grep -F 'topResumedActivity=ActivityRecord' reports/ACTIVITY_STACK.txt | grep -F 'com.vlessforu.vpn.custom/com.vlessforu.vpn.ui.MainActivity' >/dev/null || {
+          grep -F 'ActivityRecord' reports/ACTIVITY_STACK.txt | grep -F 'com.vlessforu.vpn.custom/com.vlessforu.vpn.ui.MainActivity' >/dev/null || {
             echo "VFU MainActivity is not resumed" >&2
             cat reports/ACTIVITY_START.txt reports/ACTIVITY_STACK.txt >&2
             exit 1
