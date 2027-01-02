@@ -151,7 +151,8 @@ auto.write_text(""" .class public final Lcom/vlessforu/vpn/ui/components/ModeAut
     invoke-interface {v1, v2}, Landroidx/compose/ui/Modifier;->then(Landroidx/compose/ui/Modifier;)Landroidx/compose/ui/Modifier;
     move-result-object v1
     new-instance v5, Lcom/vlessforu/vpn/ui/components/ModeAutoClick;
-    invoke-direct {v5, p0}, Lcom/vlessforu/vpn/ui/components/ModeAutoClick;-><init>(Lkotlin/jvm/functions/Function1;)V
+    move-object/from16 v7, p0
+    invoke-direct {v5, v7}, Lcom/vlessforu/vpn/ui/components/ModeAutoClick;-><init>(Lkotlin/jvm/functions/Function1;)V
     const/4 v2, 0x0
     const/4 v3, 0x0
     const/4 v4, 0x0
@@ -173,7 +174,9 @@ auto.write_text(""" .class public final Lcom/vlessforu/vpn/ui/components/ModeAut
     const/4 v16, 0x1
     const/4 v17, 0x1
     sget-object v18, Landroidx/compose/material3/TypographyKt;->LocalTypography:Landroidx/compose/runtime/StaticProvidableCompositionLocal;
-    invoke-virtual {p1, v18}, Landroidx/compose/runtime/GapComposer;->consume(Landroidx/compose/runtime/ProvidableCompositionLocal;)Ljava/lang/Object;
+    move-object/from16 v8, p1
+    move-object v9, v18
+    invoke-virtual {v8, v9}, Landroidx/compose/runtime/GapComposer;->consume(Landroidx/compose/runtime/ProvidableCompositionLocal;)Ljava/lang/Object;
     move-result-object v18
     check-cast v18, Landroidx/compose/material3/Typography;
     iget-object v18, v18, Landroidx/compose/material3/Typography;->labelMedium:Landroidx/compose/ui/text/TextStyle;
