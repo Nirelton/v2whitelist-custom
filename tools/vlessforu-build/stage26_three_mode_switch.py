@@ -219,6 +219,9 @@ if "TextFieldScrollKt" not in text_desc: raise SystemExit("Unexpected TextFieldS
 # low-register frame, so the shared invoke() method's register allocation stays untouched.
 invoke_sig=".method public final invoke(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"
 ia,ib,invoke_body=region(t,invoke_sig)
+callback_anchor="    check-cast v14, Lkotlin/jvm/functions/Function1;"
+if invoke_body.count(callback_anchor)!=1: raise SystemExit("AUTO callback cast anchor not unique")
+invoke_body=invoke_body.replace(callback_anchor, callback_anchor+"\\n    move-object/from16 v39, v14    # preserve callback before Compose reuses v14",1)
 if invoke_body.count(".locals 65")!=1: raise SystemExit("Expected TextFieldScroll invoke locals=65 exactly once")
 # Keep the original .locals count. The callback, composer and flags are
 # already live in v14, v5 and v6 at the end of this branch.
@@ -241,7 +244,7 @@ insert = """    invoke-virtual {v5, v8}, Landroidx/compose/runtime/GapComposer;-
 
     # Stage26: third equal-weight AUTO segment, still inside the original Row.
     const/16 v6, 0x30
-    invoke-static {v14, v5, v6}, Lcom/vlessforu/vpn/ui/components/ModeAutoSegment;->Content(Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/GapComposer;I)V
+    invoke-static {v39, v5, v6}, Lcom/vlessforu/vpn/ui/components/ModeAutoSegment;->Content(Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/GapComposer;I)V
 
     .line 1686"""
 insert=insert.replace("__TEXT_DESC__",text_desc)
@@ -259,7 +262,7 @@ assert t.index("ModeAutoSegment;->Content") < t.index(":goto_19")
 assert "ModeAutoSegment;->Content" in t
 assert ".locals 68" not in t
 assert ".locals 65" in t
-assert "invoke-static {v14, v5, v6}, Lcom/vlessforu/vpn/ui/components/ModeAutoSegment;->Content" in t
+assert "invoke-static {v39, v5, v6}, Lcom/vlessforu/vpn/ui/components/ModeAutoSegment;->Content" in t
 assert "ModeAutoClick" in auto.read_text(encoding="utf-8")
 assert "AUTO_MODE_ENABLED" in store.read_text(encoding="utf-8")
 assert "ModeSelectionStore;->isAutoMode()Z" in region(filter_path.read_text(encoding="utf-8"),".method public static shouldInclude(Lcom/vlessforu/vpn/data/Subscription;)Z")[2]
