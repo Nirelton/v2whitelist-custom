@@ -395,8 +395,8 @@ jobs:
               time.sleep(3)
           root,data=dump()
           open("reports/MAIN_SCREEN_UI.xml","w").write(data)
-          if root is not None and any("switch server" in " ".join(n.attrib.get("text","").replace("\\xa0"," ").split()).lower() for n in root.iter("node")):
-              tap_match(lambda t:" ".join(t.replace("\\xa0"," ").split()).lower()=="switch server")
+          if root is not None and any("choose" in " ".join(n.attrib.get("text","").replace("\\xa0"," ").split()).lower() for n in root.iter("node")):
+              tap_match(lambda t:" ".join(t.replace("\\xa0"," ").split()).lower().startswith("choose"))
               time.sleep(3)
               root,data=dump()
           open("reports/SERVER_SELECTION_UI.xml","w").write(data)
