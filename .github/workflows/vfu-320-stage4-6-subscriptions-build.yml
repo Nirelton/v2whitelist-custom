@@ -336,6 +336,11 @@ jobs:
           adb logcat -c
           adb shell am start -W -n com.vlessforu.vpn.custom/com.vlessforu.vpn.ui.MainActivity > reports/ACTIVITY_START.txt 2>&1 || true
           sleep 12
+          # First-run onboarding: accept the WARP terms and continue to the main screen.
+          adb shell input tap 540 1095
+          sleep 1
+          adb shell input tap 540 1492
+          sleep 8
           adb shell dumpsys activity activities > reports/ACTIVITY_STACK.txt
           adb logcat -d -v threadtime > reports/ANDROID_RUNTIME_SMOKE.log
           if grep -E "VerifyError|FATAL EXCEPTION|Unable to start activity|Process: com\\.vlessforu\\.vpn\\.custom" reports/ANDROID_RUNTIME_SMOKE.log; then
@@ -359,18 +364,24 @@ jobs:
               if txt in ("BLACKLIST","WHITELIST","BLACK","WHITE","AUTO"):
                   m=re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]",node.attrib.get("bounds",""))
                   if m: nodes[txt]=tuple(map(int,m.groups()))
-          if "AUTO" not in nodes:
-              raise SystemExit("AUTO segment not visible in UI hierarchy: "+repr(nodes))
+          has_black=any(n in nodes for n in ("BLACKLIST","BLACK"))
+          has_white=any(n in nodes for n in ("WHITELIST","WHITE"))
+          if "AUTO" not in nodes or not has_black or not has_white:
+              raise SystemExit("Expected BLACKLIST, WHITELIST and AUTO segments; got "+repr(nodes))
           with open("reports/SEGMENT_BOUNDS.txt","w") as f:
-              for name in ("BLACKLIST","WHITELIST","BLACK","WHITE","AUTO"):
+              for name in ("BLACKLIST","BLACK","WHITELIST","WHITE","AUTO"):
                   if name in nodes:
                       f.write(name+" "+" ".join(map(str,nodes[name]))+"\\n")
           PY
-          read -r x1 y1 x2 y2 < <(awk '$1=="AUTO"{print $2,$3,$4,$5}' reports/SEGMENT_BOUNDS.txt)
-          adb shell input tap "$(((x1+x2)/2))" "$(((y1+y2)/2))"
-          sleep 2
-          adb logcat -d -v threadtime > reports/ANDROID_RUNTIME_SMOKE.log
-          grep -F "AUTO_MODE_ENABLED" reports/ANDROID_RUNTIME_SMOKE.log >/dev/null
+          while read name x1 y1 x2 y2; do
+            adb shell input tap "$(((x1+x2)/2))" "$(((y1+y2)/2))"
+            sleep 2
+            adb logcat -d -v threadtime > reports/ANDROID_RUNTIME_SMOKE.log
+            case "$name" in
+              AUTO) grep -F "AUTO_MODE_ENABLED" reports/ANDROID_RUNTIME_SMOKE.log >/dev/null ;;
+              BLACKLIST|BLACK|WHITELIST|WHITE) grep -F "AUTO_MODE_DISABLED" reports/ANDROID_RUNTIME_SMOKE.log >/dev/null ;;
+            esac
+          done < reports/SEGMENT_BOUNDS.txt
           adb shell screencap -p /sdcard/vfu-stage26.png
           adb pull /sdcard/vfu-stage26.png reports/VFU_STAGE26_SCREENSHOT.png
           if grep -E "VerifyError|FATAL EXCEPTION|Unable to start activity|Process: com\\.vlessforu\\.vpn\\.custom" reports/ANDROID_RUNTIME_SMOKE.log; then
