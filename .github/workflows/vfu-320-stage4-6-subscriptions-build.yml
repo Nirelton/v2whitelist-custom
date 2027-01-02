@@ -1,4 +1,4 @@
-name: VFU 3.2.0 Stage 24 visual-only TEST segment
+name: VFU 3.2.0 Stage 25 inert spacer segment
 
 on:
   push:
@@ -23,7 +23,8 @@ on:
       - "tools/vlessforu-build/stage13_source_pool_and_passive_rows.py"
       - "tools/vlessforu-build/stage17_scan_pool_truth.py"
       - "tools/vlessforu-build/stage22_reconnect_discovery.py"
-      - "tools/vlessforu-build/stage24_test_segment.py"
+      - "tools/vlessforu-build/stage25_spacer_segment.py"
+      - "tools/vlessforu-build/stage25_spacer_segment.py"
       - "tools/vlessforu-build/patch_stage7_ui_v22.py"
       - "tools/vlessforu-port/stage7_performance.py"
       - "tools/vlessforu-port/PROJECT_3.2.0_PLAN.md"
@@ -250,7 +251,7 @@ jobs:
           python3 -m py_compile tools/vlessforu-build/stage22_reconnect_discovery.py
           python3 tools/vlessforu-build/stage22_reconnect_discovery.py work/decoded | tee reports/STAGE22_RECONNECT_DISCOVERY.txt
           grep -F "STAGE22_RECONNECT_DISCOVERY_OK:" reports/STAGE22_RECONNECT_DISCOVERY.txt
-      - name: Add visual-only TEST segment to existing BLACK/WHITE switch
+      - name: Expand BLACK/WHITE switch with inert weighted spacer
         shell: bash
         run: |
           set -euo pipefail
@@ -271,10 +272,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          java -jar tools/apktool.jar b work/decoded -o out/VFU-3.2.0-stage24-test-segment-unsigned.apk
-          (cd work && zip -q ../out/VFU-3.2.0-stage24-test-segment-unsigned.apk classes2.dex)
-          unzip -l out/VFU-3.2.0-stage24-test-segment-unsigned.apk | grep -F 'classes2.dex'
-          sha256sum out/VFU-3.2.0-stage24-test-segment-unsigned.apk > reports/UNSIGNED_SHA256.txt
+          java -jar tools/apktool.jar b work/decoded -o out/VFU-3.2.0-stage25-spacer-segment-unsigned.apk
+          (cd work && zip -q ../out/VFU-3.2.0-stage25-spacer-segment-unsigned.apk classes2.dex)
+          unzip -l out/VFU-3.2.0-stage25-spacer-segment-unsigned.apk | grep -F 'classes2.dex'
+          sha256sum out/VFU-3.2.0-stage25-spacer-segment-unsigned.apk > reports/UNSIGNED_SHA256.txt
       - name: Restore retained Stage 2 signing key
         env:
           GH_TOKEN: ${{ github.token }}
@@ -289,14 +290,14 @@ jobs:
         run: |
           set -euo pipefail
           SDK_ROOT="$ANDROID_SDK_ROOT"
-          "$SDK_ROOT/build-tools/35.0.0/apksigner" sign --ks work/vfu-test.keystore --ks-key-alias vfu --ks-pass pass:android --key-pass pass:android --out out/VFU-3.2.0-stage24-test-segment.apk out/VFU-3.2.0-stage24-test-segment-unsigned.apk
-          "$SDK_ROOT/build-tools/35.0.0/apksigner" verify --verbose out/VFU-3.2.0-stage24-test-segment.apk
-          "$SDK_ROOT/build-tools/35.0.0/aapt" dump badging out/VFU-3.2.0-stage24-test-segment.apk > reports/APK_BADGING.txt
+          "$SDK_ROOT/build-tools/35.0.0/apksigner" sign --ks work/vfu-test.keystore --ks-key-alias vfu --ks-pass pass:android --key-pass pass:android --out out/VFU-3.2.0-stage25-spacer-segment.apk out/VFU-3.2.0-stage25-spacer-segment-unsigned.apk
+          "$SDK_ROOT/build-tools/35.0.0/apksigner" verify --verbose out/VFU-3.2.0-stage25-spacer-segment.apk
+          "$SDK_ROOT/build-tools/35.0.0/aapt" dump badging out/VFU-3.2.0-stage25-spacer-segment.apk > reports/APK_BADGING.txt
           grep -F "package: name='com.vlessforu.vpn.custom' versionCode='320' versionName='3.2.0'" reports/APK_BADGING.txt
           grep -F "application-label:'VFU'" reports/APK_BADGING.txt
-          sha256sum out/VFU-3.2.0-stage24-test-segment.apk > reports/SIGNED_SHA256.txt
-          stat -c '%n %s bytes' out/VFU-3.2.0-stage24-test-segment.apk > reports/APK_SIZE.txt
-      - name: Android 15 TEST segment interaction smoke test
+          sha256sum out/VFU-3.2.0-stage25-spacer-segment.apk > reports/SIGNED_SHA256.txt
+          stat -c '%n %s bytes' out/VFU-3.2.0-stage25-spacer-segment.apk > reports/APK_SIZE.txt
+      - name: Android 15 launch smoke test
         shell: bash
         run: |
           set -euo pipefail
@@ -309,14 +310,14 @@ jobs:
           timeout 360s "$SDKMANAGER" "emulator" "system-images;android-35;google_apis;x86_64"
           export ANDROID_AVD_HOME="$HOME/.android/avd"
           mkdir -p "$ANDROID_AVD_HOME"
-          echo "no" | "$AVDMANAGER" create avd --force --name vfu-stage24-smoke --package "system-images;android-35;google_apis;x86_64" --device "pixel_2" --path "$ANDROID_AVD_HOME/vfu-stage24-smoke.avd"
+          echo "no" | "$AVDMANAGER" create avd --force --name vfu-stage25-smoke --package "system-images;android-35;google_apis;x86_64" --device "pixel_2" --path "$ANDROID_AVD_HOME/vfu-stage25-smoke.avd"
           if [ -e /dev/kvm ]; then sudo chmod 666 /dev/kvm; fi
           if [ ! -r /dev/kvm ] || [ ! -w /dev/kvm ]; then
             echo "KVM is unavailable; refusing to mark launch smoke as passed" >&2
             ls -l /dev/kvm >&2 || true
             exit 1
           fi
-          "$ANDROID_SDK_ROOT/emulator/emulator" -avd vfu-stage24-smoke -accel on -no-metrics -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 2048 -cores 2 > reports/EMULATOR.log 2>&1 &
+          "$ANDROID_SDK_ROOT/emulator/emulator" -avd vfu-stage25-smoke -accel on -no-metrics -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 2048 -cores 2 > reports/EMULATOR.log 2>&1 &
           if ! timeout 120s adb wait-for-device; then
             cat reports/EMULATOR.log >&2 || true
             exit 1
@@ -327,28 +328,14 @@ jobs:
             sleep 2
           done
           [ "$(adb shell getprop sys.boot_completed | tr -d '\\r')" = "1" ] || { cat reports/EMULATOR.log; exit 1; }
-          adb install -r out/VFU-3.2.0-stage24-test-segment.apk
+          adb install -r out/VFU-3.2.0-stage25-spacer-segment.apk
           adb logcat -c
           adb shell monkey -p com.vlessforu.vpn.custom -c android.intent.category.LAUNCHER 1
           sleep 12
           adb shell uiautomator dump /sdcard/vfu-window.xml >/dev/null
           adb shell cat /sdcard/vfu-window.xml > reports/UI_HIERARCHY.xml
-          read -r tap_x tap_y < <(python3 - <<'PY'
-          import re, xml.etree.ElementTree as ET
-          root = ET.parse("reports/UI_HIERARCHY.xml").getroot()
-          for node in root.iter("node"):
-              if node.attrib.get("text", "").strip().upper() == "TEST":
-                  m = re.fullmatch(r"\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]", node.attrib.get("bounds", ""))
-                  if m:
-                      x1,y1,x2,y2 = map(int,m.groups())
-                      print((x1+x2)//2, (y1+y2)//2)
-                      raise SystemExit(0)
-          raise SystemExit("TEST segment is missing from Android UI hierarchy")
-          PY
-          )
-          echo "Tapping inert TEST segment at $tap_x,$tap_y"
-          adb shell input tap "$tap_x" "$tap_y"
-          sleep 3
+          adb shell screencap -p /sdcard/vfu-stage25.png
+          adb pull /sdcard/vfu-stage25.png reports/VFU_STAGE25_SCREENSHOT.png
           adb logcat -d -v threadtime > reports/ANDROID_RUNTIME_SMOKE.log
           if grep -E "VerifyError|FATAL EXCEPTION|Unable to start activity|Process: com\\.vlessforu\\.vpn\\.custom" reports/ANDROID_RUNTIME_SMOKE.log; then
             echo "===== Runtime crash context =====" >&2
@@ -358,14 +345,14 @@ jobs:
           fi
           grep -F 'START u0 {act=android.intent.action.MAIN' reports/ANDROID_RUNTIME_SMOKE.log | grep -F 'com.vlessforu.vpn.custom/com.vlessforu.vpn.ui.MainActivity' >/dev/null
           grep -E 'Start proc [0-9]+:com.vlessforu.vpn.custom/' reports/ANDROID_RUNTIME_SMOKE.log >/dev/null
-          echo "ANDROID_15_TEST_SEGMENT_SMOKE_OK: app launched, TEST label is visible and tap caused no fatal runtime error"
+          echo "ANDROID_15_STAGE25_LAUNCH_SMOKE_OK: app launched and remained free of fatal runtime errors"
           adb emu kill || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: VFU-3.2.0-stage24-test-segment-test-apk
+          name: VFU-3.2.0-stage25-spacer-segment-test-apk
           path: |
-            out/VFU-3.2.0-stage24-test-segment.apk
+            out/VFU-3.2.0-stage25-spacer-segment.apk
             reports/
           compression-level: 6
           retention-days: 30
