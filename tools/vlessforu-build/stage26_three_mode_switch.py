@@ -210,8 +210,12 @@ click.write_text(""" .class public final Lcom/vlessforu/vpn/ui/components/ModeAu
 .end method
 """.lstrip(),encoding="utf-8")
 
-text_path=find("androidx/compose/foundation/text/TextFieldScrollKt$ExternalSyntheticLambda0.smali")
+text_hits=[p for d in dirs for p in d.rglob("TextFieldScrollKt*ExternalSyntheticLambda0.smali")]
+if len(text_hits)!=1: raise SystemExit("Expected one TextFieldScroll synthetic lambda, found "+repr(text_hits))
+text_path=text_hits[0]
 t=text_path.read_text(encoding="utf-8")
+text_desc=next(line.split()[-1] for line in t.splitlines() if line.startswith(".class "))
+if "TextFieldScrollKt" not in text_desc: raise SystemExit("Unexpected TextFieldScroll class descriptor: "+text_desc)
 # The shared synthetic lambda also serves TextFields. Keep the captured callback live
 # in a fresh local instead of reusing v14, which is repurposed as a wide constant.
 invoke_sig=".method public final invoke(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"
@@ -235,13 +239,13 @@ end_seq="""    invoke-virtual {v5, v8}, Landroidx/compose/runtime/GapComposer;->
 
     .line 1686"""
 if t.count(end_seq)!=1: raise SystemExit("Expected exact WHITE/Row closing sequence")
-t=t.replace(end_seq,"""    invoke-virtual {v5, v8}, Landroidx/compose/runtime/GapComposer;->end(Z)V
+t=t.replace(end_seq,f"""    invoke-virtual {v5, v8}, Landroidx/compose/runtime/GapComposer;->end(Z)V
 
     # Stage26: third equal-weight AUTO segment, still inside the original Row.
     const/16 v6, 0x30
-    iget-object v65, p0, Landroidx/compose/foundation/text/TextFieldScrollKt$ExternalSyntheticLambda0;->f$3:Ljava/lang/Object;
+    iget-object v65, p0, {text_desc}->f$3:Ljava/lang/Object;
     check-cast v65, Lkotlin/jvm/functions/Function1;
-    invoke-static {v65, v5, v6}, Lcom/vlessforu/vpn/ui/components/ModeAutoSegment;->Content(Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/GapComposer;I)V
+    invoke-static {{v65, v5, v6}}, Lcom/vlessforu/vpn/ui/components/ModeAutoSegment;->Content(Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/GapComposer;I)V
 
     .line 1686""",1)
 text_path.write_text(t,encoding="utf-8")
@@ -256,7 +260,7 @@ assert "0x40400000    # 3.0f" in t
 assert t.index("ModeAutoSegment;->Content") < t.index(":goto_19")
 assert "ModeAutoSegment;->Content" in t
 assert ".locals 66" in t
-assert "iget-object v65, p0, Landroidx/compose/foundation/text/TextFieldScrollKt$ExternalSyntheticLambda0;->f$3:Ljava/lang/Object;" in t
+assert f"iget-object v65, p0, {text_desc}->f$3:Ljava/lang/Object;" in t
 assert "invoke-static {v65, v5, v6}" in t
 assert "invoke-static {v14, v5, v6}" not in t
 assert "ModeAutoClick" in auto.read_text(encoding="utf-8")
