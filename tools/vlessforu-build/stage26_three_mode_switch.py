@@ -106,28 +106,15 @@ bar_path=find("com/vlessforu/vpn/ui/components/ModeBarKt.smali")
 bar=bar_path.read_text(encoding="utf-8")
 sig=".method public static final ModeToggleSwitch(ZLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/GapComposer;I)V"
 a,b,body=region(bar,sig)
-old="""    const/high16 v8, 0x3f800000    # 1.0f
-    if-eqz v0, :cond_3
-    move v2, v8
-    goto :goto_3
-    :cond_3
-    const/4 v2, 0x0
-    :goto_3"""
-new="""    const/high16 v8, 0x3f800000    # 1.0f
-    invoke-static {}, Lcom/vlessforu/vpn/data/ModeSelectionStore;->isAutoMode()Z
+anchor="    if-eqz v0, :cond_3"
+if body.count(anchor)!=1: raise SystemExit("ModeToggleSwitch animation branch anchor not unique")
+body=body.replace(anchor,"""    invoke-static {}, Lcom/vlessforu/vpn/data/ModeSelectionStore;->isAutoMode()Z
     move-result v2
     if-eqz v2, :mode_not_auto
     const/high16 v2, 0x3f000000    # 0.5f
     goto :goto_3
     :mode_not_auto
-    if-eqz v0, :cond_3
-    move v2, v8
-    goto :goto_3
-    :cond_3
-    const/4 v2, 0x0
-    :goto_3"""
-if body.count(old)!=1: raise SystemExit("ModeToggleSwitch animation target anchor not unique")
-body=body.replace(old,new,1)
+    if-eqz v0, :cond_3""",1)
 bar=bar[:a]+body+bar[b:]
 bar_path.write_text(bar,encoding="utf-8")
 
