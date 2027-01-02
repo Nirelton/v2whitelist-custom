@@ -80,7 +80,8 @@ vm=vm_path.read_text(encoding="utf-8")
 branch="    :pswitch_2\n    iget-object v1, v0, Lcom/vlessforu/vpn/ui/MainViewModel$$ExternalSyntheticLambda1;->f$0:Lcom/vlessforu/vpn/ui/MainViewModel;"
 if branch not in vm: raise SystemExit("MainViewModel mode callback branch not found")
 insert="""    :pswitch_2
-    instance-of v3, p1, Ljava/lang/Integer;
+    move-object/from16 v2, p1
+    instance-of v3, v2, Ljava/lang/Integer;
     if-eqz v3, :mode_input_boolean
     check-cast v3, Ljava/lang/Integer;
     invoke-virtual {v3}, Ljava/lang/Integer;->intValue()I
