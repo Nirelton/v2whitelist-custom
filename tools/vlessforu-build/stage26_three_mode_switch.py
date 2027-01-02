@@ -262,7 +262,7 @@ assert "0x43780000" in switch and "0x43b40000" not in switch
 assert "ModeSelectionStore;->isAutoMode()Z" in switch
 t=text_path.read_text(encoding="utf-8")
 assert "0x40400000    # 3.0f" in t
-assert t.index("ModeAutoSegment;->Content") < t.index(":goto_19")
+assert t.index("renderAutoSegment(Landroidx/compose/runtime/GapComposer;I)V") < t.index(":goto_19")
 assert "ModeAutoSegment;->Content" in t
 assert ".locals 66" not in t
 assert f"iget-object v0, p0, {text_desc}->f$3:Ljava/lang/Object;" in t
