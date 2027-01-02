@@ -210,7 +210,8 @@ click.write_text(""" .class public final Lcom/vlessforu/vpn/ui/components/ModeAu
 .end method
 """.lstrip(),encoding="utf-8")
 
-text_path=find("androidx/compose/foundation/text/TextFieldScrollKt$ExternalSyntheticLambda0.smali")
+dollar=chr(36)
+text_path=find("androidx/compose/foundation/text/TextFieldScrollKt"+dollar+dollar+"ExternalSyntheticLambda0.smali")
 t=text_path.read_text(encoding="utf-8")
 text_desc=next(line.split()[-1] for line in t.splitlines() if line.startswith(".class "))
 if "TextFieldScrollKt" not in text_desc: raise SystemExit("Unexpected TextFieldScroll class descriptor: "+text_desc)
