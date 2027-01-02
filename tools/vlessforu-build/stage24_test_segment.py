@@ -79,7 +79,7 @@ if click_end < 0:
     raise SystemExit('Cloned segment clickable result not found')
 click_end += len('    move-result-object v4')
 clone = clone[:click_start] + '    move-object/from16 v4, v16' + clone[click_end:]
-clone = '    const/4 v27, 0x0\n' + clone
+clone = '    const/16 v27, 0x0\n' + clone
 
 insert = '    :vfu_test_segment_start\n' + clone
 t = t[:start] + original_white + insert + t[end:]
