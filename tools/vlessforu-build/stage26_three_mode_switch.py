@@ -272,3 +272,5 @@ assert "ModeAutoClick" in auto.read_text(encoding="utf-8")
 assert "AUTO_MODE_ENABLED" in store.read_text(encoding="utf-8")
 assert "ModeSelectionStore;->isAutoMode()Z" in region(filter_path.read_text(encoding="utf-8"),".method public static shouldInclude(Lcom/vlessforu/vpn/data/Subscription;)Z")[2]
 print("STAGE26_THREE_MODE_OK: compact 248dp track; three equal clickable segments BLACK/WHITE/AUTO; thumb 1/3 and AUTO centered; AUTO bypasses subscription assignment filter")
+
+# Stage26 build retry after fixing the smali bridge newline.
