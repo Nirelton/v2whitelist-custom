@@ -210,7 +210,7 @@ click.write_text(""" .class public final Lcom/vlessforu/vpn/ui/components/ModeAu
 .end method
 """.lstrip(),encoding="utf-8")
 
-text_hits=[p for d in dirs for p in d.rglob("TextFieldScrollKt*ExternalSyntheticLambda0.smali")]
+text_hits=[p for d in dirs for p in d.rglob("TextFieldScrollKt$ExternalSyntheticLambda0.smali") if p.name=="TextFieldScrollKt$ExternalSyntheticLambda0.smali"]
 if len(text_hits)!=1: raise SystemExit("Expected one TextFieldScroll synthetic lambda, found "+repr(text_hits))
 text_path=text_hits[0]
 t=text_path.read_text(encoding="utf-8")
