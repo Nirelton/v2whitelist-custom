@@ -365,9 +365,12 @@ jobs:
               time.sleep(2)
           root,data=dump()
           if root is not None and any("cloudflare warp terms" in n.attrib.get("text","").lower() for n in root.iter("node")):
-              tap_match(lambda t:"cloudflare warp terms" in t.lower(),checked_only=True)
+              # Checkbox glyph is left of the label; tapping label text does not toggle it.
+              subprocess.run(["adb","shell","input","tap","240","1095"],check=False)
+              print("ONBOARDING_TAP_WARP_CHECKBOX",(240,1095))
               time.sleep(1)
-              tap_match(lambda t:t.strip().lower()=="continue")
+              subprocess.run(["adb","shell","input","tap","540","1492"],check=False)
+              print("ONBOARDING_TAP_CONTINUE",(540,1492))
               time.sleep(8)
           root,data=dump()
           open("reports/ONBOARDING_UI.xml","w").write(data)
