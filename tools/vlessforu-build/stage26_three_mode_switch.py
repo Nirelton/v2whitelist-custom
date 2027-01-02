@@ -72,36 +72,33 @@ if "ModeSelectionStore;->isAutoMode()Z" not in body:
 f=f[:a]+body+f[b:]
 filter_path.write_text(f,encoding="utf-8")
 
-# 3. The existing MainViewModel callback accepts Boolean for BLACK/WHITE.
-#    Integer(2) is the private AUTO sentinel; it enables AUTO then continues
-#    through the old callback as BLACK so existing state/reconnect logic runs.
-vm_path=find("com/vlessforu/vpn/ui/MainViewModel$$ExternalSyntheticLambda1.smali")
-vm=vm_path.read_text(encoding="utf-8")
-branch="    :pswitch_2\n    iget-object v1, v0, Lcom/vlessforu/vpn/ui/MainViewModel$$ExternalSyntheticLambda1;->f$0:Lcom/vlessforu/vpn/ui/MainViewModel;"
-if branch not in vm: raise SystemExit("MainViewModel mode callback branch not found")
-insert="""    :pswitch_2
-    move-object/from16 v2, p1
-    instance-of v3, v2, Ljava/lang/Integer;
-    if-eqz v3, :mode_input_boolean
-    check-cast v3, Ljava/lang/Integer;
-    invoke-virtual {v3}, Ljava/lang/Integer;->intValue()I
-    move-result v3
-    const/4 v4, 0x2
-    if-ne v3, v4, :mode_input_boolean
-    const/4 v3, 0x1
-    invoke-static {v3}, Lcom/vlessforu/vpn/data/ModeSelectionStore;->setAutoMode(Z)V
-    sget-object p1, Ljava/lang/Boolean;->FALSE:Ljava/lang/Boolean;
-    goto :mode_input_ready
-    :mode_input_boolean
-    const/4 v3, 0x0
-    invoke-static {v3}, Lcom/vlessforu/vpn/data/ModeSelectionStore;->setAutoMode(Z)V
-    :mode_input_ready
-    const/4 v3, 0x0
-    const/4 v4, 0x1
-    iget-object v1, v0, Lcom/vlessforu/vpn/ui/MainViewModel$$ExternalSyntheticLambda1;->f$0:Lcom/vlessforu/vpn/ui/MainViewModel;"""
-vm=vm.replace(branch,insert,1)
-vm_path.write_text(vm,encoding="utf-8")
-
+# 3. Wrap only the UI callback. The original ViewModel lambda remains untouched.
+normal=find("com/vlessforu/vpn/ui/components/ModeNormalCallback.smali",True)
+normal.write_text(""" .class public final Lcom/vlessforu/vpn/ui/components/ModeNormalCallback;
+.super Ljava/lang/Object;
+.implements Lkotlin/jvm/functions/Function1;
+.field private final callback:Lkotlin/jvm/functions/Function1;
+.method public constructor <init>(Lkotlin/jvm/functions/Function1;)V
+    .locals 0
+    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+    iput-object p1, p0, Lcom/vlessforu/vpn/ui/components/ModeNormalCallback;->callback:Lkotlin/jvm/functions/Function1;
+    return-void
+.end method
+.method public final getOriginal()Lkotlin/jvm/functions/Function1;
+    .locals 1
+    iget-object v0, p0, Lcom/vlessforu/vpn/ui/components/ModeNormalCallback;->callback:Lkotlin/jvm/functions/Function1;
+    return-object v0
+.end method
+.method public final invoke(Ljava/lang/Object;)Ljava/lang/Object;
+    .locals 2
+    const/4 v0, 0x0
+    invoke-static {v0}, Lcom/vlessforu/vpn/data/ModeSelectionStore;->setAutoMode(Z)V
+    iget-object v0, p0, Lcom/vlessforu/vpn/ui/components/ModeNormalCallback;->callback:Lkotlin/jvm/functions/Function1;
+    invoke-interface {v0, p1}, Lkotlin/jvm/functions/Function1;->invoke(Ljava/lang/Object;)Ljava/lang/Object;
+    move-result-object v0
+    return-object v0
+.end method
+""".lstrip(),encoding="utf-8")
 # 4. Animate the existing thumb to the middle for AUTO. Keep original track width (248dp).
 bar_path=find("com/vlessforu/vpn/ui/components/ModeBarKt.smali")
 bar=bar_path.read_text(encoding="utf-8")
@@ -116,6 +113,12 @@ body=body.replace(anchor,"""    invoke-static {}, Lcom/vlessforu/vpn/data/ModeSe
     goto :goto_3
     :mode_not_auto
     if-eqz v0, :cond_3""",1)
+call_anchor="    invoke-direct {v8, v2, v0, v1}, Lcom/vlessforu/vpn/servers/ServerTester$$ExternalSyntheticLambda1;-><init>(Landroidx/compose/runtime/State;ZLkotlin/jvm/functions/Function1;)V"
+call_replacement="""    new-instance v9, Lcom/vlessforu/vpn/ui/components/ModeNormalCallback
+    invoke-direct {v9, v1}, Lcom/vlessforu/vpn/ui/components/ModeNormalCallback;-><init>(Lkotlin/jvm/functions/Function1;)V
+    invoke-direct {v8, v2, v0, v9}, Lcom/vlessforu/vpn/servers/ServerTester$$ExternalSyntheticLambda1;-><init>(Landroidx/compose/runtime/State;ZLkotlin/jvm/functions/Function1;)V"""
+if body.count(call_anchor)!=1: raise SystemExit("ModeToggleSwitch callback call anchor not unique")
+body=body.replace(call_anchor,call_replacement,1)
 bar=bar[:a]+body+bar[b:]
 bar_path.write_text(bar,encoding="utf-8")
 
@@ -140,7 +143,8 @@ auto.write_text(""" .class public final Lcom/vlessforu/vpn/ui/components/ModeAut
     move-result-object v1
     new-instance v5, Lcom/vlessforu/vpn/ui/components/ModeAutoClick;
     move-object/from16 v7, p0
-    invoke-direct {v5, v7}, Lcom/vlessforu/vpn/ui/components/ModeAutoClick;-><init>(Lkotlin/jvm/functions/Function1;)V
+    check-cast v7, Lcom/vlessforu/vpn/ui/components/ModeNormalCallback;
+    invoke-direct {v5, v7}, Lcom/vlessforu/vpn/ui/components/ModeAutoClick;-><init>(Lcom/vlessforu/vpn/ui/components/ModeNormalCallback;)V
     const/4 v2, 0x0
     const/4 v3, 0x0
     const/4 v4, 0x0
@@ -183,18 +187,22 @@ click=dirs[0]/"com/vlessforu/vpn/ui/components/ModeAutoClick.smali"
 click.write_text(""" .class public final Lcom/vlessforu/vpn/ui/components/ModeAutoClick;
 .super Ljava/lang/Object;
 .implements Lkotlin/jvm/functions/Function0;
-.field private final callback:Lkotlin/jvm/functions/Function1;
-.method public constructor <init>(Lkotlin/jvm/functions/Function1;)V
+.field private final callback:Lcom/vlessforu/vpn/ui/components/ModeNormalCallback;
+.method public constructor <init>(Lcom/vlessforu/vpn/ui/components/ModeNormalCallback;)V
     .locals 0
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
-    iput-object p1, p0, Lcom/vlessforu/vpn/ui/components/ModeAutoClick;->callback:Lkotlin/jvm/functions/Function1;
+    iput-object p1, p0, Lcom/vlessforu/vpn/ui/components/ModeAutoClick;->callback:Lcom/vlessforu/vpn/ui/components/ModeNormalCallback;
     return-void
 .end method
 .method public final invoke()Ljava/lang/Object;
     .locals 2
-    iget-object v0, p0, Lcom/vlessforu/vpn/ui/components/ModeAutoClick;->callback:Lkotlin/jvm/functions/Function1;
-    const/4 v1, 0x2
-    invoke-static {v1}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
+    iget-object v0, p0, Lcom/vlessforu/vpn/ui/components/ModeAutoClick;->callback:Lcom/vlessforu/vpn/ui/components/ModeNormalCallback;
+    invoke-virtual {v0}, Lcom/vlessforu/vpn/ui/components/ModeNormalCallback;->getOriginal()Lkotlin/jvm/functions/Function1;
+    move-result-object v0
+    const/4 v1, 0x1
+    invoke-static {v1}, Lcom/vlessforu/vpn/data/ModeSelectionStore;->setAutoMode(Z)V
+    const/4 v1, 0x0
+    invoke-static {v1}, Ljava/lang/Boolean;->valueOf(Z)Ljava/lang/Boolean;
     move-result-object v1
     invoke-interface {v0, v1}, Lkotlin/jvm/functions/Function1;->invoke(Ljava/lang/Object;)Ljava/lang/Object;
     sget-object v0, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;
