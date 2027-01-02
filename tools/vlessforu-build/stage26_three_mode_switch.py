@@ -221,7 +221,7 @@ invoke_sig=".method public final invoke(Ljava/lang/Object;Ljava/lang/Object;Ljav
 ia,ib,invoke_body=region(t,invoke_sig)
 callback_anchor="    check-cast v14, Lkotlin/jvm/functions/Function1;"
 if invoke_body.count(callback_anchor)!=1: raise SystemExit("AUTO callback cast anchor not unique")
-invoke_body=invoke_body.replace(callback_anchor, callback_anchor+"\\n    move-object/from16 v39, v14    # preserve callback before Compose reuses v14",1)
+invoke_body=invoke_body.replace(callback_anchor, callback_anchor+"\n    move-object/from16 v39, v14    # preserve callback before Compose reuses v14",1)
 if invoke_body.count(".locals 65")!=1: raise SystemExit("Expected TextFieldScroll invoke locals=65 exactly once")
 # Keep the original .locals count. The callback, composer and flags are
 # already live in v14, v5 and v6 at the end of this branch.
